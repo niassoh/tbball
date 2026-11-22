@@ -14,7 +14,8 @@ const add = (a, b) => (a ? a.map((v, i) => v + (b[i] || 0)) : [...b])
 
 // One team's season files (`docs`, oldest first) as one: units with the same players
 // summed across them; players by their minutes over the span (the newest season's name and
-// face); the team's and the league's totals summed. Each unit also sums the league's
+// face), each with his 1–5 position (pos) averaged over the span by his minutes each season
+// (null where no season has one); the team's and the league's totals summed. Each unit also sums the league's
 // ORTG and DRTG weighted by its own possessions each season (lgOff, lgDef), so its rORTG
 // and rDRTG set it against the league of its own seasons. A unit's league rank is its
 // season's (null over many seasons, which have no league of units to rank in). Over many
@@ -41,7 +42,12 @@ export const combine = docs => {
         else Object.assign(a, { seconds: a.seconds + u.seconds, offPoss: a.offPoss + u.offPoss, defPoss: a.defPoss + u.defPoss, t: add(a.t, u.t), o: add(a.o, u.o), lgOff: a.lgOff + lg.lgOff, lgDef: a.lgDef + lg.lgDef, seasons: [...a.seasons, d.season] })
       }
     }
-    for (const p of d.players) players.set(p.id, { ...p, minutes: ((players.get(p.id) || {}).minutes || 0) + p.minutes })
+    for (const p of d.players) {
+      const was = players.get(p.id) || { minutes: 0, posSum: 0, posMin: 0 }
+      // Files exported before the backend had positions carry none.
+      const known = p.pos !== null && p.pos !== undefined
+      players.set(p.id, { ...p, minutes: was.minutes + p.minutes, posSum: was.posSum + (known ? p.pos * p.minutes : 0), posMin: was.posMin + (known ? p.minutes : 0) })
+    }
     const sum = (a, b) => ({ seconds: (a ? a.seconds : 0) + b.seconds, offPoss: (a ? a.offPoss : 0) + b.offPoss, defPoss: (a ? a.defPoss : 0) + b.defPoss, t: add(a && a.t, b.t), o: add(a && a.o, b.o) })
     total = { ...sum(total, d.total), lgOff: ((total || {}).lgOff || 0) + lgO * d.total.offPoss, lgDef: ((total || {}).lgDef || 0) + lgD * d.total.defPoss }
     league = sum(league, d.league)
@@ -54,7 +60,7 @@ export const combine = docs => {
     fields: last.fields,
     floors: Object.fromEntries(SIZES.map(k => [k, Math.round(floors[k] * Math.sqrt(docs.length))])),
     viewFloors: last.viewFloors,
-    players: [...players.values()].sort((a, b) => b.minutes - a.minutes),
+    players: [...players.values()].map(({ posSum, posMin, ...p }) => ({ ...p, pos: posMin ? posSum / posMin : null })).sort((a, b) => b.minutes - a.minutes),
     units: Object.fromEntries(SIZES.map(k => [k, [...units[k].values()]])),
     total,
     league
@@ -107,26 +113,38 @@ export const statsOf = (u, fields) => {
   }
 }
 
-// The sequencer's columns: the units of one size over `floor` minutes with their stats,
-// in the picked order (MIN most first, NET and ORTG best first, DRTG lowest first; ties by
-// minutes), at most `max`.
+// A player's lane by his 1–5 position: guards under 2.5, centers from 4.5, forwards
+// between (null without one).
+export const laneOf = pos => (pos === null ? null : pos < 2.5 ? 'G' : pos < 4.5 ? 'F' : 'C')
+
+// The sequencer's columns: the units of one size over `floor` minutes with their stats and
+// size (its players' average position, null if any lacks one), those with every player
+// `picks` marks true and none it marks false ({ id: true | false }), in the picked order
+// (MIN most first, NET and ORTG best first, DRTG lowest first, SIZE smallest first; ties
+// by minutes), at most `max`.
 const ORDER = {
   min: (a, b) => b.s.minutes - a.s.minutes,
   net: (a, b) => b.s.net - a.s.net || b.s.minutes - a.s.minutes,
   ortg: (a, b) => b.s.ortg - a.s.ortg || b.s.minutes - a.s.minutes,
-  drtg: (a, b) => a.s.drtg - b.s.drtg || b.s.minutes - a.s.minutes
+  drtg: (a, b) => a.s.drtg - b.s.drtg || b.s.minutes - a.s.minutes,
+  size: (a, b) => (a.size ?? 6) - (b.size ?? 6) || b.s.minutes - a.s.minutes
 }
-export const columns = (view, k, { floor = 0, sort = 'min', max = 40 } = {}) =>
-  (view.units[k] || [])
-    .map(u => ({ ...u, s: statsOf(u, view.fields) }))
+export const columns = (view, k, { floor = 0, sort = 'min', max = 40, picks = {} } = {}) => {
+  const pos = new Map(view.players.map(p => [p.id, p.pos]))
+  const sizeOf = ids => (ids.every(id => pos.get(id) !== null) ? ids.reduce((a, id) => a + pos.get(id), 0) / ids.length : null)
+  return (view.units[k] || [])
+    .filter(u => Object.entries(picks).every(([id, on]) => u.ids.includes(id) === on))
+    .map(u => ({ ...u, s: statsOf(u, view.fields), size: sizeOf(u.ids) }))
     .filter(u => u.s.minutes >= floor && u.s.net !== null)
     .sort(ORDER[sort])
     .slice(0, max)
+}
 
-// The sequencer's tracks: everyone in the shown units, most minutes first.
-export const tracks = (view, cols) => {
-  const used = new Set(cols.flatMap(c => c.ids))
-  return view.players.filter(p => used.has(p.id))
+// The sequencer's tracks: everyone in the shown units and everyone picked (`keep`), guards
+// to centers by position (those without one last), ties most minutes first.
+export const tracks = (view, cols, keep = []) => {
+  const used = new Set([...cols.flatMap(c => c.ids), ...keep])
+  return view.players.filter(p => used.has(p.id)).sort((a, b) => (a.pos ?? 6) - (b.pos ?? 6) || b.minutes - a.minutes)
 }
 
 // The minutes floors the view offers for a unit size: its files' own, doubling thrice.

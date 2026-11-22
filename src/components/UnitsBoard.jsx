@@ -245,6 +245,8 @@ function Field({ rows, col, ringOf, k, hot, setHot, onPick, lit, setLit, onUnit 
   )
 }
 
+const NO_PICKS = {}
+
 // `teams`: [{ team, name }]; `seasons`: the board's; `k`: the unit size.
 // `views`, `loading`: every team's units over `seasons` (useLeagueUnits); `min`: the
 // minutes a unit needs to be on the board (MIN, lib/unitsView.js minutesCut); `card`: the team whose units (UnitsView) cover the field, if any;
@@ -258,6 +260,8 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
   const [open, setOpen] = useState(() => new Set())
   const [litUnit, setLitUnit] = useState(null)
   const [held, setHeld] = useState(null)
+  // The units card's picked players (UnitsView), for the team they were picked on.
+  const [picks, setPicks] = useState({ team: null, on: NO_PICKS })
   const toggle = useCallback(code => setOpen(o => {
     const next = new Set(o)
     if (next.has(code)) next.delete(code)
@@ -305,7 +309,7 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
       {loading && <div className="lb-progress"><span style={{ transform: `scaleX(${rows.length / Math.max(1, teams.length)})` }} /></div>}
       {card && (
         <div className="lb-side lb-carded">
-          <UnitsView key={k} size={k} team={card} seasons={seasons} teams={teams} onClose={onClose} />
+          <UnitsView key={k} size={k} team={card} seasons={seasons} teams={teams} onClose={onClose} picks={picks.team === card ? picks.on : NO_PICKS} setPicks={on => setPicks({ team: card, on })} />
         </div>
       )}
       <div className="lb-side" style={{ padding: '10px 12px 6px', display: card ? 'none' : undefined }}>

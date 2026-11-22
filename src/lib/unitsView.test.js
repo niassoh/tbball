@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisOf, bestBy, columns, combine, minutesCut, statsOf, teamRow, tracks } from './unitsView.js'
+import { axisOf, bestBy, columns, combine, laneOf, minutesCut, statsOf, teamRow, tracks } from './unitsView.js'
 
 const FIELDS = ['Points', 'FG2M', 'FG2A', 'FG3M', 'FG3A', 'AtRimFGM', 'AtRimFGA', 'ShortMidRangeFGM', 'ShortMidRangeFGA', 'LongMidRangeFGM', 'LongMidRangeFGA', 'Corner3FGM', 'Corner3FGA', 'FTA', 'Turnovers', 'LiveBallTurnovers', 'OffRebounds', 'DefRebounds', 'Assists', 'Steals', 'Blocks', 'Fouls']
 // Counts by name, the rest 0.
@@ -65,6 +65,27 @@ describe('unitsView', () => {
     expect(columns(view, 2, { sort: 'net' }).map(c => c.key)).toEqual(['B-C', 'A-C', 'A-B'])
     expect(columns(view, 2, { sort: 'drtg', floor: 100 }).map(c => c.key)).toEqual(['A-C', 'A-B'])
     expect(tracks(view, columns(view, 2, { floor: 160 })).map(p => p.id)).toEqual(['A', 'B'])
+  })
+
+  it('lays players out guards to centers, sizes units by position, and picks units with and without players', () => {
+    const even = { Points: 110 }
+    const a = season('2000-01', 110, [unit(['A', 'B'], 100, 100, 100, even, even), unit(['A', 'C'], 80, 100, 100, even, even), unit(['B', 'C'], 60, 100, 100, even, even)])
+    const b = season('2001-02', 100, [unit(['A', 'D'], 50, 100, 100, even, even)])
+    // A a center, B a guard who moved to the wing, C a forward; D has no position.
+    a.players = [{ id: 'A', name: 'A A', minutes: 90, pos: 5 }, { id: 'B', name: 'B B', minutes: 60, pos: 2 }, { id: 'C', name: 'C C', minutes: 30, pos: 4 }]
+    b.players = [{ id: 'B', name: 'B B', minutes: 30, pos: 3 }, { id: 'D', name: 'D D', minutes: 20 }]
+    const view = combine([a, b])
+    const pos = id => view.players.find(p => p.id === id).pos
+    expect(pos('B')).toBeCloseTo(7 / 3) // (2·60 + 3·30) / 90
+    expect(pos('D')).toBeNull()
+    expect(tracks(view, columns(view, 2)).map(p => p.id)).toEqual(['B', 'C', 'A', 'D'])
+    expect(['B', 'C', 'A', 'D'].map(id => laneOf(pos(id)))).toEqual(['G', 'F', 'C', null])
+    const sized = columns(view, 2, { sort: 'size' })
+    expect(sized.map(c => c.key)).toEqual(['B-C', 'A-B', 'A-C', 'A-D'])
+    expect(sized.map(c => c.size)).toEqual([expect.closeTo(19 / 6), expect.closeTo(11 / 3), 4.5, null])
+    expect(columns(view, 2, { picks: { A: true } }).map(c => c.key)).toEqual(['A-B', 'A-C', 'A-D'])
+    expect(columns(view, 2, { picks: { A: true, B: false } }).map(c => c.key)).toEqual(['A-C', 'A-D'])
+    expect(tracks(view, [], ['C']).map(p => p.id)).toEqual(['C'])
   })
 })
 

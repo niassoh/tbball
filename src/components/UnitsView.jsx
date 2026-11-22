@@ -6,20 +6,25 @@ import { shortSeason } from '../lib/seasons.js'
 import { asset } from '../lib/static.js'
 import { rankColor, rankPct } from '../lib/swarm.js'
 import { initials } from '../lib/teams.js'
-import { columns, combine, floorSteps, statsOf, tracks } from '../lib/unitsView.js'
+import { columns, combine, floorSteps, laneOf, statsOf, tracks } from '../lib/unitsView.js'
 import { useSeasonType } from '../useSeasonType.js'
 import { CountUp } from './PlayerCard.jsx'
 
 // The Team board's units view: a team's 2- to 5-man units over the board's seasons. On the
 // left a table, a unit a row: its minutes, net (tinted blue above even and orange below,
 // stronger the bigger), ORTG and DRTG (or, RAW | REL, rORTG and rDRTG against its seasons'
-// league), then a column for each player, his face and slanted name at its head, a dot where he's in the
-// unit. A header sorts by its stat. On the right the team's units on ORTG × DRTG, and under
-// it the readout of the unit under the pointer, or the one clicked (pinned), else the
-// team's: its players, ratings, league rank, four factors on each end (blue where better
-// than the team's) and shot mix. A player's face lights the units he's in and dims the
-// rest. Over many seasons a unit's counts are summed first (lib/unitsView.js). The rows
-// come in with a short stagger (index.css .uv-row).
+// league) and size (its players' average position, 1 a point guard to 5 a center), then a
+// column for each player, his face and slanted name at its head, a dot where he's in the
+// unit. The players run guards to centers by position, in lanes (G | F | C) ruled down the
+// table, so a row's dots read as its lineup's shape: three guards, two bigs. A header sorts
+// by its stat. On the right the team's units on ORTG × DRTG, and under it the readout of the
+// unit under the pointer, or the one clicked (pinned), else the team's: its players PG to
+// C, ratings, league rank, four factors on each end (blue where better than the team's) and
+// shot mix. A player's face lights the units he's in and dims the rest; a click picks him
+// (only units with him, ringed), a second click the units without him (struck), a third
+// lets him go; picks stack and hold across unit sizes. Over many seasons a unit's counts
+// are summed first (lib/unitsView.js). The rows come in with a short stagger (index.css
+// .uv-row).
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -30,7 +35,9 @@ const ORANGE = '#fa962a'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', color: DIM, textTransform: 'uppercase' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
 // The table's grid: the stats' columns, a player's column, a row's height, the head's.
-const STAT_COLS = '18px 42px 42px 38px 38px'
+const STAT_COLS = '18px 42px 42px 38px 38px 32px'
+const STAT_N = 6
+const LANE_NAMES = { G: 'Guards', F: 'Forwards', C: 'Centers' }
 const PCOL = 21
 const ROW = 22
 const HEAD = 92
@@ -65,39 +72,64 @@ function Face({ p, size = 22, lit = true }) {
   )
 }
 
-// The units, a row each; the stat headers sort (`sort`, `setSort`).
-const SORT_HEADS = [['min', 'Min'], ['net', 'Net'], ['ortg', 'ORTG'], ['drtg', 'DRTG']]
-function UnitTable({ cols, rows, rel, sort, setSort, lit, hotPlayer, setHot, setHotPlayer, pinned, setPinned }) {
+// The units, a row each; the stat headers sort (`sort`, `setSort`); a face's click steps
+// his pick (`picks`, `onPick`).
+const SORT_HEADS = [['min', 'Min'], ['net', 'Net'], ['ortg', 'ORTG'], ['drtg', 'DRTG'], ['size', 'Size', 'Average position, 1 (PG) to 5 (C): smallest first']]
+function UnitTable({ cols, rows, rel, sort, setSort, lit, hotPlayer, setHot, setHotPlayer, pinned, setPinned, picks, onPick }) {
   // The last column's room for the slanted names to run past the faces.
   const grid = `${STAT_COLS} repeat(${rows.length}, ${PCOL}px) ${NAME_RUN}px`
   const litUnit = cols.find(c => c.key === lit)
   const cell = { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 6, fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: 'tabular-nums' }
+  // The lanes the players fall into, left to right, and the player each one starts at.
+  const lanes = []
+  for (const p of rows) {
+    const lane = laneOf(p.pos)
+    if (lanes.length && lanes[lanes.length - 1].lane === lane) lanes[lanes.length - 1].n++
+    else lanes.push({ lane, n: 1, first: p.id })
+  }
+  const laneRule = id => (lanes.some((l, i) => i && l.first === id) ? `1px solid ${RULE}` : 0)
   return (
     <div style={{ minWidth: 'max-content' }} onMouseLeave={() => { setHot(null); setHotPlayer(null) }}>
-      <div className="uv-head" style={{ display: 'grid', gridTemplateColumns: grid, height: HEAD, alignItems: 'end', borderBottom: `1px solid ${EDGE}`, position: 'sticky', top: 0, background: '#262422', zIndex: 1 }}>
-        <span style={{ ...label, fontSize: 8, color: FAINT, paddingBottom: 6 }}>#</span>
-        {SORT_HEADS.map(([key, name]) => {
-          const on = sort === key
-          const text = rel && key === 'ortg' ? 'rORTG' : rel && key === 'drtg' ? 'rDRTG' : name
-          return (
-            <button key={key} type="button" className="uv-key" onClick={() => setSort(key)} aria-pressed={on} title={`Sort by ${text}`}
-              style={{ ...label, fontSize: 8.5, height: 24, padding: '0 6px 0 0', border: 0, background: 'transparent', color: on ? INK : DIM, fontWeight: on ? 700 : 400, textAlign: 'right', cursor: 'pointer', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', whiteSpace: 'nowrap' }}>{text}</button>
-          )
-        })}
-        {rows.map(p => {
-          const on = hotPlayer === p.id || (litUnit ? litUnit.ids.includes(p.id) : !hotPlayer)
-          return (
-            <span key={p.id} onMouseEnter={() => { setHotPlayer(p.id); setHot(null) }} title={`${p.name} · ${Math.round(p.minutes).toLocaleString()} min`}
-              style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 5, height: '100%', justifyContent: 'flex-end', cursor: 'default', background: hotPlayer === p.id ? 'rgba(236,232,227,.06)' : 'transparent' }}>
-              <span style={{ position: 'absolute', left: '50%', bottom: 30, transform: 'rotate(-45deg)', transformOrigin: '0 100%', fontFamily: 'Montserrat, sans-serif', fontSize: 9, fontWeight: 800, letterSpacing: '.03em', textTransform: 'uppercase', color: on ? INK : DIM, whiteSpace: 'nowrap', pointerEvents: 'none', transition: 'color .15s' }}>{surname(p.name)}</span>
-              <Face p={p} size={18} lit={on} />
-            </span>
-          )
-        })}
+      <div className="uv-head" style={{ borderBottom: `1px solid ${EDGE}`, position: 'sticky', top: 0, background: '#262422', zIndex: 1 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: grid, height: HEAD, alignItems: 'end' }}>
+          <span style={{ ...label, fontSize: 8, color: FAINT, paddingBottom: 6 }}>#</span>
+          {SORT_HEADS.map(([key, name, title]) => {
+            const on = sort === key
+            const text = rel && key === 'ortg' ? 'rORTG' : rel && key === 'drtg' ? 'rDRTG' : name
+            return (
+              <button key={key} type="button" className="uv-key" onClick={() => setSort(key)} aria-pressed={on} title={title || `Sort by ${text}`}
+                style={{ ...label, fontSize: 8.5, height: 24, padding: '0 6px 0 0', border: 0, background: 'transparent', color: on ? INK : DIM, fontWeight: on ? 700 : 400, textAlign: 'right', cursor: 'pointer', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', whiteSpace: 'nowrap' }}>{text}</button>
+            )
+          })}
+          {rows.map(p => {
+            const on = hotPlayer === p.id || (litUnit ? litUnit.ids.includes(p.id) : !hotPlayer)
+            const pick = picks[p.id]
+            return (
+              <span key={p.id} onMouseEnter={() => { setHotPlayer(p.id); setHot(null) }} onClick={() => onPick(p.id)}
+                title={`${p.name} · ${p.pos === null ? 'no position' : `position ${p.pos.toFixed(1)}`} · ${Math.round(p.minutes).toLocaleString()} min\nClick: only units with him · again: without him · again: either`}
+                style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 5, height: '100%', justifyContent: 'flex-end', cursor: 'pointer', background: hotPlayer === p.id ? 'rgba(236,232,227,.06)' : 'transparent' }}>
+                <span style={{ position: 'absolute', left: '50%', bottom: 30, transform: 'rotate(-45deg)', transformOrigin: '0 100%', fontFamily: 'Montserrat, sans-serif', fontSize: 9, fontWeight: 800, letterSpacing: '.03em', textTransform: 'uppercase', color: pick === true ? 'var(--accent)' : pick === false ? FAINT : on ? INK : DIM, textDecoration: pick === false ? 'line-through' : 'none', whiteSpace: 'nowrap', pointerEvents: 'none', transition: 'color .15s' }}>{surname(p.name)}</span>
+                <span style={{ position: 'relative', display: 'inline-flex', borderRadius: '50%', boxShadow: pick === true ? '0 0 0 1.5px var(--accent)' : 'none' }}>
+                  <Face p={p} size={18} lit={on && pick !== false} />
+                  {pick === false && <span style={{ position: 'absolute', left: -2, right: -2, top: '50%', height: 1.5, marginTop: -0.75, background: INK, transform: 'rotate(-45deg)' }} />}
+                </span>
+              </span>
+            )
+          })}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: grid, height: 13, alignItems: 'center' }}>
+          <span style={{ gridColumn: `span ${STAT_N}` }} />
+          {lanes.map((l, i) => {
+            const name = l.lane ? LANE_NAMES[l.lane] : ''
+            // The lane's name where its columns have room, else its letter.
+            return <span key={l.first} style={{ ...label, gridColumn: `span ${l.n}`, fontSize: 7, color: FAINT, textAlign: 'center', borderLeft: i ? `1px solid ${EDGE}` : 0, height: '100%', lineHeight: '13px', overflow: 'hidden', whiteSpace: 'nowrap' }}>{l.n * PCOL >= name.length * 5.2 + 4 ? name : l.lane}</span>
+          })}
+        </div>
       </div>
       {cols.map((c, i) => {
         const on = c.key === lit
-        const dim = hotPlayer && !c.ids.includes(hotPlayer)
+        // A player picked out is in none of the rows: no dimming them all for him.
+        const dim = hotPlayer && picks[hotPlayer] !== false && !c.ids.includes(hotPlayer)
         const o = rel ? c.s.rortg : c.s.ortg
         const d = rel ? c.s.rdrtg : c.s.drtg
         return (
@@ -108,8 +140,9 @@ function UnitTable({ cols, rows, rel, sort, setSort, lit, hotPlayer, setHot, set
             <span style={{ ...cell, background: netTint(c.s.net), color: INK, fontWeight: 700 }}>{signed(c.s.net)}</span>
             <span style={{ ...cell, color: rel ? tone(o) : INK }}>{o === null ? '—' : rel ? signed(o) : o.toFixed(1)}</span>
             <span style={{ ...cell, color: rel ? tone(d === null ? null : -d) : INK }}>{d === null ? '—' : rel ? signed(d) : d.toFixed(1)}</span>
+            <span style={{ ...cell, color: DIM }}>{c.size === null ? '—' : c.size.toFixed(1)}</span>
             {rows.map(p => (
-              <span key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: hotPlayer === p.id ? 'rgba(236,232,227,.06)' : 'transparent' }}>
+              <span key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderLeft: laneRule(p.id), background: hotPlayer === p.id ? 'rgba(236,232,227,.06)' : 'transparent' }}>
                 {c.ids.includes(p.id) && <span style={{ width: 9, height: 9, borderRadius: '50%', background: INK, opacity: on ? 1 : 0.7 }} />}
               </span>
             ))}
@@ -151,7 +184,7 @@ function Readout({ unit, view, rel, k, season }) {
   const { playerPath } = useSeasonType()
   const s = unit ? unit.s : view.teamStats
   const t = view.teamStats
-  const people = unit ? unit.ids.map(id => view.players.find(p => p.id === id)).sort((a, b) => b.minutes - a.minutes) : []
+  const people = unit ? unit.ids.map(id => view.players.find(p => p.id === id)).sort((a, b) => (a.pos ?? 6) - (b.pos ?? 6) || b.minutes - a.minutes) : []
   const r = unit && unit.rank
   const heads = rel ? [['rORTG', s.rortg, s.rortg], ['rDRTG', s.rdrtg, -s.rdrtg], ['Net', s.net, s.net]] : [['ORTG', s.ortg, s.rortg], ['DRTG', s.drtg, -s.rdrtg], ['Net', s.net, s.net]]
   return (
@@ -251,8 +284,10 @@ function UnitMap({ cols, view, rel, lit, setHot, setPinned }) {
 
 // `seasons`: the board's (oldest first); `teams`: [{ team, name }], for the team's name.
 // A card in the units board's chart slot (UnitsBoard): the board's table picks the team
-// and its dropdown the size; the map and readout run beside the units table.
-export default function UnitsView({ team, seasons, teams, onClose, size: k }) {
+// and its dropdown the size; the map and readout run beside the units table. `picks`
+// ({ player id: true with him | false without him }) and `setPicks` live on the board, so
+// they outlast a change of size, which mounts a new view.
+export default function UnitsView({ team, seasons, teams, onClose, size: k, picks, setPicks }) {
   // The files for the team and seasons last fetched; the previous ones stay up, dimmed,
   // till the next arrive.
   const [got, setGot] = useState(null)
@@ -281,8 +316,15 @@ export default function UnitsView({ team, seasons, teams, onClose, size: k }) {
     return { ...v, teamStats: statsOf(v.total, v.fields) }
   }, [docs])
   const floors = view ? floorSteps(view, k) : []
-  const cols = useMemo(() => (view ? columns(view, k, { floor: floors[step], sort }).map((c, i) => ({ ...c, i })) : []), [view, k, sort, step]) // eslint-disable-line react-hooks/exhaustive-deps -- floors follow view and k
-  const rows = useMemo(() => (view ? tracks(view, cols) : []), [view, cols])
+  const cols = useMemo(() => (view ? columns(view, k, { floor: floors[step], sort, picks }).map((c, i) => ({ ...c, i })) : []), [view, k, sort, step, picks]) // eslint-disable-line react-hooks/exhaustive-deps -- floors follow view and k
+  const rows = useMemo(() => (view ? tracks(view, cols, Object.keys(picks)) : []), [view, cols, picks])
+  const picked = Object.values(picks)
+  const withN = picked.filter(Boolean).length
+  // A face's click: with him, then without him, then either.
+  const onPick = id => {
+    const { [id]: was, ...rest } = picks
+    setPicks(was === undefined ? { ...rest, [id]: true } : was ? { ...rest, [id]: false } : rest)
+  }
   const lit = hot || pinned
   const unit = cols.find(c => c.key === lit) || null
   const name = (teams.find(x => x.team === team) || {}).name || team
@@ -296,6 +338,12 @@ export default function UnitsView({ team, seasons, teams, onClose, size: k }) {
         </span>
         <Keys name="Min ≥" options={floors.map((m, i) => [i, String(m)])} value={step} set={x => { setStep(x); setPinned(null) }} />
         <Keys name="Ratings" bare options={READS} value={read} set={setRead} />
+        {picked.length > 0 && (
+          <button type="button" className="uv-key" onClick={() => setPicks({})} title="Let every picked player go"
+            style={{ ...label, fontSize: 8.5, height: 20, padding: '0 7px', border: `1px solid ${EDGE}`, background: 'transparent', color: DIM, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            {[withN && `${withN} with`, picked.length - withN && `${picked.length - withN} without`].filter(Boolean).join(' · ')} ×
+          </button>
+        )}
         <button type="button" aria-label="Close units" onClick={onClose} style={{ flex: 'none', marginLeft: 'auto', width: 20, height: 20, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 12, cursor: 'pointer', lineHeight: 1 }}>×</button>
       </div>
       {docs === null && <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="lb-skel" style={{ width: '60%', height: 220 }} /></div>}
@@ -304,8 +352,8 @@ export default function UnitsView({ team, seasons, teams, onClose, size: k }) {
         <div className="uv-main" style={{ opacity: loading ? 0.4 : 1, transition: 'opacity .25s ease', flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 220px' }}>
           <div className="uv-table-wrap" style={{ minWidth: 0, minHeight: 0, overflow: 'auto', padding: '0 10px 8px' }}>
             {cols.length
-              ? <UnitTable key={`${got.key}|${k}|${step}`} cols={cols} rows={rows} rel={read === 'rel'} sort={sort} setSort={setSort} lit={lit} hotPlayer={hotPlayer} setHot={setHot} setHotPlayer={setHotPlayer} pinned={pinned} setPinned={setPinned} />
-              : <div style={{ ...label, padding: 30 }}>No {k}-man units at {floors[step]}+ min</div>}
+              ? <UnitTable key={`${got.key}|${k}|${step}`} cols={cols} rows={rows} rel={read === 'rel'} sort={sort} setSort={setSort} lit={lit} hotPlayer={hotPlayer} setHot={setHot} setHotPlayer={setHotPlayer} pinned={pinned} setPinned={setPinned} picks={picks} onPick={onPick} />
+              : <div style={{ ...label, padding: 30 }}>No {k}-man units at {floors[step]}+ min{picked.length ? ' with those picks' : ''}</div>}
           </div>
           <div className="uv-side" style={{ borderLeft: `1px solid ${RULE}`, minHeight: 0, overflowY: 'auto' }}>
             <UnitMap cols={cols} view={view} rel={read === 'rel'} lit={lit} setHot={setHot} setPinned={setPinned} />

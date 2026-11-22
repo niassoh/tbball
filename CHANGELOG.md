@@ -6,6 +6,8 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 - Teams: new UNITS view (TEAMS | UNITS switch). Every team's best 2- to 5-man units, sortable by net, ORTG, DRTG and the four factors, with a MIN filter
 - Units: net is now ORTG minus DRTG, matching pbpstats and Lonestar
+- Units card: players run guards to centers in Guards / Forwards / Centers lanes (from the sheet's position estimate that season), so each row's dots show the lineup's shape. New SIZE column (average position, 1 PG to 5 C) sorts small-ball to big
+- Units card: click a player's face for only the units with him, again for units without him, again to clear. Picks stack and stay when you switch between 2- and 5-man
 - Leaderboard: on a laptop, controls fit on one line with a smaller chart
 - Leaderboard card: footprint badges now show on small samples, marked SMALL SAMPLE. A quiet "none notable" line when there's nothing to show
 - Profile: games and minutes for the season in the bio header (GP · MIN)

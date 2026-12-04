@@ -4,7 +4,7 @@ import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
-import { ROLES, TAGS, hasRole, shortRole } from './lib/role.js'
+import { ROLES, hasRole, shortRole } from './lib/role.js'
 import { seasonsBetween, spanYears } from './lib/seasons.js'
 import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
@@ -224,9 +224,9 @@ function Teams({ teams, team, set }) {
   )
 }
 
-// Ben's offensive roles: the base roles, then the tags; a pick keeps the rows with it
-// anywhere in their role (lib/role.js hasRole), each choice saying how many rows on the
-// board have it.
+// Ben's offensive roles, every part one can have in one list: a pick keeps the rows with it
+// anywhere in their role (lib/role.js hasRole), so a player is under each of his, each
+// choice saying how many rows on the board have it.
 const ROLE_W = 150
 function Roles({ role, set, players }) {
   const count = r => players.filter(p => hasRole(p.role, r)).length
@@ -243,13 +243,7 @@ function Roles({ role, set, players }) {
             </button>
           )
         }
-        return (
-          <>
-            <div style={grid}>{choice(null, false, false)}{ROLES.map((r, i) => choice(r, i % 2 === 1, true))}</div>
-            <span style={{ ...label, color: '#b8b2ab' }}>Or a side of his game</span>
-            <div style={grid}>{TAGS.map((r, i) => choice(r, i % 2 === 1, i > 1))}</div>
-          </>
-        )
+        return <div style={grid}>{choice(null, false, false)}{ROLES.map((r, i) => choice(r, i % 2 === 1, true))}</div>
       }}
     </Popover>
   )

@@ -67,14 +67,14 @@ const PAGE = 200
 // What a greyed group or column says on hover in the last 30 days.
 const NA = 'Unavailable for the last 30 days'
 
-// The stat groups, a tab each, on a row of their own across the board: every one in view and
-// a click away, in the backend's families (value; offense; defense; team), each family's tabs
-// spread over a rail of its own, as wide as its share of tabs (`--n`; index.css .lb-cats), a
-// family wrapping to the next line whole. A group with a stat filtered (`filtered`: labels)
-// carries the filter's mark beside its name; one with nothing to show (`na`: Footprint in the
-// playoffs, Man Defense before 2013-14) is greyed and says why on hover. The picked tab with
-// other views (`views`: [id, name, the tab's note while on], Lonestar's) opens a menu of them
-// from itself, fixed to the page; `view` is the one on show.
+// The stat groups, a tab each, on a row of their own over the board: every one in view and a
+// click away, in the backend's families (value; offense; defense; team), each family's tabs on
+// a rail of its own (index.css .lb-cats), a family wrapping to the next line whole. A group
+// with a stat filtered (`filtered`: labels) carries the filter's mark beside its name; one with
+// nothing to show (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and
+// says why on hover. The picked tab with other views (`views`: [id, name, the tab's note while
+// on], Lonestar's) opens a menu of them from itself, fixed to the page; `view` is the one on
+// show.
 const FAMILY_STARTS = new Set(['creation', 'defense', 'team'])
 function Groups({ groups, active, pick, filtered, views = [], view }) {
   const [menu, setMenu] = useState(null)
@@ -100,7 +100,7 @@ function Groups({ groups, active, pick, filtered, views = [], view }) {
     <>
       <nav aria-label="Stat categories" className="lb-cats">
         {families.map(family => (
-          <span key={family[0].id} className="lb-family" style={{ '--n': family.length }}>
+          <span key={family[0].id} className="lb-family">
             {family.map(g => {
               const on = g.id === active
               const sieved = g.stats.some(l => filtered.has(l))

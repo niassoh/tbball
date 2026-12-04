@@ -16,8 +16,8 @@ import { depthTiers, franchisePlayers, seasonRows, topSeasons } from './lib/libr
 // The player index: a search line (and the way to the Leaderboard) and the 30 teams'
 // logos to filter by, then the
 // illustrated portraits (the generated art) as a catalogue, each as his best season (his
-// regular season with the highest BPM among those with 800+ minutes): its team, year,
-// jersey and BPM, and a link opening on it. Everyone else, a parts list, shows only for a
+// regular season with the highest LIFT among those with 800+ minutes): its team, year,
+// jersey and LIFT, and a link opening on it. Everyone else, a parts list, shows only for a
 // search or a team. A team shows its franchise's best players instead, each as his best
 // season there, and a player with several of its best seasons as a collection that opens
 // into them (lib/library.js), and under them everyone else who had a qualified season
@@ -88,7 +88,7 @@ function FitName({ text }) {
   return <span ref={ref} style={{ fontSize: NAME_PX, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.01em', lineHeight: '20px', height: 20, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
 }
 const low = v => v !== null && v < 0
-const best = p => (p.bestSeason ? p.bestSeason.bpm : null)
+const best = p => (p.bestSeason ? p.bestSeason.lift : null)
 const bestYear = p => (p.bestSeason ? yy(p.bestSeason.season) : '—')
 const byBest = (a, b) => (best(b) ?? -99) - (best(a) ?? -99)
 // A tile pinned to one season (ALL-TIME's; `bestSeason` is that season) shows it: its team
@@ -96,8 +96,8 @@ const byBest = (a, b) => (best(b) ?? -99) - (best(a) ?? -99)
 const pastBest = p => (p.pinned && p.bestSeason) || null
 const teamOf = p => (pastBest(p) ? pastBest(p).team : p.team)
 
-// Best-season BPM as a 10-segment meter from −4 to +10.
-const METER = [-4, 10]
+// Best-season LIFT as a 10-segment meter from −4 to +11 (its peaks run to 11.1).
+const METER = [-4, 11]
 const lit = v => (v === null ? 0 : Math.max(0, Math.min(10, Math.round(((v - METER[0]) / (METER[1] - METER[0])) * 10))))
 
 function TeamChip({ team }) {
@@ -200,12 +200,12 @@ function useOpen(p, to) {
 }
 
 // A portrait in the catalogue: team and seasons over the portrait, then the name and his
-// best season's BPM on the meter (none without a qualified season). A current player's
+// best season's LIFT on the meter (none without a qualified season). A current player's
 // tile has his span and the LED (lit for players in the latest season); a season's, its
 // year (the year a live LED would misread). A collection's tile (`set`, his seasons) is his
 // best season with the set's span and its key, which opens the set (`open`: pressed, its
 // outline running on into the open set). In an open set (`of`, the franchise) the season
-// is the headline, with no head: his team shows, in place of the BPM label, only where it
+// is the headline, with no head: his team shows, in place of the LIFT label, only where it
 // isn't the franchise's code (SEA for OKC).
 const SEASON_HEAD = 36
 function Tile({ player: p, to, order, onShown, set, open, onSet, dim, of, carry, season }) {
@@ -231,7 +231,7 @@ function Tile({ player: p, to, order, onShown, set, open, onSet, dim, of, carry,
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
           {of && teamOf(p) !== of
             ? <TeamChip team={teamOf(p)} />
-            : <span style={label}>{best(p) === null || season || (pastBest(p) && !set) ? 'BPM' : `BPM ${bestYear(p)}`}</span>}
+            : <span style={label}>{best(p) === null || season || (pastBest(p) && !set) ? 'LIFT' : `LIFT ${bestYear(p)}`}</span>}
           {best(p) !== null && <span className="idx-tile-meter" style={{ display: 'contents' }}><Meter value={best(p)} /></span>}
           <span style={{ marginLeft: 'auto', fontFamily: MONO, fontSize: 11, fontWeight: 600, color: low(best(p)) ? '#fa962a' : INK }}>{signed(best(p))}</span>
         </span>
@@ -392,7 +392,7 @@ function Roster({ list, playerPath }) {
 const decadeOf = p => `${p.bestSeason.season.slice(0, 3)}0`
 
 // A line in a team's roster: his rank, face, initial and surname, best season and its
-// BPM. The face is the one carried into his page when it opens. With two or more qualified
+// LIFT. The face is the one carried into his page when it opens. With two or more qualified
 // seasons there (`seasons`), the line opens them beneath it instead (its count and a caret
 // by his name), each a line to his page at that season, his best in ink; the list slides
 // open and shut (index.css .idx-seasons).
@@ -434,7 +434,7 @@ function ListRow({ player: p, to }) {
   )
 }
 // One of a roster player's seasons there: the season (with its team's code where it isn't
-// his best season's, SEA among OKC's), its BPM, to his page at that season.
+// his best season's, SEA among OKC's), its LIFT, to his page at that season.
 function SeasonLine({ player: p, row: r, to, k }) {
   const top = r.season === p.bestSeason.season
   const Root = p.stub ? 'span' : Link
@@ -448,8 +448,8 @@ function SeasonLine({ player: p, row: r, to, k }) {
         {r.team !== p.bestSeason.team && <TeamChip team={r.team} />}
       </span>
       <span />
-      <span className="idx-tile-meter" style={{ display: 'flex' }}><Meter value={r.bpm} small /></span>
-      <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: top ? 600 : 400, textAlign: 'right', color: low(r.bpm) ? '#fa962a' : top ? INK : '#b8b2ab' }}>{signed(r.bpm)}</span>
+      <span className="idx-tile-meter" style={{ display: 'flex' }}><Meter value={r.lift} small /></span>
+      <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: top ? 600 : 400, textAlign: 'right', color: low(r.lift) ? '#fa962a' : top ? INK : '#b8b2ab' }}>{signed(r.lift)}</span>
     </Root>
   )
 }
@@ -517,7 +517,7 @@ export default function PlayerIndex() {
   const [roster, setRoster] = useState({})
   const [teams, setTeams] = useState(null)
   useEffect(() => { fetchPlayers().then(list => setPlayers(list || [])) }, [])
-  // CURRENT ranks by this season's BPM (the latest board's, fetched up front so the switch
+  // CURRENT ranks by this season's LIFT (the latest board's, fetched up front so the switch
   // is instant) and shows it on the meter under its year; a player yet to play goes last,
   // with none.
   const [now, setNow] = useState(null)
@@ -525,8 +525,8 @@ export default function PlayerIndex() {
     fetchLeaderboardSeasons().then(({ seasons }) => {
       const season = seasons[seasons.length - 1]
       return fetchLeaderboard(season).then(d => {
-        const k = d.labels.indexOf('BPM')
-        setNow(new Map(d.players.map(p => [p.slug, { season, bpm: p.v[k], team: p.team }])))
+        const k = d.labels.indexOf('LIFT')
+        setNow(new Map(d.players.map(p => [p.slug, { season, lift: p.v[k], team: p.team }])))
       })
     }).catch(() => setNow(new Map()))
   }, [])
@@ -592,7 +592,7 @@ export default function PlayerIndex() {
       return Promise.all(dressed.map(s => fetchProfile(s).catch(() => null))).then(profiles => {
         const jerseys = new Map(dressed.map((s, k) => [s, profiles[k]]))
         const jerseyOf = r => jerseys.get(r.slug)?.seasons.find(s => s.season === r.season)?.jersey
-        const pinned = r => ({ ...bySlug.get(r.slug), bestSeason: { season: r.season, bpm: r.bpm, team: r.team }, pinned: true, jersey: jerseyOf(r) })
+        const pinned = r => ({ ...bySlug.get(r.slug), bestSeason: { season: r.season, lift: r.lift, team: r.team }, pinned: true, jersey: jerseyOf(r) })
         setBest(b => ({ ...b, [pick]: top.map(r => ({ ...pinned(r), set: r.set.length > 1 ? r.set.map(pinned) : null })) }))
       })
     }).catch(() => setBest(b => ({ ...b, [pick]: [] })))
@@ -603,7 +603,7 @@ export default function PlayerIndex() {
 
   const named = p => !q || typedTeam || fold(p.name).includes(q)
   const chart = mode === 'current' && pick && teams ? teams.find(t => t.team === pick) : null
-  // A team's players now (its depth chart's, starters and bench alike), each by his BPM this
+  // A team's players now (its depth chart's, starters and bench alike), each by his LIFT this
   // season, best first, as CURRENT ranks everyone; on the chart he's on its team, whichever
   // the index last saw him with; one with no headshot yet is left off, as it's a wall of faces.
   const lineup = chart ? depthTiers(chart.depth).flat().map(d => bySlug.get(d.slug)).filter(p => p && p.headshot && named(p)).map(p => ({ ...p, team: pick, bestSeason: now?.get(p.slug) ?? null })).sort(byBest) : null
@@ -616,7 +616,7 @@ export default function PlayerIndex() {
   // A team's everyone else: the franchise's whole roster but the tiles' players.
   const tiled = new Set(portraits.map(p => p.slug))
   const listed = mode === 'all' && pick && best[pick] && roster[pick]
-    ? roster[pick].filter(r => !tiled.has(r.slug)).map((r, i) => ({ ...(bySlug.get(r.slug) || { slug: r.slug, name: r.name, headshot: null, stub: true }), bestSeason: { season: r.season, bpm: r.bpm, team: r.team }, pinned: true, jersey: jerseyIn(bySlug.get(r.slug)?.layers, r.team), rank: i + 1, seasons: r.set })).filter(named)
+    ? roster[pick].filter(r => !tiled.has(r.slug)).map((r, i) => ({ ...(bySlug.get(r.slug) || { slug: r.slug, name: r.name, headshot: null, stub: true }), bestSeason: { season: r.season, lift: r.lift, team: r.team }, pinned: true, jersey: jerseyIn(bySlug.get(r.slug)?.layers, r.team), rank: i + 1, seasons: r.set })).filter(named)
     : null
   // No caption: All-time or Current, in the first section's line, standing no taller than it.
   const toggle = <ModeToggle mode={mode} setMode={setMode} />
@@ -684,7 +684,7 @@ export default function PlayerIndex() {
 
       <footer style={{ marginTop: 48, paddingTop: 14, borderTop: `1px solid ${EDGE}`, display: 'flex', gap: 22, flexWrap: 'wrap', ...label, fontSize: 9 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', boxShadow: GLOW }} />Active (in the latest season)</span>
-        <span>BPM = the season shown (800+ min) · meter {METER[0]} to +{METER[1]}</span>
+        <span>LIFT = the season shown (800+ min) · meter {METER[0]} to +{METER[1]}</span>
         <span>thinkingbasketball.net</span>
       </footer>
     </main>

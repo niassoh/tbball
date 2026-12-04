@@ -7,33 +7,33 @@ import { MIN_FLOOR } from './seasons.js'
 const FRANCHISE = { SEA: 'OKC', NJN: 'BKN', CHH: 'CHA', NOH: 'NOP', NOK: 'NOP', VAN: 'MEM' }
 export const franchiseOf = team => FRANCHISE[team] || team
 
-// Every qualified season on the boards, by its team that season and BPM. Qualified is the
+// Every qualified season on the boards, by its team that season and LIFT. Qualified is the
 // best season's floor (800+ minutes): the boards' own floor sits lower in the 1990s and
 // the season in progress has everyone. A traded season's row is his teams' together
 // ('2 TM'), so it's no one franchise's.
 export const seasonRows = docs => docs.flatMap(doc => {
-  const i = doc.labels.indexOf('BPM')
-  return doc.players.filter(p => p.mp >= MIN_FLOOR.regular && p.v[i] !== null).map(p => ({ slug: p.slug, name: p.name, season: doc.season, team: p.team, bpm: p.v[i] }))
+  const i = doc.labels.indexOf('LIFT')
+  return doc.players.filter(p => p.mp >= MIN_FLOOR.regular && p.v[i] !== null).map(p => ({ slug: p.slug, name: p.name, season: doc.season, team: p.team, lift: p.v[i] }))
 })
 
 // Everyone who had a qualified season with a franchise, once, by his best season there
-// (by BPM), best first, bringing his `set`: every qualified season of his there, by season;
+// (by LIFT), best first, bringing his `set`: every qualified season of his there, by season;
 // but those in `except` (slugs: the ones its tiles already show).
 export const franchisePlayers = (rows, franchise, except = new Set()) => {
   const seen = new Set(except)
-  const own = rows.filter(r => franchiseOf(r.team) === franchise).sort((a, b) => b.bpm - a.bpm)
+  const own = rows.filter(r => franchiseOf(r.team) === franchise).sort((a, b) => b.lift - a.lift)
   return own.filter(r => !seen.has(r.slug) && seen.add(r.slug)).map(r => ({
     ...r, set: own.filter(t => t.slug === r.slug).sort((a, b) => (a.season < b.season ? -1 : 1))
   }))
 }
 
-// A franchise's players with a season worth a tile: a qualified season of 3.5+ BPM (`bar`)
-// there. Each comes once, by his best season there, best first, bringing his `set`: his
-// seasons there over that bar, by season; two or more make a collection. A franchise can
-// have none.
-export const TILE_BPM = 3.5
-export const topSeasons = (rows, franchise, bar = TILE_BPM) => {
-  const top = rows.filter(r => franchiseOf(r.team) === franchise && r.bpm >= bar).sort((a, b) => b.bpm - a.bpm)
+// A franchise's players with a season worth a tile: a qualified season of 4+ LIFT there
+// (`bar`: the top tenth of qualified seasons, as 3.5 BPM was). Each comes once, by his best
+// season there, best first, bringing his `set`: his seasons there over that bar, by season;
+// two or more make a collection. A franchise can have none.
+export const TILE_LIFT = 4
+export const topSeasons = (rows, franchise, bar = TILE_LIFT) => {
+  const top = rows.filter(r => franchiseOf(r.team) === franchise && r.lift >= bar).sort((a, b) => b.lift - a.lift)
   const seen = new Set()
   return top.filter(r => !seen.has(r.slug) && seen.add(r.slug)).map(r => ({
     ...r, set: top.filter(t => t.slug === r.slug).sort((a, b) => (a.season < b.season ? -1 : 1))

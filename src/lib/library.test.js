@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { depthTiers, franchiseOf, franchisePlayers, seasonRows, topSeasons } from './library.js'
 
-const board = (season, players) => ({ season, labels: ['Load', 'BPM'], players: players.map(([slug, team, mp, bpm]) => ({ slug, team, mp, v: [1, bpm] })) })
+const board = (season, players) => ({ season, labels: ['Load', 'LIFT'], players: players.map(([slug, team, mp, lift]) => ({ slug, team, mp, v: [1, lift] })) })
 
 describe('library', () => {
-  test("a qualified season is 800+ minutes with a BPM, and a traded one no franchise's", () => {
+  test("a qualified season is 800+ minutes with a LIFT, and a traded one no franchise's", () => {
     const rows = seasonRows([board('2007-08', [['durant', 'SEA', 2768, -1.6], ['bench', 'SEA', 799, 4], ['traded', '2 TM', 2000, 3], ['none', 'SEA', 900, null]])])
     expect(rows.map(r => r.slug)).toEqual(['durant', 'traded'])
-    expect(rows[0]).toEqual({ slug: 'durant', season: '2007-08', team: 'SEA', bpm: -1.6 })
+    expect(rows[0]).toEqual({ slug: 'durant', season: '2007-08', team: 'SEA', lift: -1.6 })
     expect(franchisePlayers(rows, 'OKC').map(r => r.slug)).toEqual(['durant'])
   })
 
@@ -18,11 +18,11 @@ describe('library', () => {
     expect(kd.set.map(r => `${r.team} ${r.season}`)).toEqual(['SEA 2007-08', 'OKC 2012-13'])
   })
 
-  test("a franchise's players with a 3.5+ BPM season there, once each by his best there", () => {
+  test("a franchise's players with a 4+ LIFT season there, once each by his best there", () => {
     expect(franchiseOf('SEA')).toBe('OKC')
     expect(franchiseOf('CHH')).toBe('CHA')
     expect(franchiseOf('DEN')).toBe('DEN')
-    const rows = seasonRows([board('2007-08', [['durant', 'SEA', 2768, 9], ['green', 'SEA', 2000, 3.4]]), board('2012-13', [['durant', 'OKC', 3119, 8], ['ibaka', 'OKC', 2500, 3.5], ['jokic', 'DEN', 2500, 2]]), board('2013-14', [['lebron', 'MIA', 3000, 10]])])
+    const rows = seasonRows([board('2007-08', [['durant', 'SEA', 2768, 9], ['green', 'SEA', 2000, 3.9]]), board('2012-13', [['durant', 'OKC', 3119, 8], ['ibaka', 'OKC', 2500, 4], ['jokic', 'DEN', 2500, 2]]), board('2013-14', [['lebron', 'MIA', 3000, 10]])])
     expect(topSeasons(rows, 'OKC').map(r => `${r.slug} ${r.season}`)).toEqual(['durant 2007-08', 'ibaka 2012-13'])
     expect(topSeasons(rows, 'OKC').map(r => r.set.map(t => t.season))).toEqual([['2007-08', '2012-13'], ['2012-13']])
     expect(topSeasons(rows, 'MIA')).toHaveLength(1)

@@ -244,7 +244,7 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .idx-set-out { animation: idx-set-out .1s ease-out both; }
 @keyframes idx-set-out { to { opacity: 0; } }
 /* On a phone, three portraits a row: the tiles close up and leave out the season range and
-   the BPM meter (the number stays). */
+   the LIFT meter (the number stays). */
 @media (max-width: 560px) {
   .idx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .idx-tile-head { padding: 6px 7px !important; }

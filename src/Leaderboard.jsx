@@ -160,11 +160,12 @@ function Pager({ n, pages, total, turn }) {
 const AGES = Array.from({ length: 26 }, (_, i) => 18 + i)
 const FIRST_AGE = 25
 // The minutes qualifier: everyone, or the top three-quarters, half or quarter of the rows
-// by minutes (playoff minutes in the playoffs).
+// by minutes (playoff minutes in the playoffs), the box saying what that comes to (`cut`:
+// the fewest a row on show has, as the MIN column reads them).
 const TOPS = [[1, 'All'], [0.75, 'Top 75%'], [0.5, 'Top 50%'], [0.25, 'Top 25%']]
-function Minutes({ top, set, playoffs }) {
+function Minutes({ top, cut, set, playoffs }) {
   return (
-    <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} width={MIN_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
+    <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={<><span style={{ ...label, fontWeight: 400 }}>Minutes</span>{top === 1 ? 'All' : `Top ${top * 100}%`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≥ {cut.toLocaleString()}</span>}</>}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -196,19 +197,19 @@ function RecentButton({ on, set, disabled }) {
   )
 }
 
-// The top boxes' widths, each its longest reading's ("Min 75%": the box says the share, its
-// panel says top), so a choice never moves the controls. The seasons box is as wide as
-// what it says, so the tabs have room; SEASONS_W, a single season's, sizes its placeholder.
+// The top boxes' widths, each its longest reading's, so a choice never moves the controls.
+// The seasons and minutes boxes are as wide as what they say (the last on their side, they
+// move nothing); SEASONS_W and MIN_W, their usual readings', size their placeholders.
 const SEASONS_W = 144
-const MIN_W = 94
-const TEAM_W = 104
+const MIN_W = 188
+const TEAM_W = 140
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`
 
 function Teams({ teams, team, set }) {
   return (
-    <Popover name={`Team: ${team || 'all'}`} align="right" minWidth={280} width={TEAM_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Team</span>{team || 'All'}</>}>
+    <Popover name={`Team: ${team || 'all'}`} align="right" minWidth={280} width={TEAM_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Team</span>{team || 'All teams'}</>}>
       {close => (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', border: `1px solid ${EDGE}` }}>
           {[null, ...teams].map((t, i) => (
@@ -231,7 +232,7 @@ function Roles({ role, set, players }) {
   const count = r => players.filter(p => hasRole(p.role, r)).length
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', border: `1px solid ${EDGE}` }
   return (
-    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={340} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All'}</span></>}>
+    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={340} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All roles'}</span></>}>
       {close => {
         const choice = (r, right, top) => {
           const n = r ? count(r) : null
@@ -477,6 +478,10 @@ export default function Leaderboard() {
     }) : board.players
     return { ...board, players: qualified(rows, top) }
   }, [board, ownMin, top])
+  const cut = useMemo(() => {
+    const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
+    return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
+  }, [doc, top])
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
@@ -593,7 +598,7 @@ export default function Leaderboard() {
         example: `ScoreVal is an Offense stat, so click OFFENSE and then ScoreVal to see leaders${top ? `: **good:${top.name} ${spanYears(top.era[0], top.era[1])}**.` : '.'}` },
       { title: 'Filters', target: '.lb button[aria-label^="Filter ScoreVal"]',
         text: "The little mark on each column keeps only the **top 75%, 50% or 25%** in that stat; they add up across stats.",
-        example: '**MIN** up top does the same for minutes, across the whole board.' },
+        example: '**MINUTES** up top does the same for minutes, across the whole board.' },
       { title: 'More filters', target: '.lb [data-tour="header-filters"]',
         text: 'Up here: the **last 30 days**, **regular season or playoffs**, and **Δ VS PREV**, each value as its change from the season before.' },
       { title: 'Teams', target: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], mark: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], action: () => setChart(true),
@@ -635,12 +640,12 @@ export default function Leaderboard() {
               extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
           )
           : <Skel w={SEASONS_W} h={30} />}
-        {doc ? <Minutes top={top} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
+        {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
         <span style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
             <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
-            <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" spellCheck={false}
-              style={{ width: 96, background: 'transparent', border: 0, outline: 'none', color: INK, fontFamily: MONO, fontSize: 11, caretColor: 'var(--accent)' }} />
+            <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" placeholder="player name" spellCheck={false}
+              style={{ width: 150, background: 'transparent', border: 0, outline: 'none', color: INK, fontFamily: MONO, fontSize: 11, caretColor: 'var(--accent)' }} />
           </label>
           {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={TEAM_W} h={30} />}
           {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={ROLE_W} h={30} />}

@@ -391,14 +391,10 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The stat categories (Leaderboard.jsx Groups): a row of their own across the board. Each
    family's tabs spread over its share of the row (as many shares as it has tabs) on a rail
    of its own, and the rails stop short of each other, so the families read as four without
-   a box around any, each rail ticked at its ends as a dimension line is. The picked tab is
-   lit by an accent underline on its rail. A family that runs out of room wraps whole, its
-   rail with it. */
+   a box around any. The picked tab is lit by an accent underline on its rail. A family that
+   runs out of room wraps whole, its rail with it. */
 .lb-cats { display: flex; flex-wrap: wrap; gap: 0 22px; flex: none; margin: 0 0 10px; }
-.lb-family { position: relative; display: flex; flex: var(--n) 1 auto; border-bottom: 1px solid #5a5551; }
-.lb-family::before, .lb-family::after { content: ''; position: absolute; bottom: -1px; width: 1px; height: 6px; background: #5a5551; }
-.lb-family::before { left: 0; }
-.lb-family::after { right: 0; }
+.lb-family { display: flex; flex: var(--n) 1 auto; border-bottom: 1px solid #5a5551; }
 .lb-cat { flex: 1 1 auto; justify-content: center; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
 .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
 .lb-cat[aria-disabled='true'] { color: #7a746e; cursor: not-allowed; }

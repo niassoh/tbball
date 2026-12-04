@@ -67,14 +67,14 @@ const PAGE = 200
 // What a greyed group or column says on hover in the last 30 days.
 const NA = 'Unavailable for the last 30 days'
 
-// The stat groups, a tab each, on a row of their own over the board: every one in view and a
-// click away, in the backend's families (value; offense; defense; team) set apart by a short
-// rule (index.css .lb-cats), a family wrapping to the next line whole. A group with a stat
-// filtered (`filtered`: labels) carries the filter's mark beside its name; one with nothing
-// to show (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and says
-// why on hover. The picked tab with other views (`views`: [id, name, the tab's note while
-// on], Lonestar's) opens a menu of them from itself, fixed to the page and outside the row
-// (which clips its rules); `view` is the one on show.
+// The stat groups, a tab each, on a row of their own across the board: every one in view and
+// a click away, in the backend's families (value; offense; defense; team), each family's tabs
+// spread over a rail of its own, as wide as its share of tabs (`--n`; index.css .lb-cats), a
+// family wrapping to the next line whole. A group with a stat filtered (`filtered`: labels)
+// carries the filter's mark beside its name; one with nothing to show (`na`: Footprint in the
+// playoffs, Man Defense before 2013-14) is greyed and says why on hover. The picked tab with
+// other views (`views`: [id, name, the tab's note while on], Lonestar's) opens a menu of them
+// from itself, fixed to the page; `view` is the one on show.
 const FAMILY_STARTS = new Set(['creation', 'defense', 'team'])
 function Groups({ groups, active, pick, filtered, views = [], view }) {
   const [menu, setMenu] = useState(null)
@@ -100,7 +100,7 @@ function Groups({ groups, active, pick, filtered, views = [], view }) {
     <>
       <nav aria-label="Stat categories" className="lb-cats">
         {families.map(family => (
-          <span key={family[0].id} className="lb-family">
+          <span key={family[0].id} className="lb-family" style={{ '--n': family.length }}>
             {family.map(g => {
               const on = g.id === active
               const sieved = g.stats.some(l => filtered.has(l))
@@ -112,8 +112,7 @@ function Groups({ groups, active, pick, filtered, views = [], view }) {
                 setMenu(m => (m ? null : { left: r.left, top: r.bottom + 6 }))
               }
               return (
-                <button key={g.id} type="button" className="lb-group lb-cat" data-group={g.id} aria-pressed={on} aria-disabled={g.na || undefined} aria-haspopup={menued ? 'menu' : undefined} aria-expanded={menued ? !!menu : undefined} data-views={menued || undefined} onClick={click} title={g.na ? (typeof g.na === 'string' ? g.na : NA) : undefined}
-                  style={{ boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', color: g.na ? FAINT : on ? INK : '#b3ada6', fontWeight: on ? 700 : 500, cursor: g.na ? 'not-allowed' : 'pointer' }}>
+                <button key={g.id} type="button" className="lb-group lb-cat" data-group={g.id} aria-pressed={on} aria-disabled={g.na ? true : undefined} aria-haspopup={menued ? 'menu' : undefined} aria-expanded={menued ? !!menu : undefined} data-views={menued || undefined} onClick={click} title={g.na ? (typeof g.na === 'string' ? g.na : NA) : undefined}>
                   {g.name}
                   {menued && view !== g.id && <span style={{ color: DIM, fontWeight: 500 }}>· {views.find(([id]) => id === view)[2]}</span>}
                   {menued && <span aria-hidden="true" style={{ fontSize: 7, color: DIM }}>{menu ? '▲' : '▼'}</span>}

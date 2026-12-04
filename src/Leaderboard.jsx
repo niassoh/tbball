@@ -160,12 +160,13 @@ function Pager({ n, pages, total, turn }) {
 const AGES = Array.from({ length: 26 }, (_, i) => 18 + i)
 const FIRST_AGE = 25
 // The minutes qualifier: everyone, or the top three-quarters, half or quarter of the rows
-// by minutes (playoff minutes in the playoffs), the box saying what that comes to (`cut`:
-// the fewest a row on show has, as the MIN column reads them).
+// by minutes (playoff minutes in the playoffs), the box saying about what that comes to
+// (`cut`: the fewest a row on show has, as the MIN column reads them, to the hundred).
+const roundish = n => (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100)
 const TOPS = [[1, 'All'], [0.75, 'Top 75%'], [0.5, 'Top 50%'], [0.25, 'Top 25%']]
 function Minutes({ top, cut, set, playoffs }) {
   return (
-    <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={<><span style={{ ...label, fontWeight: 400 }}>Minutes</span>{top === 1 ? 'All' : `Top ${top * 100}%`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≥ {cut.toLocaleString()}</span>}</>}>
+    <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={<><span style={{ ...label, fontWeight: 400 }}>Minutes</span>{top === 1 ? 'All' : `Top ${top * 100}%`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≈ {roundish(cut).toLocaleString()}</span>}</>}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>

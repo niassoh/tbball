@@ -4,7 +4,6 @@ import { headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
 import { MONO, fmt, heat } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
-import { shortRole } from '../lib/role.js'
 import { initials } from '../lib/teams.js'
 
 // The Leaderboard's table, compact: rank (in the sorted stat, among the whole season),
@@ -42,10 +41,10 @@ const NARROW = '(max-width: 600px)'
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
 // "N. Jokić": the first name as an initial, so the column stays narrow.
 const short = name => (name.includes(' ') ? `${name[0]}. ${name.split(' ').slice(1).join(' ')}` : name)
-// His details, the first three words (left-aligned), the rest counts. ROLE is his offensive
-// role's base, short (lib/role.js); the whole role is its hover.
-const BIO = [['TM', p => p.team], ['POS', p => p.pos || '—'], ['ROLE', p => shortRole(p.role)], ['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
-const WORDS = 3
+// His details, the first two words (left-aligned), the rest counts. His offensive role
+// (Ben's, whole) is his position's hover.
+const BIO = [['TM', p => p.team], ['POS', p => p.pos || '—'], ['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
+const WORDS = 2
 
 // A rolling window's bracket, drawn a header at a time: a rule along the top of each of
 // its columns, turned down at the first and last, the window named once at its left.
@@ -240,7 +239,7 @@ const Row = memo(function Row({ p, rank, selected, onPick, doc, group, sortLabel
         </span>
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([name, of], i) => <td key={name} title={name === 'ROLE' ? p.role || undefined : undefined} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : DIM, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{of(p)}</td>)}
+      {BIO.map(([name, of], i) => <td key={name} title={name === 'POS' && p.role ? `Offensive role: ${p.role}` : undefined} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : DIM, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]

@@ -46,7 +46,7 @@ const EDGE = '#544f4b'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', color: DIM, textTransform: 'uppercase' }
 // Each group's scatter to begin with: two of its stats that say different things.
 const AXES = {
-  impact: ['BPM', 'Net On/Off'],
+  impact: ['Off LIFT', 'Def LIFT'],
   creation: ['Load', 'cTOV%'],
   offense: ['Pts / 75', 'rTS%'],
   rim: ['Rim FGA', 'Rim FG%'],

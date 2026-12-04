@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link } from 'react-router-dom'
 import { headshotUrl, jerseyUrl, loadTeams } from '../api.js'
 import { ageIn } from '../lib/age.js'
-import { fmt, MONO } from '../lib/format.js'
+import { MONO } from '../lib/format.js'
 import { splitIds } from '../lib/jersey.js'
 import TeamInitials from './TeamInitials.jsx'
 import TeamPicker from './TeamPicker.jsx'
@@ -140,10 +140,10 @@ export default function BioCard({ profile: p, season, loading = false, playing =
   const color = teamColor(v.team)
   // Black (BKN, SAS) would vanish on the dark banner, so those teams' bar is silver.
   const accent = color === '#000000' ? '#c4ced4' : color
-  // Hover line over the specs: the draft pick and the season's salary, e.g. "2017 DRAFT · R1
-  // #30 · UTA · $34.8M SALARY" (the specs' dividers stop short of the row's top to leave it room).
-  const salary = p.seasons[season] && p.seasons[season].salary
-  const draft = [draftLine(p.bio.draft), salary && `${fmt({ money: true }, salary)} SALARY`].filter(Boolean).join(' · ') || null
+  // Hover line over the specs: the draft pick and the season's offensive role, its base (the
+  // strip under the banner has it whole), e.g. "2017 DRAFT · R1 #30 · UTA · PRIMARY CREATOR
+  // (DUAL)" (the specs' dividers stop short of the row's top to leave it room).
+  const draft = [draftLine(p.bio.draft), sp && sp.role && sp.role.split(' + ')[0].toUpperCase()].filter(Boolean).join(' · ') || null
   // The header logo toggles the team switcher, which opens just below it (picking holds
   // that element); the depth chart's team name opens the team on the Team board.
   const [picking, setPicking] = useState(null)
@@ -217,7 +217,7 @@ export default function BioCard({ profile: p, season, loading = false, playing =
           </span>
         )}
         {draft && (
-          <span key={`draft-${p.slug}`} className="hero-more" style={{ position: 'absolute', left: color ? 89 : 14, top: 10, fontFamily: MONO, fontSize: 9, letterSpacing: '.08em', color: '#b3ada6', whiteSpace: 'nowrap' }}>{draft}</span>
+          <span key={`draft-${p.slug}`} className="hero-more" style={{ position: 'absolute', left: color ? 89 : 14, right: 8, top: 10, overflow: 'hidden', textOverflow: 'ellipsis', fontFamily: MONO, fontSize: 9, letterSpacing: '.08em', color: '#b3ada6', whiteSpace: 'nowrap' }}>{draft}</span>
         )}
         {accent && <div className="hero-bar" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: accent }} />}
         <h1 ref={nameRef} key={`name-${p.slug}`} className="swap-in" style={{ position: 'absolute', left: 14, bottom: 12, margin: 0, fontSize: nameSize(lines), lineHeight: 1.02, fontWeight: 600, letterSpacing: '-.005em', textShadow: '0 1px 8px rgba(0,0,0,.5)' }}>

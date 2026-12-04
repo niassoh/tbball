@@ -60,6 +60,8 @@ const AXES = {
   lonestar: ['Load Δ', 'Net Δ'],
   'lonestar-duo': ['Duo Load Δ', 'Duo Net Δ']
 }
+// A group's sort to begin with where it isn't its first stat: Impact's is overall LIFT.
+const SORTS = { impact: 'LIFT' }
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 // A board longer than any one season's (eras, many seasons) comes in pages of PAGE rows.
 const LONG = 600
@@ -348,7 +350,7 @@ export default function Leaderboard() {
   // Season documents fetched so far, by kind and season (false: none for it).
   const [cache, setCache] = useState({})
   const [group, setGroup] = useState('impact')
-  const [sort, setSort] = useState({ label: 'BPM', reverse: false })
+  const [sort, setSort] = useState({ label: SORTS.impact, reverse: false })
   const [axes, setAxes] = useState({ x: AXES.impact[0], y: AXES.impact[1] })
   const [team, setTeam] = useState(null)
   const [role, setRole] = useState(null)
@@ -492,8 +494,9 @@ export default function Leaderboard() {
 
   // A group the season type lacks (Footprint in the playoffs), or one greyed in the last 30
   // days, falls back to the first;
-  // a sort or axis the document lacks, to the group's own. A default axis with no values (a
-  // stat its season's data doesn't have yet) gives way to the group's next one that has.
+  // a sort or axis the document lacks, to the group's own. A sort or default axis with no
+  // values (a stat its board doesn't have: LIFT in the playoffs and the last 30 days) gives
+  // way to the group's next one that has.
   // The table's tabs: every group but those only for the chart's axes (Player) and a tab's
   // other view (`alt`: Lonestar without his top two, its switch's).
   // A board without Footprint or Lonestar (the playoffs') keeps their tabs in place, greyed;
@@ -545,7 +548,7 @@ export default function Leaderboard() {
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
-  const sortLabel = has(sort.label) ? sort.label : g && g.stats[0]
+  const sortLabel = filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
   const pair = g && axesOf(g)
   // An axis on a stat with no values here (the last 30 days lack some) gives way too.
   const x = filled(axes.x) ? axes.x : pair && pair[0]
@@ -553,7 +556,7 @@ export default function Leaderboard() {
   const choose = id => {
     const next = doc.groups.find(gr => gr.id === id)
     setGroup(id)
-    setSort({ label: next.stats[0], reverse: false })
+    setSort({ label: SORTS[id] || next.stats[0], reverse: false })
     const [ax, ay] = axesOf(next)
     setAxes({ x: ax, y: ay })
   }

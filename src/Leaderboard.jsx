@@ -4,6 +4,7 @@ import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
+import { ROLES, TAGS, hasRole, shortRole } from './lib/role.js'
 import { seasonsBetween, spanYears } from './lib/seasons.js'
 import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
@@ -35,7 +36,8 @@ import Tour, { TourButton } from './components/Tour.jsx'
 // as it moves or as the table scrolls beneath it, lights its player's dot. A board longer
 // than any season's (eras, many seasons) comes in pages, the scatter drawing the page. A
 // stat's head filters the board to its top 75, 50 or 25% by percentile; filters add up
-// across stats and groups, each marked on its head and its group's tab.
+// across stats and groups, each marked on its head and its group's tab. ROLE keeps one of
+// Ben's offensive roles (lib/role.js), as TEAM keeps one team.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -222,6 +224,37 @@ function Teams({ teams, team, set }) {
   )
 }
 
+// Ben's offensive roles: the base roles, then the tags; a pick keeps the rows with it
+// anywhere in their role (lib/role.js hasRole), each choice saying how many rows on the
+// board have it.
+const ROLE_W = 150
+function Roles({ role, set, players }) {
+  const count = r => players.filter(p => hasRole(p.role, r)).length
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', border: `1px solid ${EDGE}` }
+  return (
+    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={340} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All'}</span></>}>
+      {close => {
+        const choice = (r, right, top) => {
+          const n = r ? count(r) : null
+          return (
+            <button key={r || 'all'} type="button" className="lb-group" disabled={n === 0} onClick={() => { set(r); close() }}
+              style={{ gridColumn: r ? 'auto' : 'span 2', height: 28, padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: 0, borderTop: top ? `1px solid ${EDGE}` : 0, borderLeft: right ? `1px solid ${EDGE}` : 0, background: r === role ? '#3a3734' : 'transparent', color: r === role ? INK : n === 0 ? FAINT : DIM, fontFamily: MONO, fontSize: 9.5, fontWeight: r === role ? 700 : 400, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: n === 0 ? 'default' : 'pointer' }}>
+              {r || 'All roles'}{r && <span style={{ color: FAINT, fontWeight: 400 }}>{n}</span>}
+            </button>
+          )
+        }
+        return (
+          <>
+            <div style={grid}>{choice(null, false, false)}{ROLES.map((r, i) => choice(r, i % 2 === 1, true))}</div>
+            <span style={{ ...label, color: '#b8b2ab' }}>Or a side of his game</span>
+            <div style={grid}>{TAGS.map((r, i) => choice(r, i % 2 === 1, i > 1))}</div>
+          </>
+        )
+      }}
+    </Popover>
+  )
+}
+
 // A shimmering placeholder of a control or a value, while the first board loads.
 const Skel = ({ w, h, round }) => <span className="lb-skel" style={{ width: w, height: h, borderRadius: round ? '50%' : 0, flex: 'none' }} />
 
@@ -274,6 +307,7 @@ export default function Leaderboard() {
   const [sort, setSort] = useState({ label: 'BPM', reverse: false })
   const [axes, setAxes] = useState({ x: AXES.impact[0], y: AXES.impact[1] })
   const [team, setTeam] = useState(null)
+  const [role, setRole] = useState(null)
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState(null)
   const [delta, setDelta] = useState(false)
@@ -491,10 +525,10 @@ export default function Leaderboard() {
   const sieve = useMemo(() => (!doc ? [] : Object.entries(filters).map(([l, share]) => [doc.labels.indexOf(l), 100 - share * 100]).filter(([k]) => k >= 0)), [doc, filters])
   const { rank, rows, shown } = useMemo(() => {
     if (!sorted) return { rank: new Map(), rows: [], shown: new Set() }
-    const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
+    const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
     const list = sorted.list.filter(keep)
     return { rank: sorted.rank, rows: list, shown: new Set(list.map(p => p.id)) }
-  }, [sorted, team, q, sieve])
+  }, [sorted, team, role, q, sieve])
   // A long board (eras, many seasons) comes a page at a time, and the chart draws that page:
   // thousands of rows and dots at once make the table and chart crawl. A new list (another
   // sort, filter or span) starts at its first page.
@@ -610,6 +644,7 @@ export default function Leaderboard() {
               style={{ width: 96, background: 'transparent', border: 0, outline: 'none', color: INK, fontFamily: MONO, fontSize: 11, caretColor: 'var(--accent)' }} />
           </label>
           {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={TEAM_W} h={30} />}
+          {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={ROLE_W} h={30} />}
           <ModeSwitch mode={mode} setMode={setMode} />
           {doc && <TourButton onClick={() => setTouring(true)} />}
         </span>

@@ -4,10 +4,11 @@ import { headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
 import { MONO, fmt, heat } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
+import { shortRole } from '../lib/role.js'
 import { initials } from '../lib/teams.js'
 
 // The Leaderboard's table, compact: rank (in the sorted stat, among the whole season),
-// the player, his team, position, age, games and minutes that season, then the picked
+// the player, his team, position, offensive role, age, games and minutes that season, then the picked
 // group's stats; the player and his details take the room the board's widest values need
 // (the whole board's, so turning a page doesn't move them), the stats share the rest; the rank, player and his details stay put when the stats scroll
 // sideways. A header sorts by its stat, best first, and again for worst first. A
@@ -41,7 +42,10 @@ const NARROW = '(max-width: 600px)'
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
 // "N. Jokić": the first name as an initial, so the column stays narrow.
 const short = name => (name.includes(' ') ? `${name[0]}. ${name.split(' ').slice(1).join(' ')}` : name)
-const BIO = [['TM', p => p.team], ['POS', p => p.pos || '—'], ['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
+// His details, the first three words (left-aligned), the rest counts. ROLE is his offensive
+// role's base, short (lib/role.js); the whole role is its hover.
+const BIO = [['TM', p => p.team], ['POS', p => p.pos || '—'], ['ROLE', p => shortRole(p.role)], ['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
+const WORDS = 3
 
 // A rolling window's bracket, drawn a header at a time: a rule along the top of each of
 // its columns, turned down at the first and last, the window named once at its left.
@@ -236,7 +240,7 @@ const Row = memo(function Row({ p, rank, selected, onPick, doc, group, sortLabel
         </span>
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < 2 ? 'left' : 'right', color: i < 2 ? '#b8b2ab' : DIM, fontSize: i < 2 ? 10.5 : 11.5, ...edge(i) }}>{of(p)}</td>)}
+      {BIO.map(([name, of], i) => <td key={name} title={name === 'ROLE' ? p.role || undefined : undefined} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : DIM, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -388,7 +392,7 @@ function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}><span style={label}>Player</span>{pager}</span>
           </th>
           {doc.many && <th data-lock style={{ ...head, ...lock(0), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'left' }}><span style={label}>Yr</span></th>}
-          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: i < 2 ? 'left' : 'right', ...edge(i) }}><span style={label}>{name}</span></th>)}
+          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: i < WORDS ? 'left' : 'right', ...edge(i) }}><span style={label}>{name}</span></th>)}
           {shown.stats.map((l, i) => {
             const on = sortLabel === l
             const years = doc.stats[l].years

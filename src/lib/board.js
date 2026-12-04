@@ -5,6 +5,7 @@
 // and the `season` it stands for (the span's last, for a combined row).
 import { quantile } from './leaderboard.js'
 import { SHOT_VOLUME } from './span.js'
+import { mainRole } from './role.js'
 
 // A value's percentile among a pool: the share of the pool strictly worse, as the stats
 // sheet and thinking-bball lib/percentile.js count it.
@@ -149,6 +150,7 @@ const combineOne = (entries, labels, stats = {}) => {
     // A player who moved: his minutes with each team (the Leaderboard chart's TEAMS).
     ...(teams.length > 1 ? { teams, stints: entries.reduce((m, { p }) => addStints(m, stintsOf(p)), {}) } : {}),
     pos: last.pos,
+    role: mainRole(entries.map(({ p }) => p)),
     age,
     gp: entries.reduce((a, { p }) => a + (p.gp || 0), 0),
     mp: entries.reduce((a, { p }) => a + (p.mp || 0), 0),

@@ -226,6 +226,20 @@ export default function BioCard({ profile: p, season, loading = false, playing =
         <TrophyCase key={`awards-${p.slug}-${shown}`} awards={p.awards} season={shown} room={trophyRoom} right={portraitW - TROPHY_OVERLAP} away={!!trophy && trophy.slug === p.slug} onOpen={(award, from) => setTrophy({ slug: p.slug, award, season: shown, from })} />
       </div>
 
+      {/* His offensive role in the season on show (Ben's sheet; the regular season's in the
+          playoffs): its base role in ink, its tags after it quieter. Held while a season has
+          none, so the card doesn't jump as the rail moves. */}
+      {p.seasons.some(s => s.role) && (
+        <div key={`role-${p.slug}-${season}`} className="swap-in" title="Offensive role that season" style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0, padding: '8px 14px', borderBottom: '1px solid #3d3a37', fontFamily: MONO, fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a09a93', whiteSpace: 'nowrap' }}>
+          <span style={{ flex: 'none', fontSize: 8.5, letterSpacing: '.12em', color: '#7a746e' }}>Role</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {sp && sp.role
+              ? sp.role.split(' + ').map((part, i) => <span key={part} style={i ? undefined : { color: '#ece8e3', fontWeight: 600 }}>{i ? ` + ${part}` : part}</span>)
+              : '—'}
+          </span>
+        </div>
+      )}
+
       {/* Remounted per season type: its chosen minimums belong to that type's pools. */}
       <LineupPanel key={p.seasonType} profile={{ ...p, lineups: v.lineups }} accent={accent} />
 

@@ -14,8 +14,15 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Profile Footprint tab: small-sample swings light up too, marked SMALL SAMPLE
 - Ben's new stats sheet (DEV): every regular season 2000-01 to 2026-27 now comes from it, with 22 new stats (matchup defense, steal types, assisted shares, ORTG/DRTG off and on/off, off-ball and movement scoring, rim assisted %), each with a definition. FTA is now per 75. Touches per drive is gone (hidden in Ben's sheet)
 - Leaderboard: opens filtered to the top 50% by minutes (one playoff season stays at 75%)
-- Salaries: Leaderboard chart can plot Salary or Salary % Cap (Player group in the axis picker, chart only). Profile header hover shows the season's salary next to the draft pick
+- Salaries: Leaderboard chart can plot Salary or Salary % Cap (Player group in the axis picker, chart only)
 - Data: past seasons (2000-01 to 2025-26) re-pulled to include low-minute players; on/off and AuPM re-pulled; 2013-14 BPM and rTS% filled in
+- Ben's new metrics: every season 1996-97 to 2026-27 from his Format tab, 43 new stats including LIFT (overall, offense, defense, lineup), Fit, and ScoreVal and PlayVal 2.0. 1996-97 to 1999-00 are now full seasons with every stat
+- Leaderboard and profile: Ben's ten stat categories (Impact, Fit, Load & Creation, Offense, Rim, Shooting, Adv Shooting, Defense, Man Defense, Team) as one row of tabs, lined up with the table. On a narrower screen they fold into one CATEGORY box
+- Offensive role: hover a player's position on the Leaderboard to see it, or filter by it with ROLE (a player with several parts to his role shows under each). The profile header hover shows the season's role where the salary was
+- LIFT is the headline number: the Leaderboard opens sorted by LIFT with its chart on Off LIFT vs Def LIFT, and the Players page ranks everyone by his peak LIFT season (CURRENT by this season's LIFT, team pages too)
+- Leaderboard: top row controls say what they do (Minutes Top 50% with the minutes cutoff, All teams, All roles, player name search). On a phone the filters fold behind a FILTERS button
+- Ages show one decimal everywhere (22.9)
+- Leaderboard: the playoffs and the last 30 days don't have Ben's new stats yet (LIFT among them), so their columns are empty there, those boards sort by BPM, and a category with nothing to show greys out
 
 ## Shipped 2026-11-09
 

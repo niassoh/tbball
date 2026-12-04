@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
@@ -69,14 +69,18 @@ const NA = 'Unavailable for the last 30 days'
 
 // The stat groups, a tab each, on a row of their own over the board: every one in view and a
 // click away, in the backend's families (value; offense; defense; team), each family's tabs on
-// a rail of its own (index.css .lb-cats), a family wrapping to the next line whole. A group
-// with a stat filtered (`filtered`: labels) carries the filter's mark beside its name; one with
-// nothing to show (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and
-// says why on hover. The picked tab with other views (`views`: [id, name, the tab's note while
-// on], Lonestar's) opens a menu of them from itself, fixed to the page; `view` is the one on
-// show.
+// a rail of its own (index.css .lb-cats). Where the table has the room the row runs its width,
+// edge to edge, the families spread over it; where it hasn't (`room`: the table's width,
+// against the tabs' own, side by side, CAT_GAP apart) the row folds into one box, the
+// category on show, that opens every one in its family. A group with a stat filtered
+// (`filtered`: labels) carries the filter's mark beside its name; one with nothing to show
+// (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and says why on hover.
+// The picked tab with other views (`views`: [id, name, the tab's note while on], Lonestar's)
+// opens a menu of them from itself, fixed to the page (folded, they're in the box's panel);
+// `view` is the one on show.
 const FAMILY_STARTS = new Set(['creation', 'defense', 'team'])
-function Groups({ groups, active, pick, filtered, views = [], view }) {
+const CAT_GAP = 10
+function Groups({ groups, active, pick, filtered, views = [], view, room }) {
   const [menu, setMenu] = useState(null)
   useEffect(() => {
     if (!menu) return
@@ -91,20 +95,38 @@ function Groups({ groups, active, pick, filtered, views = [], view }) {
       window.removeEventListener('scroll', close, true)
     }
   }, [menu])
+  // The tabs' width, measured again as any changes (a tab lit bold, a filter's mark, a font
+  // come in); they stay laid out, unseen, while folded, so the row knows when there's room.
+  const nav = useRef(null)
+  const [need, setNeed] = useState(0)
+  useLayoutEffect(() => {
+    const fams = [...nav.current.children]
+    const measure = () => setNeed(fams.reduce((n, el) => n + el.offsetWidth, 0) + (fams.length - 1) * CAT_GAP)
+    measure()
+    const watch = new ResizeObserver(measure)
+    fams.forEach(el => watch.observe(el))
+    return () => watch.disconnect()
+  }, [groups])
+  const folded = room !== null && need > room
   const families = []
   for (const g of groups) {
     if (!families.length || FAMILY_STARTS.has(g.id)) families.push([g])
     else families[families.length - 1].push(g)
   }
+  const sievedIn = g => g.stats.some(l => filtered.has(l))
+  const mark = <span title="A stat here is filtered" style={{ color: 'var(--accent)', marginLeft: -1 }}><FilterMark size={8} /></span>
+  const note = view !== active && views.length > 1 ? views.find(([id]) => id === view)[2] : null
+  const on = groups.find(g => g.id === active)
+  const cell = (lit, last, odd) => ({ gridColumn: last && odd ? 'span 2' : 'auto', height: 30, padding: '0 10px', display: 'flex', alignItems: 'center', gap: 7, border: 0, background: lit ? '#3a3734' : '#1f1d1c', color: lit ? INK : DIM, fontFamily: MONO, fontSize: 9.5, fontWeight: lit ? 700 : 400, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' })
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, background: EDGE, border: `1px solid ${EDGE}` }
   return (
     <>
-      <nav aria-label="Stat categories" className="lb-cats">
+      <nav ref={nav} aria-label="Stat categories" className={`lb-cats${folded ? ' lb-cats-folded' : ''}`} style={room !== null && !folded ? { width: room } : undefined}>
         {families.map(family => (
           <span key={family[0].id} className="lb-family">
             {family.map(g => {
-              const on = g.id === active
-              const sieved = g.stats.some(l => filtered.has(l))
-              const menued = on && views.length > 1
+              const lit = g.id === active
+              const menued = lit && views.length > 1
               const click = e => {
                 if (g.na) return
                 if (!menued) return pick(g.id)
@@ -112,18 +134,45 @@ function Groups({ groups, active, pick, filtered, views = [], view }) {
                 setMenu(m => (m ? null : { left: r.left, top: r.bottom + 6 }))
               }
               return (
-                <button key={g.id} type="button" className="lb-group lb-cat" data-group={g.id} aria-pressed={on} aria-disabled={g.na ? true : undefined} aria-haspopup={menued ? 'menu' : undefined} aria-expanded={menued ? !!menu : undefined} data-views={menued || undefined} onClick={click} title={g.na ? (typeof g.na === 'string' ? g.na : NA) : undefined}>
+                <button key={g.id} type="button" className="lb-group lb-cat" data-group={g.id} aria-pressed={lit} aria-disabled={g.na ? true : undefined} aria-haspopup={menued ? 'menu' : undefined} aria-expanded={menued ? !!menu : undefined} data-views={menued || undefined} onClick={click} title={g.na ? (typeof g.na === 'string' ? g.na : NA) : undefined}>
                   {g.name}
-                  {menued && view !== g.id && <span style={{ color: DIM, fontWeight: 500 }}>· {views.find(([id]) => id === view)[2]}</span>}
+                  {menued && note && <span style={{ color: DIM, fontWeight: 500 }}>· {note}</span>}
                   {menued && <span aria-hidden="true" style={{ fontSize: 7, color: DIM }}>{menu ? '▲' : '▼'}</span>}
-                  {sieved && <span title="A stat here is filtered" style={{ color: 'var(--accent)', marginLeft: -1 }}><FilterMark size={8} /></span>}
+                  {sievedIn(g) && mark}
                 </button>
               )
             })}
           </span>
         ))}
       </nav>
-      {menu && (
+      {folded && (
+        <div className="lb-cats">
+          <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
+            {close => (
+              <>
+                {families.map(family => (
+                  <div key={family[0].id} style={grid}>
+                    {family.map((g, i) => (
+                      <button key={g.id} type="button" className="lb-group" data-group={g.id} disabled={!!g.na} onClick={() => { pick(g.id); close() }} title={g.na ? (typeof g.na === 'string' ? g.na : NA) : undefined}
+                        style={{ ...cell(g.id === active, i === family.length - 1, family.length % 2), color: g.id === active ? INK : g.na ? FAINT : DIM, cursor: g.na ? 'not-allowed' : 'pointer' }}>
+                        {g.name}{sievedIn(g) && mark}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                {views.length > 1 && (
+                  <div style={grid}>
+                    {views.map(([id, name], i) => (
+                      <button key={id} type="button" className="lb-group" onClick={() => { pick(id); close() }} style={cell(id === view, i === views.length - 1, views.length % 2)}>{name}</button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </Popover>
+        </div>
+      )}
+      {menu && !folded && (
         <div role="menu" data-views style={{ position: 'fixed', left: menu.left, top: menu.top, zIndex: 20, display: 'flex', flexDirection: 'column', background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 8px 24px rgba(0,0,0,.5)' }}>
           {views.map(([id, name], i) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={id === view} className="lb-group" onClick={() => { pick(id); setMenu(null) }}
@@ -304,6 +353,8 @@ export default function Leaderboard() {
   const [team, setTeam] = useState(null)
   const [role, setRole] = useState(null)
   const [find, setFind] = useState('')
+  // On a phone the controls past the seasons fold behind one button (index.css .lb-more).
+  const [more, setMore] = useState(false)
   const [picked, setPicked] = useState(null)
   const [delta, setDelta] = useState(false)
   const [recent, setRecent] = useState(false)
@@ -477,6 +528,20 @@ export default function Leaderboard() {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
   }, [doc, top])
+  // The table's width, for the category row to run (Groups); measured here, after the table's
+  // box is in, as the board comes up and whenever it resizes.
+  const [tableW, setTableW] = useState(null)
+  const boardUp = !!doc
+  useLayoutEffect(() => {
+    const box = wrap.current
+    if (!box) return undefined
+    const measure = () => setTableW(box.offsetWidth)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [boardUp])
+  const sifted = [chosenTop !== null, team, role, find.trim()].filter(Boolean).length
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
@@ -613,7 +678,7 @@ export default function Leaderboard() {
         </span>
       </header>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
+      <div className={`lb-controls${more ? ' lb-open' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
         {/* One box for the seasons whatever's on: the last 30 days read their dates in it, the
             picker off; it's a placeholder of its size until the seasons are known. */}
         {seasons && span
@@ -635,8 +700,16 @@ export default function Leaderboard() {
               extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
           )
           : <Skel w={SEASONS_W} h={30} />}
-        {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
+        {/* A phone's: the folded controls' button, saying how many of them narrow the board. */}
+        <button type="button" className="lb-more" aria-expanded={more} onClick={() => setMore(m => !m)}
+          style={{ height: 30, padding: '0 12px', alignItems: 'center', gap: 10, border: `1px solid ${more ? DIM : EDGE}`, background: more ? '#3a3734' : 'transparent', color: INK, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+          Filters{sifted > 0 && <span style={{ color: 'var(--accent)' }}>{sifted}</span>}
+          <span aria-hidden="true" style={{ fontSize: 7, color: DIM }}>{more ? '▲' : '▼'}</span>
+        </button>
+        <span className="lb-fold" style={{ display: 'contents' }}>
+          {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
+        </span>
+        <span className="lb-fold" style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
             <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
             <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" placeholder="player name" spellCheck={false}
@@ -648,7 +721,7 @@ export default function Leaderboard() {
           {doc && <TourButton onClick={() => setTouring(true)} />}
         </span>
       </div>
-      {doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} /> : doc === null && <div className="lb-cats"><Skel w={720} h={30} /></div>}
+      {doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} room={tableW} /> : doc === null && <div className="lb-cats"><Skel w={720} h={30} /></div>}
 
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc === null && <BoardSkeleton />}

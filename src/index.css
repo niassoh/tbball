@@ -388,13 +388,15 @@ a:hover > .lineup-tile > * { filter: none; }
    short, it stacks and the page scrolls, and a card covers the screen. */
 .lb { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .lb-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); gap: 12px; padding-bottom: 16px; }
-/* The stat categories (Leaderboard.jsx Groups): one control for the whole board, so they sit
-   packed at its left rather than spread over it, where a tab would seem to head the column
-   under it. Each family's tabs share a rail of their own, and the rails stop short of each
-   other, so the families read as four without a box around any. The picked tab is lit by an
-   accent underline on its rail. A family that runs out of room wraps whole, its rail with it. */
-.lb-cats { display: flex; flex-wrap: wrap; gap: 0 22px; flex: none; margin: 0 0 8px; }
-.lb-family { display: flex; border-bottom: 1px solid #5a5551; }
+/* The stat categories (Leaderboard.jsx Groups): one control for the whole board, on one line
+   that runs the table's width, edge to edge (Groups sets it), the families spread over it.
+   Each family's tabs share a rail of their own, the rails apart, so the families read as four
+   without a box around any; the picked tab is lit by an accent underline on its rail. Where
+   the table hasn't the room the row folds into one box, and the tabs wait laid out but unseen
+   (fixed, so they never widen the page), measured for when there's room again. */
+.lb-cats { display: flex; justify-content: space-between; flex: none; margin: 0 0 8px; }
+.lb-cats-folded { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.lb-family { display: flex; flex: none; border-bottom: 1px solid #5a5551; }
 .lb-cat { flex: none; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
 .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
 .lb-cat[aria-disabled='true'] { color: #7a746e; cursor: not-allowed; }
@@ -683,5 +685,14 @@ a:hover > .lineup-tile > * { filter: none; }
 @media (max-width: 1560px) {
   .lb-group { padding: 0 7px !important; letter-spacing: .05em !important; }
 }
+/* A phone's: the controls past the seasons fold behind FILTERS (Leaderboard.jsx), at the row's
+   end, and open under it, each on the line it fits. */
+.lb-more { display: none; }
+@media (max-width: 600px) {
+  .lb-more { display: inline-flex; margin-left: auto; }
+  .lb-controls:not(.lb-open) .lb-fold { display: none !important; }
+  .lb-fold { margin-left: 0 !important; }
+}
+@media (max-width: 560px) { .st-long { display: none; } }
 /* A tablet's width: Find narrows so the controls keep to two lines. */
 @media (max-width: 900px) { .lb-find { width: 96px !important; } }

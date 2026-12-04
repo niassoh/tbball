@@ -1,8 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { ageIn, agesText, liveAges, seasonAges } from './age.js'
+import { ageIn, agesText, liveAges, rowAge, seasonAges } from './age.js'
 
 describe('age', () => {
   const today = new Date('2026-10-13T12:00:00Z')
+
+  test("a row's age reads to one decimal, a season's cut there and a span's mean rounded", () => {
+    expect(rowAge({ age: 22.96 })).toBe('22.9')
+    expect(rowAge({ age: 21 })).toBe('21.0')
+    expect(rowAge({ age: 26.9 })).toBe('26.9')
+    expect(rowAge({ age: 22.96, seasons: ['2024-25', '2025-26'] })).toBe('23.0')
+    expect(rowAge({ age: null })).toBe(null)
+  })
 
   test("a season's age is his age on February 1 of it, whenever it's asked", () => {
     expect(ageIn('1995-02-19', '2025-26', today)).toBeCloseTo(30.95, 2)

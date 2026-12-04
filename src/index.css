@@ -388,6 +388,14 @@ a:hover > .lineup-tile > * { filter: none; }
    short, it stacks and the page scrolls, and a card covers the screen. */
 .lb { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .lb-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); gap: 12px; padding-bottom: 16px; }
+/* The stat categories (Leaderboard.jsx Groups): a row of their own over the board, each a
+   tab on its rule, lit by an accent underline. Families sit apart behind a short rule; a
+   family that runs out of room wraps whole, and the rule that would lead its new line is
+   cut off by the row's clip (the row starts that far left of the page's edge). */
+.lb-cats { display: flex; flex-wrap: wrap; flex: none; margin: 0 0 10px -17px; border-bottom: 1px solid #3d3a37; clip-path: inset(0 0 -2px 17px); }
+.lb-family { position: relative; display: inline-flex; padding-left: 17px; }
+.lb-family::before { content: ''; position: absolute; left: 8px; top: 10px; bottom: 10px; width: 1px; background: #544f4b; }
+.lb-cat { flex: none; height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another
    board's last one stays up, dimmed under a line along its top (filling as many seasons
    come in, running for one), and the new one fades up in its place. */

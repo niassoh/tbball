@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardSeasons, headshotUrl } from './api.js'
-import { TIME, careersOf, column, domainOf, middle98, peakOf, pctlPos } from './lib/careers.js'
+import { SHAPES, TIME, alikeOf, careersOf, column, domainOf, middle98, peakOf, pctlPos, shapesOf, teammatesOf } from './lib/careers.js'
 import { axisOf } from './lib/leaderboard.js'
 import { MONO, fmt } from './lib/format.js'
+import { ROLES, hasRole, mainRole, shortRole } from './lib/role.js'
+import { fold } from './lib/search.js'
 import { initials } from './lib/teams.js'
 import { useSeasonType } from './useSeasonType.js'
 import CareerChart from './components/CareerChart.jsx'
 import { AxisPicker } from './components/LeaderScatter.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
-import PlayerSearch from './components/PlayerSearch.jsx'
 import SeasonToggle from './components/SeasonToggle.jsx'
 import BrandMark from './components/BrandMark.jsx'
 import SiteNav from './components/SiteNav.jsx'
@@ -21,8 +22,9 @@ import SiteNav from './components/SiteNav.jsx'
 // (position says that), so the channels keep clear of the site's blue (better), orange
 // (worse) and the playoffs' gold. Beside the chart, for the stat on show: each
 // channel's peak and prime, and the stat's
-// group as small charts that put any of its stats up the side. All of it lives in the URL
-// (?p=slug,slug,,slug&x=age&y=BPM&scale=pctl&smooth=3), so a view is a link.
+// group as small charts that put any of its stats up the side; or, choosing a player, the
+// explorer (Explorer). All of it lives in the URL
+// (?p=slug,slug,,slug&x=age&y=BPM&scale=pctl&smooth=1), so a view is a link.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -38,7 +40,7 @@ const MAX = CHANNELS.length
 const TRY = ['lebron-james', 'stephen-curry', 'nikola-jokic', 'tim-duncan']
 const X_MODES = [['season', 'Season'], ['age', 'Age'], ['career', 'Career yr']]
 const SMOOTH = [['1', '1Y'], ['3', '3Y']]
-const DEFAULTS = { x: 'career', y: 'BPM', scale: 'raw', smooth: '1' }
+const DEFAULTS = { x: 'career', y: 'LIFT', scale: 'raw', smooth: '3' }
 const surname = n => n.split(' ').slice(1).join(' ') || n
 const shortYears = (a, b) => `’${a.slice(5)}–’${b.slice(5)}`
 const titled = slug => slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')
@@ -57,6 +59,11 @@ function Play({ playing, set, disabled }) {
 
 // The careers, built once a session for each season type: 30 boards, about 2 MB.
 const built = {}
+// Players (slugs, in channel order) as the chart's channels, those not on the boards left out.
+const channelsOf = (store, slugs) => slugs.map((slug, i) => {
+  const pl = slug && store.bySlug.get(slug)
+  return pl ? { letter: slug, color: CHANNELS[i], pl } : null
+}).filter(Boolean)
 
 // A ten-step meter in a channel's colour, its cells lighting in turn (index.css .pc-step).
 function Meter({ pc, color, delay = 0 }) {
@@ -78,48 +85,44 @@ function Face({ pl, size = 22 }) {
 
 // A channel's portrait: a square tile on the portraits' charcoal, framed in a hairline and
 // standing on a bar of his colour, like a sample pad lit in its track's colour.
-function Portrait({ pl, color, size = 56 }) {
+function Portrait({ pl, color, size = 56, res = 400 }) {
   return (
     <span style={{ position: 'relative', width: size, height: size, flex: 'none', boxSizing: 'border-box', overflow: 'hidden', background: PORTRAIT_BG, border: `1px solid ${EDGE}`, boxShadow: `inset 0 -3px 0 ${color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 11, color: DIM }}>
       {pl.headshot
-        ? <img src={headshotUrl(pl.slug, 400, pl.headshotVersion, pl.headshot)} alt="" width={size} height={size} style={{ position: 'absolute', inset: 0, width: '100%', height: 'calc(100% - 3px)', objectFit: 'cover', objectPosition: '50% 14%' }} />
+        ? <img src={headshotUrl(pl.slug, res, pl.headshotVersion, pl.headshot)} alt="" width={size} height={size} style={{ position: 'absolute', inset: 0, width: '100%', height: 'calc(100% - 3px)', objectFit: 'cover', objectPosition: '50% 14%' }} />
         : initials(pl.name)}
     </span>
   )
 }
 
 // The players, as chips sized to their names: the first (the one the page is about) in
-// green and washed in it, the rest quieter. A name clicked turns its chip into a search for
-// his replacement, right where it is; + ADD at the end does the same for another player,
-// up to MAX. A chip's square is hollow when he has no value in the stat up the side.
-function Slots({ slots, store, y, x, playoffs, playerPath, remove, clear, editing, setEditing, choose }) {
+// green and washed in it, the rest quieter. A name clicked opens the explorer to swap him
+// for another, his chip outlined in the meantime; + ADD PLAYER opens it for another player
+// (`adding`, lit while it's open), up to MAX. A chip's square is hollow when he has no value
+// in the stat up the side.
+function Slots({ slots, store, y, x, playoffs, playerPath, remove, clear, editing, setEditing, adding }) {
   const k = store ? store.labels.indexOf(y) : -1
-  const search = i => (
-    <span key={`edit${i}`} style={{ display: 'flex', flex: '1 1 0', minWidth: 120, maxWidth: 320 }}>
-      <PlayerSearch onChoose={slug => choose(i, slug)} autoFocus onDone={() => setEditing(e => (e === i ? null : e))}
-        placeholder={i < slots.length ? `REPLACE ${surname(store && store.bySlug.get(slots[i]) ? store.bySlug.get(slots[i]).name : titled(slots[i])).toUpperCase()}` : 'ADD A PLAYER'} />
-    </span>
-  )
+  const next = CHANNELS[slots.length]
   return (
-    // One line (index.css .cg-chips; a phone's wraps): an open search takes the room left on
-    // it, the chips' names giving way, cut short, when there's too little.
+    // One line (index.css .cg-chips; a phone's wraps), the chips' names giving way, cut
+    // short, when there's too little room.
     <div role="group" aria-label="Players" className="cg-chips" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1 }}>
       {slots.map((slug, i) => {
-        if (editing === i) return search(i)
         const color = CHANNELS[i]
+        const swapping = editing === i
         const pl = store ? store.bySlug.get(slug) : null
         const has = pl && k >= 0 && pl.rows.some(r => r.v[k] !== null && r.v[k] !== undefined)
-        const note = !store ? null : !pl ? (playoffs ? 'Not on the playoff boards' : 'Not on the boards') : x === 'age' && !pl.born ? 'No birth date' : x === 'career' && pl.censored ? 'Began before ’97' : null
+        const note = swapping ? 'Choosing…' : !store ? null : !pl ? (playoffs ? 'Not on the playoff boards' : 'Not on the boards') : x === 'age' && !pl.born ? 'No birth date' : x === 'career' && pl.censored ? 'Began before ’97' : null
         const name = pl ? pl.name : titled(slug)
         return (
-          <span key={slug} style={{ flex: '0 1 auto', minWidth: 0, maxWidth: 260, height: 34, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 0', boxSizing: 'border-box', border: `1px solid color-mix(in srgb, ${color} ${i ? 35 : 55}%, transparent)`, background: `color-mix(in srgb, ${color} ${i ? 7 : 14}%, transparent)` }}>
+          <span key={slug} style={{ flex: '0 1 auto', minWidth: 0, maxWidth: 260, height: 34, display: 'flex', alignItems: 'center', gap: 8, padding: '0 6px 0 0', boxSizing: 'border-box', border: swapping ? `1px dashed ${color}` : `1px solid color-mix(in srgb, ${color} ${i ? 35 : 55}%, transparent)`, background: `color-mix(in srgb, ${color} ${i ? 7 : 14}%, transparent)` }}>
             <span style={{ alignSelf: 'stretch', width: 5, flex: 'none', background: color }} />
             {pl && <Face pl={pl} size={24} />}
             <span title={has ? undefined : `No ${y}`} style={{ width: 9, height: 9, flex: 'none', border: `1.5px solid ${color}`, background: has ? color : 'transparent' }} />
-            <button type="button" className="cg-name-btn" onClick={() => setEditing(i)} title="Change player"
-              style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'text' }}>
+            <button type="button" className="cg-name-btn" aria-pressed={swapping} onClick={() => setEditing(swapping ? null : i)} title={swapping ? 'Keep him' : 'Swap for another player'}
+              style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer' }}>
               <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{surname(name)}</span>
-              {note && <span style={{ ...label, fontSize: 7.5, color: FAINT, whiteSpace: 'nowrap' }}>{note}</span>}
+              {note && <span style={{ ...label, fontSize: 7.5, color: swapping ? color : FAINT, whiteSpace: 'nowrap' }}>{note}</span>}
             </button>
             <Link to={playerPath(slug)} aria-label={`${name}'s profile`} title="Profile"
               style={{ flex: 'none', marginLeft: 4, fontFamily: MONO, fontSize: 11, color: DIM, textDecoration: 'none' }}>↗</Link>
@@ -128,17 +131,265 @@ function Slots({ slots, store, y, x, playoffs, playerPath, remove, clear, editin
           </span>
         )
       })}
-      {editing === slots.length
-        ? search(slots.length)
-        : slots.length < MAX && (
-          <button type="button" onClick={() => setEditing(slots.length)}
-            style={{ flex: 'none', height: 34, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 12px', border: `1px dashed ${EDGE}`, background: 'transparent', color: '#b8b2ab', fontFamily: MONO, fontSize: 9.5, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>
-            <span style={{ width: 9, height: 9, border: `1.5px solid ${CHANNELS[slots.length]}` }} />+ Add player
-          </button>
-        )}
+      {slots.length < MAX && (
+        <button type="button" aria-pressed={adding} onClick={() => setEditing(adding && slots.length ? null : slots.length)}
+          style={{ flex: 'none', height: 34, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 12px', border: `1px ${adding ? 'solid' : 'dashed'} ${adding ? next : EDGE}`, background: adding ? `color-mix(in srgb, ${next} 10%, transparent)` : 'transparent', color: adding ? INK : '#b8b2ab', fontFamily: MONO, fontSize: 9.5, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>
+          <span style={{ width: 9, height: 9, border: `1.5px solid ${next}` }} />+ Add player
+        </button>
+      )}
       {slots.length > 1 && (
         <button type="button" className="cg-clear" onClick={clear} title="Remove every player"
           style={{ flex: 'none', height: 34, padding: '0 6px', border: 0, background: 'transparent', color: FAINT, fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>Clear all</button>
+      )}
+    </div>
+  )
+}
+
+// The explorer: every career on the boards to browse for one to chart, in the side panel
+// while it's open, beside the chart, which draws the career under the pointer as it would
+// go in (`setPreview`). Careers come by offensive role (his main one, by minutes;
+// lib/role.js), the era he played in, the shape of his career in the stat up the side
+// (lib/careers.js SHAPES), and from the players on the chart: the careers most like one's,
+// his teammates. Each lens counts what it would leave beside the others; a search looks
+// across everyone, the best first. Best by default is a prime (his best three seasons in a
+// row, lib/careers.js peakOf), as one season can be a fluke (a short playoff run's most of
+// all). A card is a career at a glance: its years and role, its line in the stat
+// (percentiles, the league's median dashed, the prime shaded, the peak a tick) and the
+// figure it's sorted by. `close`: null with no one on the chart (there's nothing else to
+// show).
+const PAGE = 48
+const byPeak = (a, b) => b.top - a.top || b.best - a.best
+const byPrime = (a, b) => b.prime - a.prime || b.primeV - a.primeV || byPeak(a, b)
+const SORTS = {
+  prime: byPrime,
+  peak: byPeak,
+  seasons: (a, b) => b.pl.rows.length - a.pl.rows.length || byPrime(a, b),
+  recent: (a, b) => b.pl.rows[b.pl.rows.length - 1].year - a.pl.rows[a.pl.rows.length - 1].year || byPrime(a, b)
+}
+// Eras to browse by: eight seasons each from the boards' first, the last up to now.
+const erasOf = store => {
+  const ys = store.seasons.map(s => Number(s.slice(0, 4)) + 1)
+  const out = []
+  for (let a = ys[0]; a <= ys[ys.length - 1]; a += 8) out.push([a, Math.min(a + 7, ys[ys.length - 1])])
+  return out
+}
+const yy = n => `’${String(n).slice(2)}`
+
+function Lens({ name, children }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '6px 12px' }}>
+      <span style={{ ...label, fontSize: 8 }}>{name}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{children}</div>
+    </div>
+  )
+}
+
+function Chip({ on, n, set, title, color, children }) {
+  const none = !on && n === 0
+  return (
+    <button type="button" className="cx-chip" aria-pressed={on} onClick={set} title={title} disabled={none}
+      style={{ height: 26, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 9px', border: `1px solid ${on ? INK : EDGE}`, background: on ? '#3a3734' : 'transparent', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', color: on ? INK : '#b8b2ab', fontFamily: MONO, fontSize: 9, fontWeight: on ? 700 : 500, letterSpacing: '.1em', textTransform: 'uppercase', cursor: none ? 'not-allowed' : 'pointer', opacity: none ? 0.35 : 1 }}>
+      {color && <span style={{ width: 7, height: 7, flex: 'none', background: color }} />}
+      {children}
+      {n !== undefined && <span style={{ color: FAINT, fontWeight: 400 }}>{n.toLocaleString()}</span>}
+    </button>
+  )
+}
+
+// A career's card: picked, it goes on the chart; on it already (`on`, his colour), it's lit
+// and can't be picked again.
+function Card({ s, k, st, i, color, on, pick, setPreview, peakFirst }) {
+  const { pl, pk } = s
+  const rows = pl.rows
+  const from = rows[0].year
+  const to = rows[rows.length - 1].year
+  const X = yr => (to === from ? 50 : 3 + ((yr - from) / (to - from)) * 94)
+  const Y = p => 21 - (p / 100) * 18
+  const runs = []
+  rows.forEach(r => {
+    const p = r.p[k]
+    if (p === null || p === undefined) return
+    const run = runs[runs.length - 1]
+    if (run && r.year - run[run.length - 1][0] === 1) run.push([r.year, p])
+    else runs.push([[r.year, p]])
+  })
+  const top = pk.peak === null ? null : rows[pk.peak]
+  const run = pk.run
+  const [fig, when] = !peakFirst && run && run.v !== null
+    ? [fmt(st, run.v), shortYears(rows[run.from].season, rows[run.to].season)]
+    : top ? [fmt(st, top.v[k]), yy(top.year)] : ['—', null]
+  const hot = on || color
+  const peek = on ? undefined : () => setPreview(pl.slug)
+  const leave = on ? undefined : () => setPreview(null)
+  return (
+    <button type="button" className="cx-card" disabled={!!on} onClick={() => pick(pl.slug)} onMouseEnter={peek} onMouseLeave={leave} onFocus={peek} onBlur={leave}
+      title={on ? 'On the chart' : `Chart ${pl.name}`}
+      style={{ '--c': color, '--i': i, display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr)', gap: '8px 9px', alignItems: 'center', padding: 8, border: `1px solid ${on ? `color-mix(in srgb, ${on} 55%, transparent)` : RULE}`, background: on ? `color-mix(in srgb, ${on} 9%, transparent)` : 'transparent', textAlign: 'left', cursor: on ? 'default' : 'pointer' }}>
+      <Portrait pl={pl} color={on || EDGE} size={40} res={100} />
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+        <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: on || INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pl.name}</span>
+        <span style={{ ...label, fontSize: 7.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortYears(rows[0].season, rows[rows.length - 1].season)} · {on ? 'On the chart' : shortRole(s.role)}</span>
+      </span>
+      <span style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end', gap: 8, minWidth: 0 }}>
+        <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" style={{ flex: 1, minWidth: 0, height: 24, display: 'block' }}>
+          {run && <rect x={X(rows[run.from].year) - 1.5} width={X(rows[run.to].year) - X(rows[run.from].year) + 3} y={0} height={24} fill={hot} fillOpacity={0.07} />}
+          <line x1={0} x2={100} y1={Y(50)} y2={Y(50)} stroke={EDGE} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+          {top && <line x1={X(top.year)} x2={X(top.year)} y1={Y(top.p[k])} y2={24} stroke={hot} strokeOpacity={0.5} vectorEffect="non-scaling-stroke" />}
+          {runs.map((run, j) => (run.length > 1
+            ? <polyline key={j} className="cx-spark" points={run.map(([a, p]) => `${X(a)},${Y(p)}`).join(' ')} fill="none" stroke={on || DIM} strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            : <line key={j} className="cx-spark" x1={X(run[0][0]) - 1.5} x2={X(run[0][0]) + 1.5} y1={Y(run[0][1])} y2={Y(run[0][1])} stroke={on || DIM} strokeWidth={2} vectorEffect="non-scaling-stroke" />))}
+        </svg>
+        <span style={{ flex: 'none', textAlign: 'right', lineHeight: 1 }}>
+          <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: when ? INK : FAINT }}>{fig}</span>
+          {when && <span style={{ ...label, fontSize: 7.5, color: FAINT, marginLeft: 4 }}>{when}</span>}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function Explorer({ store, y, slots, target, choose, setPreview, close, focus }) {
+  const [q, setQ] = useState('')
+  const [role, setRole] = useState(null)
+  const [era, setEra] = useState(null)
+  const [shape, setShape] = useState(null)
+  // From a player on the chart: { kind: 'alike' | 'mates', slug }.
+  const [near, setNear] = useState(null)
+  const [sort, setSort] = useState('prime')
+  const [shown, setShown] = useState({ key: '', n: PAGE })
+  const k = store.labels.indexOf(y)
+  const st = store.stats[y]
+  const eras = useMemo(() => erasOf(store), [store])
+  const all = useMemo(() => store.players.map(pl => {
+    const pk = peakOf(store, pl, y)
+    const main = mainRole(pl.rows)
+    const v = pk.peak === null ? null : pl.rows[pk.peak].v[k]
+    const signed = x => (x === null || x === undefined ? -Infinity : st.lowerBetter ? -x : x)
+    // By percentile, the value breaking a tie (the stars share the 99th).
+    return { pl, pk, role: main, roles: new Set(ROLES.filter(r => hasRole(main, r))), shapes: shapesOf(store, pl, pk), top: pk.peak === null ? -1 : pl.rows[pk.peak].p[k], best: signed(v), prime: pk.run ? pk.run.p : -1, primeV: signed(pk.run && pk.run.v) }
+  }), [store, y, k, st])
+  const nearOn = near && slots.includes(near.slug) ? near : null
+  const order = useMemo(() => {
+    if (!nearOn) return null
+    const pl = store.bySlug.get(nearOn.slug)
+    return new Map((nearOn.kind === 'alike' ? alikeOf(store, pl) : teammatesOf(store, pl)).map((o, j) => [o.slug, j]))
+  }, [store, nearOn])
+  const sortOn = sort === 'near' && !order ? 'prime' : sort
+  const f = fold(q.trim())
+  const view = useMemo(() => {
+    const inEra = (s, e) => s.pl.rows.some(r => r.year >= eras[e][0] && r.year <= eras[e][1])
+    const fits = (s, skip) => (skip === 'role' || !role || s.roles.has(role))
+      && (skip === 'era' || era === null || inEra(s, era))
+      && (skip === 'shape' || !shape || s.shapes.has(shape))
+      && (!order || order.has(s.pl.slug))
+    const count = (skip, has) => all.reduce((n, s) => n + (fits(s, skip) && has(s) ? 1 : 0), 0)
+    const pool = all.filter(s => fits(s, 'role')).sort(byPrime)
+    const roles = ROLES.map(r => {
+      const of = pool.filter(s => s.roles.has(r))
+      return { r, n: of.length, faces: of.slice(0, 3).map(s => s.pl) }
+    })
+    const named = s => fold(s.pl.name).split(' ').some(w => w.startsWith(f))
+    const list = f
+      ? all.filter(s => fold(s.pl.name).includes(f)).sort((a, b) => named(b) - named(a) || byPrime(a, b))
+      : all.filter(s => fits(s)).sort(sortOn === 'near' ? (a, b) => order.get(a.pl.slug) - order.get(b.pl.slug) : SORTS[sortOn])
+    return { roles, eraN: eras.map((_, e) => count('era', s => inEra(s, e))), shapeN: SHAPES.map(([key]) => count('shape', s => s.shapes.has(key))), list }
+  }, [all, eras, role, era, shape, order, f, sortOn])
+
+  useEffect(() => {
+    if (!close) return undefined
+    const key = e => { if (e.key === 'Escape') close() }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [close])
+
+  const key = [f, role, era, shape, nearOn && `${nearOn.kind} ${nearOn.slug}`, sortOn].join('|')
+  const n = shown.key === key ? shown.n : PAGE
+  const color = CHANNELS[target]
+  const onChart = new Map(slots.map((slug, i) => [slug, CHANNELS[i]]))
+  const charted = slots.map((slug, i) => ({ pl: store.bySlug.get(slug), color: CHANNELS[i] })).filter(c => c.pl)
+  const swapping = target < slots.length ? store.bySlug.get(slots[target]) : null
+  const lensed = role || era !== null || shape || nearOn
+  const clearAll = () => { setRole(null); setEra(null); setShape(null); setNear(null) }
+  const pickFirst = () => { const s = view.list.find(o => !onChart.has(o.pl.slug)); if (s) choose(s.pl.slug) }
+  const sorts = [...(order ? [['near', nearOn.kind === 'alike' ? 'Most alike' : 'Most together']] : []), ['prime', `Best 3 ${y}`], ['peak', 'Peak'], ['seasons', 'Seasons'], ['recent', 'Recent']]
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px 8px' }}>
+        <span style={{ width: 9, height: 9, flex: 'none', border: `1.5px solid ${color}`, background: `color-mix(in srgb, ${color} 25%, transparent)` }} />
+        <span style={{ ...label, fontSize: 8.5, color: INK, fontWeight: 700, whiteSpace: 'nowrap' }}>{swapping ? `Swap ${surname(swapping.name)} for` : slots.length ? 'Add a player' : 'Choose a career'}</span>
+        <span style={{ ...label, fontSize: 8, color: FAINT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{all.length.toLocaleString()} on the boards</span>
+        {close && (
+          <button type="button" className="cx-chip" onClick={close} title="Back to peak & prime (Esc)"
+            style={{ marginLeft: 'auto', flex: 'none', height: 24, padding: '0 8px', border: `1px solid ${EDGE}`, background: 'transparent', color: '#b8b2ab', fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>Done</button>
+        )}
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 36, margin: '0 12px 6px', padding: '0 10px', border: `1px solid ${f ? INK : EDGE}`, background: '#1f1d1c', color: DIM }}>
+        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none' }}>
+          <circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') pickFirst() }} autoFocus={focus} spellCheck={false}
+          aria-label="Find a player" placeholder="Find a player, or browse below"
+          style={{ flex: 1, minWidth: 0, height: '100%', padding: 0, border: 0, outline: 'none', background: 'transparent', color: INK, fontFamily: MONO, fontSize: 11, letterSpacing: '.06em' }} />
+        {q && <button type="button" aria-label="Clear the search" onClick={() => setQ('')} style={{ flex: 'none', padding: 0, border: 0, background: 'transparent', color: DIM, fontFamily: MONO, fontSize: 13, cursor: 'pointer' }}>×</button>}
+      </label>
+
+      {/* The lenses, set back while a search looks past them. */}
+      <div style={{ opacity: f ? 0.4 : 1, transition: 'opacity .2s ease' }}>
+        <Lens name="Offensive role · his main one">
+          <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 4 }}>
+            {view.roles.map(({ r, n: count, faces }) => {
+              const on = role === r
+              const none = !on && !count
+              return (
+                <button key={r} type="button" className="cx-tile" aria-pressed={on} disabled={none} onClick={() => setRole(on ? null : r)} title={r}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, padding: '7px 8px', border: `1px solid ${on ? INK : RULE}`, background: on ? '#3a3734' : 'transparent', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', textAlign: 'left', cursor: none ? 'not-allowed' : 'pointer', opacity: none ? 0.35 : 1 }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 6, width: '100%' }}>
+                    <span style={{ ...label, fontSize: 8.5, color: on ? INK : '#b8b2ab', fontWeight: on ? 700 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortRole(r)}</span>
+                    <span style={{ ...label, fontSize: 8, color: FAINT }}>{count.toLocaleString()}</span>
+                  </span>
+                  <span style={{ display: 'flex', height: 20 }}>
+                    {faces.map((pl, j) => <span key={pl.slug} style={{ marginLeft: j ? -6 : 0, borderRadius: '50%', boxShadow: '0 0 0 1.5px #262422', display: 'inline-flex' }}><Face pl={pl} size={20} /></span>)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </Lens>
+        <Lens name="Played in">
+          {eras.map(([a, b], e) => <Chip key={a} on={era === e} n={view.eraN[e]} set={() => setEra(era === e ? null : e)} title={`A season on the boards from ${a - 1}–${String(a).slice(2)} to ${b - 1}–${String(b).slice(2)}`}>{yy(a)}–{yy(b)}</Chip>)}
+        </Lens>
+        <Lens name={`Career shape · in ${y}`}>
+          {SHAPES.map(([id, name, tip], j) => <Chip key={id} on={shape === id} n={view.shapeN[j]} set={() => setShape(shape === id ? null : id)} title={tip}>{name}</Chip>)}
+        </Lens>
+        {charted.length > 0 && (
+          <Lens name="From the chart">
+            {charted.map(c => [['alike', 'Like', 'The careers most like his: the nearest percentiles across every stat'], ['mates', 'With', 'His teammates on the boards, most seasons together first']].map(([kind, word, tip]) => {
+              const on = !!nearOn && nearOn.kind === kind && nearOn.slug === c.pl.slug
+              return <Chip key={kind + c.pl.slug} on={on} color={c.color} title={tip} set={() => { setNear(on ? null : { kind, slug: c.pl.slug }); setSort(on ? 'prime' : 'near') }}>{word} {surname(c.pl.name)}</Chip>
+            }))}
+          </Lens>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', padding: '10px 12px 8px', marginTop: 4, borderTop: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
+        <span style={{ ...label, fontSize: 8.5, color: INK, fontWeight: 700 }}>{view.list.length.toLocaleString()} {f ? `named “${q.trim()}”` : view.list.length === 1 ? 'career' : 'careers'}</span>
+        {lensed && !f && <button type="button" className="cg-clear" onClick={clearAll} style={{ ...label, fontSize: 8, padding: 0, border: 0, background: 'transparent', color: FAINT, cursor: 'pointer' }}>Clear lenses</button>}
+        {!f && <span style={{ marginLeft: 'auto' }}><ModeSwitch name="Sort" options={sorts} mode={sortOn} setMode={setSort} /></span>}
+      </div>
+      {view.list.length
+        ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, padding: '0 12px 12px' }}>
+            {view.list.slice(0, n).map((o, i) => <Card key={o.pl.slug} s={o} k={k} st={st} i={i % PAGE} color={color} on={onChart.get(o.pl.slug)} pick={choose} setPreview={setPreview} peakFirst={sortOn === 'peak'} />)}
+          </div>
+        )
+        : <div style={{ ...label, fontSize: 8, color: FAINT, padding: '12px 12px 20px' }}>No career fits all of these</div>}
+      {view.list.length > n && (
+        <button type="button" className="cx-chip" onClick={() => setShown({ key, n: n + PAGE })}
+          style={{ margin: '0 12px 14px', height: 30, border: `1px dashed ${EDGE}`, background: 'transparent', color: '#b8b2ab', fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>
+          Show {Math.min(PAGE, view.list.length - n)} more · {(view.list.length - n).toLocaleString()} left
+        </button>
       )}
     </div>
   )
@@ -306,15 +557,22 @@ export default function Careers() {
   }, { replace: true })
   const slots = useMemo(() => (params.get('p') || '').split(',').filter(Boolean).slice(0, MAX), [params])
   const setSlots = next => set({ p: next.join(',') || null })
-  // The chip being searched from (a player's index, or slots.length for a new one), or null.
+  // The chip the explorer is choosing for (a player's index, or slots.length for a new one),
+  // or null: closed, unless there's no one on the chart yet. `preview`: the career under the
+  // pointer in it, drawn on the chart as it would go in.
   const [editing, setEditing] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [playing, setPlaying] = useState(false)
-  // He goes in at `i` (a new player at the end); already elsewhere, he moves there.
-  const choose = (i, slug) => {
+  const exploring = !!store && (editing !== null || !slots.length)
+  const target = editing ?? slots.length
+  const close = () => { setEditing(null); setPreview(null) }
+  // He goes in at the explorer's chip; a new player keeps it open for the next, up to MAX.
+  const choose = slug => {
     const next = [...slots]
-    next[i] = slug
-    setSlots(next.filter((s, j) => s !== slug || j === i))
-    setEditing(null)
+    next[target] = slug
+    setSlots(next)
+    setEditing(target === slots.length && next.length < MAX ? next.length : null)
+    setPreview(null)
   }
 
   // A stat this season type doesn't have (Footprint in the playoffs) shows BPM, or age
@@ -325,10 +583,14 @@ export default function Careers() {
   const scale = get('scale') === 'pctl' ? 'pctl' : 'raw'
   const smooth = get('smooth') === '3' ? 3 : 1
 
-  const channels = useMemo(() => (!store ? [] : slots.map((slug, i) => {
-    const pl = slug && store.bySlug.get(slug)
-    return pl ? { letter: slug, color: CHANNELS[i], pl } : null
-  }).filter(Boolean)), [store, slots])
+  const channels = useMemo(() => (!store ? [] : channelsOf(store, slots)), [store, slots])
+  const peek = exploring ? preview : null
+  const charted = useMemo(() => {
+    if (!peek) return channels
+    const next = [...slots]
+    next[target] = peek
+    return channelsOf(store, next)
+  }, [store, channels, slots, target, peek])
   const ys = useMemo(() => store && column(store, y, smooth), [store, y, smooth])
   const pickDoc = useMemo(() => store && { ...store, players: store.rows }, [store])
   const dim = l => {
@@ -350,7 +612,7 @@ export default function Careers() {
       </header>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0 8px', flexWrap: 'wrap' }}>
-        <Slots slots={slots} store={store} y={y} x={x} playoffs={playoffs} playerPath={playerPath} remove={i => { setEditing(null); setSlots(slots.filter((_, j) => j !== i)) }} clear={() => { setEditing(null); setSlots([]) }} editing={editing} setEditing={setEditing} choose={choose} />
+        <Slots slots={slots} store={store} y={y} x={x} playoffs={playoffs} playerPath={playerPath} remove={i => { close(); setSlots(slots.filter((_, j) => j !== i)) }} clear={() => { close(); setSlots([]) }} editing={editing} setEditing={i => { setEditing(i); setPreview(null) }} adding={exploring && target === slots.length} />
       </div>
       {!slots.length && (
         <button type="button" onClick={() => setSlots(TRY)} style={{ ...label, alignSelf: 'flex-start', padding: '0 0 8px', border: 0, background: 'transparent', color: '#b8b2ab', cursor: 'pointer' }}>Try: James · Curry · Jokić · Duncan →</button>
@@ -372,11 +634,12 @@ export default function Careers() {
         <div className="lb-body" style={{ gridTemplateRows: 'minmax(0, 1fr)' }}>
           <div className="lb-side">
             {store
-              ? <CareerChart store={store} x={x} y={y} scale={scale} ys={ys} channels={channels} playing={playing} setPlaying={setPlaying} />
+              ? <CareerChart store={store} x={x} y={y} scale={scale} ys={ys} channels={charted} playing={playing} setPlaying={setPlaying} />
               : <Loader list={prog ? prog.list : []} done={prog ? prog.done : []} />}
           </div>
           <div className="lb-side cg-scroll" style={{ overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
-            {store && (
+            {exploring && <Explorer store={store} y={y} slots={slots} target={target} choose={choose} setPreview={setPreview} close={slots.length ? close : null} focus={editing !== null} />}
+            {store && !exploring && (
               <>
                 <div style={{ ...label, fontSize: 8.5, color: INK, fontWeight: 700, padding: '10px 12px 8px' }}>Peak & prime · {y}</div>
                 {channels.length ? <Prime store={store} channels={channels} y={y} /> : <div style={{ ...label, fontSize: 8, color: FAINT, padding: '0 12px 10px' }}>Add a player to read his peak</div>}

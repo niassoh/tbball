@@ -621,6 +621,14 @@ a:hover > .lineup-tile > * { filter: none; }
 .cg-chips { flex-wrap: nowrap; }
 @media (max-width: 700px) { .cg-chips { flex-wrap: wrap; } }
 .cg-clear:hover { color: #fa962a !important; }
+/* Careers' explorer (Careers.jsx Explorer): a card lit in the colour it would take on the
+   chart, the cards coming in a beat apart. */
+.cx-card { animation: cx-in .32s ease both; animation-delay: calc(min(var(--i), 24) * 14ms); }
+@keyframes cx-in { from { opacity: 0; transform: translateY(4px); } }
+.cx-card:not(:disabled):hover, .cx-card:not(:disabled):focus-visible { border-color: var(--c) !important; background: #2d2a28 !important; }
+.cx-card:not(:disabled):hover .cx-spark, .cx-card:not(:disabled):focus-visible .cx-spark { stroke: var(--c); }
+.cx-tile:not(:disabled):not([aria-pressed='true']):hover, .cx-chip:not(:disabled):not([aria-pressed='true']):hover { background: #2f2c2a !important; color: #ece8e3 !important; }
+@media (prefers-reduced-motion: reduce) { .cx-card { animation: none; } }
 /* The Team board (TeamBoard.jsx): the chart on the left, the table on the right; stacked
    where the Leaderboard stacks. Logos glide when the chart resizes. */
 .tb-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }

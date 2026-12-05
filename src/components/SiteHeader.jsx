@@ -1,18 +1,44 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BrandMark from './BrandMark.jsx'
 import SiteNav from './SiteNav.jsx'
 
 // Every page's header row, one frame for all of them so moving between pages keeps it in
 // place: the logo and the site's pages (`at`, the one you're on) in cells of their own, then
-// the page's own controls (`children`: its filters, one line of pickers split by slashes),
-// and at the right end its search and help (`end`), each part set off by a hairline
-// (index.css .sh). `ref` reaches the row (the profile publishes its height).
-export default function SiteHeader({ at, children, end, className = '', ref }) {
+// the page's own controls (`children`: its filters, one line of pickers split by slashes,
+// never wrapped), and at the right end its search and help (`end`), each part set off by a
+// hairline (index.css .sh). `stack`: where the pickers don't fit beside the pages and the
+// search (measured, as what they say changes with what's picked), they take a line of their
+// own under them. `ref` reaches the row (the profile publishes its height).
+const CHAIN_PAD = 20
+export default function SiteHeader({ at, children, end, className = '', stack = false, ref }) {
+  const own = useRef(null)
+  const row = ref || own
+  const chain = useRef(null)
+  const [stacked, setStacked] = useState(false)
+  useLayoutEffect(() => {
+    const box = chain.current
+    if (!stack || !box) return undefined
+    // The pickers' own widths (theirs whatever room the line leaves; an open panel, laid
+    // over the page, adds none), against what the row leaves beside the logo, the pages and
+    // the end.
+    const measure = () => {
+      const need = [...box.children].reduce((n, el) => n + el.offsetWidth, 0) + CHAIN_PAD
+      const beside = [...row.current.children].filter(el => el !== box).reduce((n, el) => n + el.offsetWidth, 0)
+      setStacked(need > row.current.clientWidth - beside)
+    }
+    measure()
+    const resized = new ResizeObserver(measure)
+    resized.observe(row.current)
+    const changed = new MutationObserver(measure)
+    changed.observe(box, { childList: true, characterData: true, subtree: true })
+    document.fonts.ready.then(measure)
+    return () => { resized.disconnect(); changed.disconnect() }
+  }, [stack, row])
   return (
-    <header ref={ref} className={`head-row sh${className ? ` ${className}` : ''}`}>
+    <header ref={row} className={`head-row sh${stacked ? ' sh-stacked' : ''}${className ? ` ${className}` : ''}`}>
       <BrandMark />
       <SiteNav at={at} />
-      {children && <div className="sh-chain">{children}</div>}
+      {children && <div ref={chain} className="sh-chain">{children}</div>}
       {end && <div className="sh-end">{end}</div>}
     </header>
   )

@@ -306,7 +306,7 @@ export default function TeamBoard() {
   }
   return (
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <SiteHeader at="teams">
+      <SiteHeader at="teams" stack>
         {seasons && span
           ? (
             <SeasonPicker bare seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"

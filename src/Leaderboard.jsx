@@ -69,6 +69,8 @@ const LONG = 600
 const PAGE = 200
 // What a greyed group or column says on hover in the last 30 days.
 const NA = 'Unavailable for the last 30 days'
+// Below this width the header's pickers past the season type fold into FILTERS.
+const FOLD = '(max-width: 1000px)'
 
 // The stat groups, a tab each, along the bar over the board (index.css .lb-cats): every one
 // in view and a click away, in the backend's families, each set off by a hairline; the picked tab is underlined in the accent on the
@@ -263,7 +265,7 @@ const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`
 
 function Teams({ teams, team, set }) {
   return (
-    <>
+    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
     <Popover bare name={`Team: ${team || 'all'}`} minWidth={280} trigger={team ? <Picked text={team} /> : 'All teams'}>
       {close => (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -277,7 +279,7 @@ function Teams({ teams, team, set }) {
       )}
     </Popover>
     {team && <Clear name="All teams" set={set} />}
-    </>
+    </span>
   )
 }
 
@@ -288,7 +290,7 @@ function Roles({ role, set, players }) {
   const count = r => players.filter(p => hasRole(p.role, r)).length
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', border: `1px solid ${EDGE}` }
   return (
-    <>
+    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
     <Popover bare name={`Role: ${role || 'all'}`} minWidth={340} trigger={role ? <Picked text={shortRole(role)} /> : 'All roles'}>
       {close => {
         const choice = (r, right, top) => {
@@ -304,7 +306,7 @@ function Roles({ role, set, players }) {
       }}
     </Popover>
     {role && <Clear name="All roles" set={set} />}
-    </>
+    </span>
   )
 }
 
@@ -362,8 +364,15 @@ export default function Leaderboard() {
   const [team, setTeam] = useState(null)
   const [role, setRole] = useState(null)
   const [find, setFind] = useState('')
-  // On a phone the controls past the seasons fold behind one button (index.css .lb-more).
-  const [more, setMore] = useState(false)
+  // Where the header's line hasn't the room for every picker (a tablet's, a phone's), those
+  // past the season type fold into one FILTERS picker.
+  const [folded, setFolded] = useState(() => window.matchMedia(FOLD).matches)
+  useEffect(() => {
+    const m = window.matchMedia(FOLD)
+    const on = () => setFolded(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
   const [picked, setPicked] = useState(null)
   const [delta, setDelta] = useState(false)
   const [recent, setRecent] = useState(false)
@@ -664,52 +673,55 @@ export default function Leaderboard() {
     ]
   }
 
+  // The header's pickers past the season type: in its line, a slash before each, or folded
+  // (FILTERS) in its panel, one to a line.
+  const pickers = [
+    <Games key="games" on={windowed} set={setRecent} disabled={playoffs} />,
+    doc ? <Minutes key="minutes" top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel key="minutes" w={120} h={14} />,
+    doc ? <Teams key="team" teams={teams} team={team} set={setTeam} /> : <Skel key="team" w={70} h={14} />,
+    doc ? <Roles key="role" role={role} set={setRole} players={doc.players} /> : <Skel key="role" w={70} h={14} />
+  ]
+
   return (
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <SiteHeader at="leaderboard" className={`lb-head lb-controls${more ? ' lb-open' : ''}`}
+      <SiteHeader at="leaderboard" stack
         end={<>
           <HeaderSearch value={find} set={setFind} name="Find a player or team" placeholder="Find player or team" />
           <button type="button" className="sh-help" aria-label="Tour of the leaderboard" title="How it works" disabled={!doc} onClick={() => setTouring(true)}>?</button>
         </>}>
         {/* One picker for the seasons whatever's on: the last 30 days read their dates in it,
             the picker off; it's a placeholder until the seasons are known. */}
-          {seasons && span
-            ? (
-              <SeasonPicker bare seasons={seasons} from={span.from} to={span.to} n={inSpan.length} width="auto" held={panelHeld}
-                title={windowed ? '30 days' : 'Seasons'} disabled={windowed}
-                pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false); setTop(null) }}
-                ages={{
-                  on: !!ages,
-                  set: on => { setAges(on ? a => a || { from: FIRST_AGE, to: FIRST_AGE } : null); setTop(null); if (on) { setEra(null); setEach(false) } },
-                  list: agesThere.length ? agesThere : AGES,
-                  all: AGES,
-                  from: ages ? ages.from : FIRST_AGE,
-                  to: ages ? ages.to : FIRST_AGE,
-                  pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
-                }}
-                readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : null}
-                aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
-                extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
-            )
+        {seasons && span
+          ? (
+            <SeasonPicker bare seasons={seasons} from={span.from} to={span.to} n={inSpan.length} width="auto" held={panelHeld}
+              title={windowed ? '30 days' : 'Seasons'} disabled={windowed}
+              pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false); setTop(null) }}
+              ages={{
+                on: !!ages,
+                set: on => { setAges(on ? a => a || { from: FIRST_AGE, to: FIRST_AGE } : null); setTop(null); if (on) { setEra(null); setEach(false) } },
+                list: agesThere.length ? agesThere : AGES,
+                all: AGES,
+                from: ages ? ages.from : FIRST_AGE,
+                to: ages ? ages.to : FIRST_AGE,
+                pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
+              }}
+              readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : null}
+              aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
+              extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
+          )
           : <Skel w={70} h={14} />}
         <Slash />
         <SeasonToggle />
-        {/* A phone's: the folded pickers' button, saying how many of them narrow the board. */}
-        <button type="button" className="lb-more" aria-expanded={more} onClick={() => setMore(m => !m)}>
-          Filters{sifted > 0 && <span style={{ color: 'var(--accent)' }}>{sifted}</span>}
-          <svg aria-hidden="true" width="7" height="4" viewBox="0 0 7 4" style={{ color: DIM, transform: more ? 'scaleY(-1)' : undefined }}><path d="M.5.5 3.5 3.5 6.5.5" fill="none" stroke="currentColor" /></svg>
-        </button>
-        <span className="lb-fold" style={{ display: 'contents' }}>
-          <span className="lb-break" />
-          <Slash />
-          <Games on={windowed} set={setRecent} disabled={playoffs} />
-          <Slash />
-          {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={120} h={14} />}
-          <Slash />
-          {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={70} h={14} />}
-          <Slash />
-          {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={70} h={14} />}
-        </span>
+        {folded
+          ? (
+            <>
+              <Slash />
+              <Popover bare name="Filters" minWidth={200} trigger={<>Filters{sifted > 0 && <span style={{ color: 'var(--accent)' }}>{sifted}</span>}</>}>
+                {() => pickers}
+              </Popover>
+            </>
+          )
+          : pickers.flatMap(p => [<Slash key={`/${p.key}`} />, p])}
       </SiteHeader>
       {doc
         ? (

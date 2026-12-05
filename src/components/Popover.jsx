@@ -15,7 +15,7 @@ const GUTTER = 16
 // where its line runs out of room (Footprint's REMOVE BEST pickers, two to a line).
 // `held`: open whatever is pressed (the Leaderboard's tour showing the seasons panel).
 // `bare`: no box, what it says and a chevron (the pickers in a page's header, SiteHeader);
-// a disabled one is dimmed.
+// a disabled one is dimmed, with no chevron.
 export default function Popover({ name, trigger, children, disabled = false, align = 'left', minWidth = 240, width, accent, shrink = false, held = false, bare = false }) {
   const [pressed, setOpen] = useState(false)
   const open = pressed || held
@@ -47,7 +47,7 @@ export default function Popover({ name, trigger, children, disabled = false, ali
         style={{ height: 30, width, maxWidth: shrink ? '100%' : undefined, boxSizing: 'border-box', padding: bare ? '0 7px' : '0 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: bare ? 7 : 10, border: bare ? 0 : `1px solid ${accent || (open ? DIM : EDGE)}`, background: open ? '#3a3734' : 'transparent', color: INK, fontFamily: MONO, fontSize: bare ? 11 : 10, fontWeight: bare ? 600 : 700, letterSpacing: '.08em', textTransform: 'uppercase', cursor: disabled ? 'default' : 'pointer', whiteSpace: 'nowrap', opacity: bare && disabled ? 0.45 : undefined }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: bare ? 7 : 10, minWidth: 0, overflow: 'hidden' }}>{trigger}</span>
         {bare
-          ? <svg aria-hidden="true" width="7" height="4" viewBox="0 0 7 4" style={{ flex: 'none', color: DIM, transform: open ? 'scaleY(-1)' : undefined, visibility: disabled ? 'hidden' : 'visible' }}><path d="M.5.5 3.5 3.5 6.5.5" fill="none" stroke="currentColor" /></svg>
+          ? !disabled && <svg aria-hidden="true" width="7" height="4" viewBox="0 0 7 4" style={{ flex: 'none', color: DIM, transform: open ? 'scaleY(-1)' : undefined }}><path d="M.5.5 3.5 3.5 6.5.5" fill="none" stroke="currentColor" /></svg>
           : <span aria-hidden="true" style={{ fontSize: 7, color: DIM, visibility: disabled ? 'hidden' : 'visible' }}>{open ? '▲' : '▼'}</span>}
       </button>
       {open && (

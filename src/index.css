@@ -74,7 +74,11 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .sh .brand { height: auto; margin: 0; padding-right: 14px; box-sizing: content-box; }
 .sh .brand::after { top: 0; bottom: 0; right: 0; }
 .sh .site-nav { padding: 0 9px; }
-.sh-chain { flex: 0 1 auto; display: flex; align-items: center; flex-wrap: wrap; min-width: 0; padding: 0 10px; border-left: 1px solid #3d3a37; }
+.sh-chain { flex: 0 1 auto; display: flex; align-items: center; min-width: 0; padding: 0 10px; border-left: 1px solid #3d3a37; }
+/* Pickers that don't fit beside the pages and the search take a line of their own under them
+   (SiteHeader stack), still one line. */
+.sh-stacked { flex-wrap: wrap; }
+.sh-stacked .sh-chain { order: 1; flex-basis: 100%; min-height: 40px; padding: 0; border-left: 0; border-top: 1px solid #3d3a37; }
 .sh-end { flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: stretch; border-left: 1px solid #3d3a37; }
 .sh-end > * + * { border-left: 1px solid #3d3a37; }
 .sh-slash { color: #5a5551; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 0 3px; }
@@ -437,12 +441,7 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The profile's tab bar (TabNav) wraps a family at a time, and one wider than a phone's line
    wraps its own tabs. */
 #tabs .lb-family { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
-/* The Leaderboard's header: where its pickers and the search don't share one line, the
-   pickers take a line of their own under it. */
-@media (max-width: 1400px) {
-  .lb-head { flex-wrap: wrap; }
-  .lb-head .sh-chain { order: 1; flex-basis: 100%; min-height: 40px; padding: 0; border-left: 0; border-top: 1px solid #3d3a37; }
-}
+
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another
    board's last one stays up, dimmed under a line along its top (filling as many seasons
    come in, running for one), and the new one fades up in its place. */
@@ -721,14 +720,3 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-select:focus-visible { outline: 1px solid #a09a93; outline-offset: -1px; }
 .uf-sub td { background-color: #23211f !important; }
 
-/* A phone's: the pickers past the season type fold behind FILTERS (Leaderboard.jsx), at the
-   line's end, and open on the lines under it. */
-.lb-more { display: none; height: 30px; padding: 0 7px; align-items: center; gap: 7px; border: 0; background: transparent; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
-.lb-more[aria-expanded='true'] { background: #3a3734; }
-.lb-break { display: none; }
-@media (max-width: 600px) {
-  .lb-more { display: inline-flex; margin-left: auto; }
-  .lb-controls:not(.lb-open) .lb-fold { display: none !important; }
-  .lb-break { display: block; flex-basis: 100%; height: 0; }
-  .lb-fold > .sh-slash { display: none; }
-}

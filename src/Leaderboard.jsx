@@ -12,27 +12,28 @@ import LeaderScatter from './components/LeaderScatter.jsx'
 import LeaderTable, { FilterMark } from './components/LeaderTable.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
 import PlayerCard from './components/PlayerCard.jsx'
-import Popover from './components/Popover.jsx'
+import Popover, { Choices } from './components/Popover.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
 import { Each, Eras } from './components/SpanControls.jsx'
 import SeasonToggle from './components/SeasonToggle.jsx'
-import BrandMark from './components/BrandMark.jsx'
 import DeltaToggle from './components/DeltaToggle.jsx'
-import SiteNav from './components/SiteNav.jsx'
-import Tour, { TourButton } from './components/Tour.jsx'
+import SiteHeader, { HeaderSearch, Slash } from './components/SiteHeader.jsx'
+import Tour from './components/Tour.jsx'
 
 // The Leaderboard: one season's players (regular season or playoffs, thinking-bball
-// lib/profile.js leaderboard), a stat group's stats as a table (its tabs a row of their own
-// over the board, Groups) and any two stats as a
-// scatter beside it; a row or a dot opens the player's card in the scatter's place. One
-// screen on a laptop (index.css .lb): the table scrolls in its box. Filters (a team, a
-// name) narrow the table and fade the scatter's other dots. A small Δ toggle turns it to
+// lib/profile.js leaderboard), a stat group's stats as a table (its tabs along a bar of
+// their own over the board, Groups) and any two stats as a scatter beside it; a row or a dot
+// opens the player's card in the scatter's place. One screen on a laptop (index.css .lb):
+// the table scrolls in its box. The header (SiteHeader) carries the board's filters, one line
+// of pickers split by slashes (seasons / season type / games / minutes / team / role), and
+// at its end a search (a name, or a team's code) and the tour; filters narrow the table and
+// fade the scatter's other dots. GAMES switches the regular season to the latest season's
+// last 30 days (its stats that can't be scoped to dates, and Footprint, greyed). The tab
+// bar's DISPLAY end sets what the table's cells read in (RAW | PCTL) and turns the board to
 // each player's playoffs minus regular season, or in the regular season to his season minus
-// the one before; in the regular season a small calendar beside it switches to the latest
-// season's last 30 days (its
-// stats that can't be scoped to dates, and Footprint, greyed); RUNS (eras in the code)
-// turns the regular season's board into every player's runs of 3, 5 or 7 seasons over all
-// the years, each averaged; spans read by the years their seasons end ("2023–25"); RAW | PCTL, small in the table's top right corner, sets what the table's cells read in; the row under the pointer,
+// the one before (Δ). RUNS (eras in the code) turns the regular season's board into every
+// player's runs of 3, 5 or 7 seasons over all the years, each averaged; spans read by the
+// years their seasons end ("2023–25"); the row under the pointer,
 // as it moves or as the table scrolls beneath it, lights its player's dot. A board longer
 // than any season's (eras, many seasons) comes in pages, the scatter drawing the page. A
 // stat's head filters the board to its top 75, 50 or 25% by percentile; filters add up
@@ -69,20 +70,18 @@ const PAGE = 200
 // What a greyed group or column says on hover in the last 30 days.
 const NA = 'Unavailable for the last 30 days'
 
-// The stat groups, a tab each, on a row of their own over the board: every one in view and a
-// click away, in the backend's families (value; offense; defense; team), each family's tabs on
-// a rail of its own (index.css .lb-cats). Where the table has the room the row runs its width,
-// edge to edge, the families spread over it; where it hasn't (`room`: the table's width,
-// against the tabs' own, side by side, CAT_GAP apart) the row folds into one box, the
-// category on show, that opens every one in its family. A group with a stat filtered
+// The stat groups, a tab each, along the bar over the board (index.css .lb-cats): every one
+// in view and a click away, in the backend's families, each set off by a hairline; the picked tab is underlined in the accent on the
+// bar's rule. Where the bar hasn't the room for them (its width but the DISPLAY end's,
+// against the tabs' own) they fold into one picker, the category on show, that opens every
+// one in its family. A group with a stat filtered
 // (`filtered`: labels) carries the filter's mark beside its name; one with nothing to show
 // (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and says why on hover.
 // The picked tab with other views (`views`: [id, name, the tab's note while on], Lonestar's)
 // opens a menu of them from itself, fixed to the page (folded, they're in the box's panel);
 // `view` is the one on show.
 const FAMILY_STARTS = new Set(['creation', 'defense', 'team'])
-const CAT_GAP = 10
-function Groups({ groups, active, pick, filtered, views = [], view, room }) {
+function Groups({ groups, active, pick, filtered, views = [], view }) {
   const [menu, setMenu] = useState(null)
   useEffect(() => {
     if (!menu) return
@@ -98,15 +97,22 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
     }
   }, [menu])
   // The tabs' width, measured again as any changes (a tab lit bold, a filter's mark, a font
-  // come in); they stay laid out, unseen, while folded, so the row knows when there's room.
+  // come in); they stay laid out, unseen, while folded, so the bar knows when there's room.
+  // Its room is the box's, which the bar sizes and the tabs don't.
+  const box = useRef(null)
   const nav = useRef(null)
   const [need, setNeed] = useState(0)
+  const [room, setRoom] = useState(null)
   useLayoutEffect(() => {
     const fams = [...nav.current.children]
-    const measure = () => setNeed(fams.reduce((n, el) => n + el.offsetWidth, 0) + (fams.length - 1) * CAT_GAP)
+    const measure = () => {
+      setNeed(fams.reduce((n, el) => n + el.offsetWidth, 0))
+      setRoom(box.current.clientWidth)
+    }
     measure()
     const watch = new ResizeObserver(measure)
     fams.forEach(el => watch.observe(el))
+    watch.observe(box.current)
     return () => watch.disconnect()
   }, [groups])
   const folded = room !== null && need > room
@@ -122,8 +128,8 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
   const cell = (lit, last, odd) => ({ gridColumn: last && odd ? 'span 2' : 'auto', height: 30, padding: '0 10px', display: 'flex', alignItems: 'center', gap: 7, border: 0, background: lit ? '#3a3734' : '#1f1d1c', color: lit ? INK : DIM, fontFamily: MONO, fontSize: 9.5, fontWeight: lit ? 700 : 400, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' })
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, background: EDGE, border: `1px solid ${EDGE}` }
   return (
-    <>
-      <nav ref={nav} aria-label="Stat categories" className={`lb-cats${folded ? ' lb-cats-folded' : ''}`} style={room !== null && !folded ? { width: room } : undefined}>
+    <div ref={box} className="lb-cats-box">
+      <nav ref={nav} aria-label="Stat categories" className={`lb-cats${folded ? ' lb-cats-folded' : ''}`}>
         {families.map(family => (
           <span key={family[0].id} className="lb-family">
             {family.map(g => {
@@ -148,8 +154,8 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
         ))}
       </nav>
       {folded && (
-        <div className="lb-cats">
-          <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
+        <span className="lb-family">
+          <Popover bare name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ color: FAINT, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
             {close => (
               <>
                 {families.map(family => (
@@ -172,7 +178,7 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
               </>
             )}
           </Popover>
-        </div>
+        </span>
       )}
       {menu && !folded && (
         <div role="menu" data-views style={{ position: 'fixed', left: menu.left, top: menu.top, zIndex: 20, display: 'flex', flexDirection: 'column', background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 8px 24px rgba(0,0,0,.5)' }}>
@@ -182,7 +188,7 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
           ))}
         </div>
       )}
-    </>
+    </div>
   )
 }
 
@@ -217,7 +223,7 @@ const roundish = n => (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 100) *
 const TOPS = [[1, 'All'], [0.75, 'Top 75%'], [0.5, 'Top 50%'], [0.25, 'Top 25%']]
 function Minutes({ top, cut, set, playoffs }) {
   return (
-    <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={<><span style={{ ...label, fontWeight: 400 }}>Minutes</span>{top === 1 ? 'All' : `Top ${top * 100}%`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≈ {roundish(cut).toLocaleString()}</span>}</>}>
+    <Popover bare name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={<>{top === 1 ? 'All minutes' : `Top ${top * 100}% min`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≈ {roundish(cut).toLocaleString()}</span>}</>}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -233,35 +239,32 @@ function Minutes({ top, cut, set, playoffs }) {
   )
 }
 
-// The latest season's last 30 days: a small calendar reading 30, a sub-switch of the
-// season toggle like the playoffs' Δ, lit while on; off (greyed, in its place) in the
-// playoffs, as the window is the latest regular season's.
-function RecentButton({ on, set, disabled }) {
+// The latest season's last 30 days, or its every game: a picker after the season type's,
+// the window lit in the accent; off (dimmed, in its place) in the playoffs, as the window is
+// the latest regular season's.
+const GAMES = [[false, 'All games'], [true, 'Last 30 days']]
+function Games({ on, set, disabled }) {
   return (
-    <button type="button" aria-pressed={on} aria-label="Last 30 days" disabled={disabled} onClick={() => set(!on)} title={disabled ? 'The last 30 days are the regular season’s' : on ? 'Back to the full season' : 'The last 30 days'}
-      style={{ flex: 'none', width: 30, height: 26, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: `1px solid ${on ? 'var(--accent)' : EDGE}`, background: 'transparent', color: on ? 'var(--accent)' : DIM, opacity: disabled ? 0.35 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <rect x="2.5" y="4" width="15" height="13.5" />
-        <path d="M2.5 7.5H17.5M6.5 2V5.5M13.5 2V5.5" />
-        <text x="10" y="15.3" textAnchor="middle" stroke="none" fill="currentColor" fontFamily={MONO} fontSize="7" fontWeight="700">30</text>
-      </svg>
-    </button>
+    <span title={disabled ? 'The last 30 days are the regular season’s' : undefined}>
+      <Popover bare name={`Games: ${on ? 'last 30 days' : 'all'}`} disabled={disabled} minWidth={170}
+        trigger={on ? <span style={{ color: 'var(--accent)' }}>Last 30 days</span> : 'All games'}>
+        {close => <Choices options={GAMES} value={on} pick={v => { set(v); close() }} />}
+      </Popover>
+    </span>
   )
 }
 
-// The top boxes' widths, each its longest reading's, so a choice never moves the controls.
-// The seasons and minutes boxes are as wide as what they say (the last on their side, they
-// move nothing); SEASONS_W and MIN_W, their usual readings', size their placeholders.
-const SEASONS_W = 144
-const MIN_W = 188
-const TEAM_W = 140
+// A picked team or role reads in the accent, a × beside it to let it go.
+const Clear = ({ name, set }) => <button type="button" className="sh-clear" aria-label={name} onClick={() => set(null)}>×</button>
+const Picked = ({ text }) => <span style={{ color: 'var(--accent)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`
 
 function Teams({ teams, team, set }) {
   return (
-    <Popover name={`Team: ${team || 'all'}`} align="right" minWidth={280} width={TEAM_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Team</span>{team || 'All teams'}</>}>
+    <>
+    <Popover bare name={`Team: ${team || 'all'}`} minWidth={280} trigger={team ? <Picked text={team} /> : 'All teams'}>
       {close => (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', border: `1px solid ${EDGE}` }}>
           {[null, ...teams].map((t, i) => (
@@ -273,18 +276,20 @@ function Teams({ teams, team, set }) {
         </div>
       )}
     </Popover>
+    {team && <Clear name="All teams" set={set} />}
+    </>
   )
 }
 
 // Ben's offensive roles, every part one can have in one list: a pick keeps the rows with it
 // anywhere in their role (lib/role.js hasRole), so a player is under each of his, each
 // choice saying how many rows on the board have it.
-const ROLE_W = 150
 function Roles({ role, set, players }) {
   const count = r => players.filter(p => hasRole(p.role, r)).length
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', border: `1px solid ${EDGE}` }
   return (
-    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={340} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All roles'}</span></>}>
+    <>
+    <Popover bare name={`Role: ${role || 'all'}`} minWidth={340} trigger={role ? <Picked text={shortRole(role)} /> : 'All roles'}>
       {close => {
         const choice = (r, right, top) => {
           const n = r ? count(r) : null
@@ -298,6 +303,8 @@ function Roles({ role, set, players }) {
         return <div style={grid}>{choice(null, false, false)}{ROLES.map((r, i) => choice(r, i % 2 === 1, true))}</div>
       }}
     </Popover>
+    {role && <Clear name="All roles" set={set} />}
+    </>
   )
 }
 
@@ -531,20 +538,7 @@ export default function Leaderboard() {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
   }, [doc, top])
-  // The table's width, for the category row to run (Groups); measured here, after the table's
-  // box is in, as the board comes up and whenever it resizes.
-  const [tableW, setTableW] = useState(null)
-  const boardUp = !!doc
-  useLayoutEffect(() => {
-    const box = wrap.current
-    if (!box) return undefined
-    const measure = () => setTableW(box.offsetWidth)
-    measure()
-    const watch = new ResizeObserver(measure)
-    watch.observe(box)
-    return () => watch.disconnect()
-  }, [boardUp])
-  const sifted = [chosenTop !== null, team, role, find.trim()].filter(Boolean).length
+  const sifted = [windowed, chosenTop !== null, team, role].filter(Boolean).length
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
@@ -576,6 +570,7 @@ export default function Leaderboard() {
   useEffect(() => { if (wrap.current) wrap.current.scrollTo({ top: 0 }) }, [span, playoffs, delta, windowed, each, eraOn, ageOn, top, gid, sortLabel, sort.reverse])
   useEffect(() => { if (wrap.current) wrap.current.scrollTo({ left: 0 }) }, [gid])
 
+  // The search keeps the names with what's typed in them, or a team's rows by its code.
   const q = fold(find.trim())
   // Kept between renders so lighting a dot doesn't redraw the table (LeaderTable is memo).
   // Ranked once per board and sort, so typing a name (on thousands of eras) only filters.
@@ -592,7 +587,7 @@ export default function Leaderboard() {
   const sieve = useMemo(() => (!doc ? [] : Object.entries(filters).map(([l, share]) => [doc.labels.indexOf(l), 100 - share * 100]).filter(([k]) => k >= 0)), [doc, filters])
   const { rank, rows, shown } = useMemo(() => {
     if (!sorted) return { rank: new Map(), rows: [], shown: new Set() }
-    const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
+    const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role)) && (!q || fold(p.name).includes(q) || [p.team, ...(p.teams || [])].some(t => t && t.toLowerCase() === q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
     const list = sorted.list.filter(keep)
     return { rank: sorted.rank, rows: list, shown: new Set(list.map(p => p.id)) }
   }, [sorted, team, role, q, sieve])
@@ -637,8 +632,8 @@ export default function Leaderboard() {
 
   // The tour (Ben's six steps): seasons, then runs (the seasons panel opens on RUNS and 5 YR
   // is picked in it), finding a stat (Offense opened, ranked by ScoreVal, the run on top
-  // named once its board is in), the column filters and the minutes box, the header's
-  // filters, and one team or every team's average.
+  // named once its board is in), the column filters and the minutes picker, the season type,
+  // games and Δ, and one team or every team's average.
   const tourSteps = () => {
     const top = eraOn === 5 && sortLabel === 'ScoreVal' && !sort.reverse && !loading && drawn[0]
     const seasonsBox = '.lb button[aria-label^="Seasons"]'
@@ -662,8 +657,8 @@ export default function Leaderboard() {
       { title: 'Filters', target: '.lb button[aria-label^="Filter ScoreVal"]',
         text: "The little mark on each column keeps only the **top 75%, 50% or 25%** in that stat; they add up across stats.",
         example: '**MINUTES** up top does the same for minutes, across the whole board.' },
-      { title: 'More filters', target: '.lb [data-tour="header-filters"]',
-        text: 'Up here: the **last 30 days**, **regular season or playoffs**, and **Δ VS PREV**, each value as its change from the season before.' },
+      { title: 'More filters', target: ['.lb button[aria-label^="Season type"]', '.lb button[aria-label^="Games"]', '.lb [data-tour="display"]'], mark: ['.lb button[aria-label^="Season type"]', '.lb button[aria-label^="Games"]', '.lb [data-tour="display"]'],
+        text: 'Up top: **regular season or playoffs**, and the **last 30 days**. At the end of the tab bar, **Δ VS PREV** reads each value as its change from the season before.' },
       { title: 'Teams', target: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], mark: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], action: () => setChart(true),
         text: '**Team** narrows the board to one team; **TEAMS** turns the chart into each team\'s average.' }
     ]
@@ -671,60 +666,62 @@ export default function Leaderboard() {
 
   return (
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
-        <BrandMark />
-        <SiteNav at="leaderboard" />
-        <span data-tour="header-filters" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <RecentButton on={recent && !playoffs} set={setRecent} disabled={playoffs} />
-          <SeasonToggle regularLit={!recent} onRegular={() => setRecent(false)} />
-          <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs} />
-        </span>
-      </header>
-
-      <div className={`lb-controls${more ? ' lb-open' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
-        {/* One box for the seasons whatever's on: the last 30 days read their dates in it, the
-            picker off; it's a placeholder of its size until the seasons are known. */}
-        {seasons && span
-          ? (
-            <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={inSpan.length} width="auto" held={panelHeld}
-              title={windowed ? '30 days' : 'Seasons'} disabled={windowed}
-              pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false); setTop(null) }}
-              ages={{
-                on: !!ages,
-                set: on => { setAges(on ? a => a || { from: FIRST_AGE, to: FIRST_AGE } : null); setTop(null); if (on) { setEra(null); setEach(false) } },
-                list: agesThere.length ? agesThere : AGES,
-                all: AGES,
-                from: ages ? ages.from : FIRST_AGE,
-                to: ages ? ages.to : FIRST_AGE,
-                pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
-              }}
-              readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : null}
-              aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
-              extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
-          )
-          : <Skel w={SEASONS_W} h={30} />}
-        {/* A phone's: the folded controls' button, saying how many of them narrow the board. */}
-        <button type="button" className="lb-more" aria-expanded={more} onClick={() => setMore(m => !m)}
-          style={{ height: 30, padding: '0 12px', alignItems: 'center', gap: 10, border: `1px solid ${more ? DIM : EDGE}`, background: more ? '#3a3734' : 'transparent', color: INK, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+      <SiteHeader at="leaderboard" className={`lb-head lb-controls${more ? ' lb-open' : ''}`}
+        end={<>
+          <HeaderSearch value={find} set={setFind} name="Find a player or team" placeholder="Find player or team" />
+          <button type="button" className="sh-help" aria-label="Tour of the leaderboard" title="How it works" disabled={!doc} onClick={() => setTouring(true)}>?</button>
+        </>}>
+        {/* One picker for the seasons whatever's on: the last 30 days read their dates in it,
+            the picker off; it's a placeholder until the seasons are known. */}
+          {seasons && span
+            ? (
+              <SeasonPicker bare seasons={seasons} from={span.from} to={span.to} n={inSpan.length} width="auto" held={panelHeld}
+                title={windowed ? '30 days' : 'Seasons'} disabled={windowed}
+                pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false); setTop(null) }}
+                ages={{
+                  on: !!ages,
+                  set: on => { setAges(on ? a => a || { from: FIRST_AGE, to: FIRST_AGE } : null); setTop(null); if (on) { setEra(null); setEach(false) } },
+                  list: agesThere.length ? agesThere : AGES,
+                  all: AGES,
+                  from: ages ? ages.from : FIRST_AGE,
+                  to: ages ? ages.to : FIRST_AGE,
+                  pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
+                }}
+                readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : null}
+                aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
+                extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
+            )
+          : <Skel w={70} h={14} />}
+        <Slash />
+        <SeasonToggle />
+        {/* A phone's: the folded pickers' button, saying how many of them narrow the board. */}
+        <button type="button" className="lb-more" aria-expanded={more} onClick={() => setMore(m => !m)}>
           Filters{sifted > 0 && <span style={{ color: 'var(--accent)' }}>{sifted}</span>}
-          <span aria-hidden="true" style={{ fontSize: 7, color: DIM }}>{more ? '▲' : '▼'}</span>
+          <svg aria-hidden="true" width="7" height="4" viewBox="0 0 7 4" style={{ color: DIM, transform: more ? 'scaleY(-1)' : undefined }}><path d="M.5.5 3.5 3.5 6.5.5" fill="none" stroke="currentColor" /></svg>
         </button>
         <span className="lb-fold" style={{ display: 'contents' }}>
-          {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
+          <span className="lb-break" />
+          <Slash />
+          <Games on={windowed} set={setRecent} disabled={playoffs} />
+          <Slash />
+          {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={120} h={14} />}
+          <Slash />
+          {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={70} h={14} />}
+          <Slash />
+          {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={70} h={14} />}
         </span>
-        <span className="lb-fold" style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
-            <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
-            <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" placeholder="player name" spellCheck={false}
-              style={{ width: 150, background: 'transparent', border: 0, outline: 'none', color: INK, fontFamily: MONO, fontSize: 11, caretColor: 'var(--accent)' }} />
-          </label>
-          {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={TEAM_W} h={30} />}
-          {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={ROLE_W} h={30} />}
-          <ModeSwitch mode={mode} setMode={setMode} />
-          {doc && <TourButton onClick={() => setTouring(true)} />}
-        </span>
-      </div>
-      {doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} room={tableW} /> : doc === null && <div className="lb-cats"><Skel w={720} h={30} /></div>}
+      </SiteHeader>
+      {doc
+        ? (
+          <div className="lb-bar">
+            <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} />
+            <span className="lb-family lb-display" data-tour="display">
+              <ModeSwitch bare mode={mode} setMode={setMode} />
+              <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs} />
+            </span>
+          </div>
+        )
+        : doc === null && <div className="lb-bar" style={{ padding: '10px 0' }}><Skel w={720} h={36} /></div>}
 
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc === null && <BoardSkeleton />}

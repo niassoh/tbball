@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { headshotUrl } from '../api.js'
 import { MONO } from '../lib/format.js'
-import BrandMark from './BrandMark.jsx'
-import SiteNav from './SiteNav.jsx'
+import SiteHeader from './SiteHeader.jsx'
 
 const INK = '#ece8e3'
 const DIM = '#a09a93'
@@ -20,10 +19,7 @@ export default function ProfileLoading({ slug, preview }) {
   const portrait = preview && preview.headshot && !failed
   return (
     <main className="page-main" aria-busy="true" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad) 64px', fontFamily: MONO }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)' }}>
-        <BrandMark />
-        <SiteNav at="players" />
-      </div>
+      <SiteHeader at="players" />
       <div style={{ marginTop: 4, display: 'flex', alignItems: 'flex-end', gap: 22, padding: 20, border: '1px solid #3d3a37', background: '#2a2826' }}>
         <span className="ld-face" style={{ width: 150, height: 150, flex: 'none', overflow: 'hidden', background: PORTRAIT_BG }}>
           {portrait && <img src={headshotUrl(slug, 400, preview.headshotVersion, preview.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />}

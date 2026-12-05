@@ -30,7 +30,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 /* The search field frames in white on hover and while typing. */
 .search-box { transition: border-color .15s; }
 .search-box:hover, .search-box:focus-within { border-color: #ece8e3 !important; }
-.tab-btn:hover { color: #ece8e3 !important; background: #2f2c2a !important; }
 /* The bio, percentile and recent-shift cards. The season rail sits over the first two
    (the cards it drives); when all three fit side by side, the third runs the full height
    beside the rail and its two cards. */
@@ -66,6 +65,37 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .site-nav a:hover { color: #ece8e3 !important; }
 .site-nav-menu { display: none; }
 @media (max-width: 1000px) { .site-nav-row { display: none !important; } .site-nav-menu { display: inline-flex; } }
+/* The site header (SiteHeader), every page's: its parts split by hairlines (the logo's own
+   rule, then each part's left edge), each the row's height, so the page you're on is
+   underlined along the rule. The page's controls follow the pages, each a picker with no
+   box (Popover bare) and a slash between; its search and help keep to the right end. */
+.sh { display: flex; align-items: stretch; border-bottom: 1px solid #3d3a37; }
+.sh > * { min-height: var(--head-h); }
+.sh .brand { height: auto; margin: 0; padding-right: 14px; box-sizing: content-box; }
+.sh .brand::after { top: 0; bottom: 0; right: 0; }
+.sh .site-nav { padding: 0 9px; }
+.sh-chain { flex: 0 1 auto; display: flex; align-items: center; flex-wrap: wrap; min-width: 0; padding: 0 10px; border-left: 1px solid #3d3a37; }
+.sh-end { flex: 0 1 auto; min-width: 0; margin-left: auto; display: flex; align-items: stretch; border-left: 1px solid #3d3a37; }
+.sh-end > * + * { border-left: 1px solid #3d3a37; }
+.sh-slash { color: #5a5551; font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 0 3px; }
+.sh-chain button[aria-haspopup]:not(:disabled):hover { color: #fff !important; }
+.sh-clear { margin-left: -5px; padding: 0 6px 0 2px; height: 30px; border: 0; background: transparent; color: #a09a93; font-size: 14px; line-height: 1; cursor: pointer; }
+.sh-clear:hover { color: #ece8e3; }
+/* The header's search: a glass, the box, and the key that reaches it from anywhere on the
+   page (not on a touch screen, which has no such key). */
+.sh-search { flex: 0 1 auto; width: 300px; min-width: 150px; display: flex; align-items: center; gap: 10px; padding: 0 16px; box-sizing: border-box; color: #a09a93; }
+.sh-search input { flex: 1; min-width: 0; padding: 0; background: transparent; border: 0; outline: none; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; caret-color: var(--accent); }
+.sh-search input::placeholder { color: #7a746e; text-transform: uppercase; letter-spacing: .1em; }
+.sh-key { flex: none; padding: 1px 5px; border: 1px solid #544f4b; color: #a09a93; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .04em; }
+@media (pointer: coarse) { .sh-key { display: none; } }
+.sh-help { flex: none; width: 46px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: #b3ada6; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sh-help:hover { color: #ece8e3; }
+/* The profile's search (PlayerSearch) in its header's end, unboxed as the other pages'. */
+.sh-end .player-search-wrap { flex: 0 1 auto !important; width: 300px; max-width: none !important; display: flex; align-items: center; }
+.sh-end .search-box { flex: 1; border-color: transparent !important; background: transparent !important; padding-left: 16px !important; gap: 8px !important; }
+/* A phone's search gives up its width first, and takes what the row has left (the
+   profile's, a button, keeps to the right end). */
+@media (max-width: 560px) { .sh .site-nav { padding-left: 0; } .sh-end { flex: 1 1 0; } .topbar .sh-end { flex: none; } .sh-search { width: auto; flex: 1 1 120px; min-width: 0; padding: 0 12px; } }
 /* The Leaderboard's Δ toggle reads Δ alone on a phone, where its header has no width to spare. */
 @media (max-width: 560px) { .lb-vs { display: none; } }
 /* The profile top bar's search: a box, or on a phone a button that opens it full
@@ -277,7 +307,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
    scrolled near (their sizes are held meanwhile), so the first screen paints sooner. */
 .idx-later { content-visibility: auto; contain-intrinsic-size: auto 290px; }
 .idx-later-row { content-visibility: auto; contain-intrinsic-size: auto 33px; }
-.idx-input::placeholder { color: #7a746e; }
 .lineup-tile { transition: border-color .15s; }
 .lineup-tile > * { filter: saturate(.45) brightness(.88); transition: filter .2s; }
 a:hover > .lineup-tile { border-color: #ece8e3 !important; }
@@ -388,18 +417,32 @@ a:hover > .lineup-tile > * { filter: none; }
    short, it stacks and the page scrolls, and a card covers the screen. */
 .lb { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .lb-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); gap: 12px; padding-bottom: 16px; }
-/* The stat categories (Leaderboard.jsx Groups): one control for the whole board, on one line
-   that runs the table's width, edge to edge (Groups sets it), the families spread over it.
-   Each family's tabs share a rail of their own, the rails apart, so the families read as four
-   without a box around any; the picked tab is lit by an accent underline on its rail. Where
-   the table hasn't the room the row folds into one box, and the tabs wait laid out but unseen
-   (fixed, so they never widen the page), measured for when there's room again. */
-.lb-cats { display: flex; justify-content: space-between; flex: none; margin: 0 0 8px; }
+/* The tab bar under the header (Leaderboard.jsx Groups, the Teams board's): one control for
+   the whole board, one tab high, its families side by side, each set off by a hairline, and
+   at the right end what the cells read in, and Δ. The picked tab is
+   underlined in the accent on the bar's rule. Where the families haven't the room they fold
+   into one picker, the tabs waiting laid out but unseen (fixed, so they never widen the
+   page), measured for when there's room again. */
+.lb-bar { display: flex; flex: none; margin-bottom: 12px; border-bottom: 1px solid #3d3a37; }
+.lb-cats-box { flex: 1; min-width: 0; display: flex; }
+.lb-cats { display: flex; }
 .lb-cats-folded { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
-.lb-family { display: flex; flex: none; border-bottom: 1px solid #5a5551; }
-.lb-cat { flex: none; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
+.lb-family { flex: none; display: flex; padding: 0 8px; }
+.lb-family + .lb-family, .lb-display { border-left: 1px solid #3d3a37; }
+.lb-cats > .lb-family:first-child, .lb-cats-box > .lb-family { padding-left: 0; }
+.lb-display { margin-left: auto; padding-right: 0; }
+.lb-cat { flex: none; height: 38px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
 .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
 .lb-cat[aria-disabled='true'] { color: #7a746e; cursor: not-allowed; }
+/* The profile's tab bar (TabNav) wraps a family at a time, and one wider than a phone's line
+   wraps its own tabs. */
+#tabs .lb-family { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
+/* The Leaderboard's header: where its pickers and the search don't share one line, the
+   pickers take a line of their own under it. */
+@media (max-width: 1400px) {
+  .lb-head { flex-wrap: wrap; }
+  .lb-head .sh-chain { order: 1; flex-basis: 100%; min-height: 40px; padding: 0; border-left: 0; border-top: 1px solid #3d3a37; }
+}
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another
    board's last one stays up, dimmed under a line along its top (filling as many seasons
    come in, running for one), and the new one fades up in its place. */
@@ -677,22 +720,15 @@ a:hover > .lineup-tile > * { filter: none; }
    lights as it passes. */
 .lb-select:focus-visible { outline: 1px solid #a09a93; outline-offset: -1px; }
 .uf-sub td { background-color: #23211f !important; }
-.tb-view[aria-pressed="false"]:hover { color: #ece8e3 !important; }
 
-.lb-find::placeholder { color: #7a746e; }
-
-/* A laptop's width (a 13" MacBook Air is 1440-1470px): the tabs tighten. */
-@media (max-width: 1560px) {
-  .lb-group { padding: 0 7px !important; letter-spacing: .05em !important; }
-}
-/* A phone's: the controls past the seasons fold behind FILTERS (Leaderboard.jsx), at the row's
-   end, and open under it, each on the line it fits. */
-.lb-more { display: none; }
+/* A phone's: the pickers past the season type fold behind FILTERS (Leaderboard.jsx), at the
+   line's end, and open on the lines under it. */
+.lb-more { display: none; height: 30px; padding: 0 7px; align-items: center; gap: 7px; border: 0; background: transparent; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.lb-more[aria-expanded='true'] { background: #3a3734; }
+.lb-break { display: none; }
 @media (max-width: 600px) {
   .lb-more { display: inline-flex; margin-left: auto; }
   .lb-controls:not(.lb-open) .lb-fold { display: none !important; }
-  .lb-fold { margin-left: 0 !important; }
+  .lb-break { display: block; flex-basis: 100%; height: 0; }
+  .lb-fold > .sh-slash { display: none; }
 }
-@media (max-width: 560px) { .st-long { display: none; } }
-/* A tablet's width: Find narrows so the controls keep to two lines. */
-@media (max-width: 900px) { .lb-find { width: 96px !important; } }

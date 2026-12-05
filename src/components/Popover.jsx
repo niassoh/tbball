@@ -14,7 +14,9 @@ const GUTTER = 16
 // `accent`: a color for the box's edge; `shrink`: the box may narrow, its content cut short,
 // where its line runs out of room (Footprint's REMOVE BEST pickers, two to a line).
 // `held`: open whatever is pressed (the Leaderboard's tour showing the seasons panel).
-export default function Popover({ name, trigger, children, disabled = false, align = 'left', minWidth = 240, width, accent, shrink = false, held = false }) {
+// `bare`: no box, what it says and a chevron (the pickers in a page's header, SiteHeader);
+// a disabled one is dimmed.
+export default function Popover({ name, trigger, children, disabled = false, align = 'left', minWidth = 240, width, accent, shrink = false, held = false, bare = false }) {
   const [pressed, setOpen] = useState(false)
   const open = pressed || held
   const ref = useRef(null)
@@ -42,9 +44,11 @@ export default function Popover({ name, trigger, children, disabled = false, ali
   return (
     <span ref={ref} style={{ position: 'relative', flex: shrink ? '0 1 auto' : 'none', minWidth: shrink ? 0 : undefined }}>
       <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={name} disabled={disabled} onClick={() => setOpen(o => !o)}
-        style={{ height: 30, width, maxWidth: shrink ? '100%' : undefined, boxSizing: 'border-box', padding: '0 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${accent || (open ? DIM : EDGE)}`, background: open ? '#3a3734' : 'transparent', color: INK, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', cursor: disabled ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, minWidth: 0, overflow: 'hidden' }}>{trigger}</span>
-        <span aria-hidden="true" style={{ fontSize: 7, color: DIM, visibility: disabled ? 'hidden' : 'visible' }}>{open ? '▲' : '▼'}</span>
+        style={{ height: 30, width, maxWidth: shrink ? '100%' : undefined, boxSizing: 'border-box', padding: bare ? '0 7px' : '0 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: bare ? 7 : 10, border: bare ? 0 : `1px solid ${accent || (open ? DIM : EDGE)}`, background: open ? '#3a3734' : 'transparent', color: INK, fontFamily: MONO, fontSize: bare ? 11 : 10, fontWeight: bare ? 600 : 700, letterSpacing: '.08em', textTransform: 'uppercase', cursor: disabled ? 'default' : 'pointer', whiteSpace: 'nowrap', opacity: bare && disabled ? 0.45 : undefined }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: bare ? 7 : 10, minWidth: 0, overflow: 'hidden' }}>{trigger}</span>
+        {bare
+          ? <svg aria-hidden="true" width="7" height="4" viewBox="0 0 7 4" style={{ flex: 'none', color: DIM, transform: open ? 'scaleY(-1)' : undefined, visibility: disabled ? 'hidden' : 'visible' }}><path d="M.5.5 3.5 3.5 6.5.5" fill="none" stroke="currentColor" /></svg>
+          : <span aria-hidden="true" style={{ fontSize: 7, color: DIM, visibility: disabled ? 'hidden' : 'visible' }}>{open ? '▲' : '▼'}</span>}
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-label={name} style={{ position: 'absolute', ...side, top: 'calc(100% + 6px)', zIndex: 20, width: 'max-content', minWidth, maxWidth: `calc(100vw - ${2 * GUTTER}px)`, display: 'flex', flexDirection: 'column', gap: 10, padding: 12, background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 8px 24px rgba(0,0,0,.5)' }}>
@@ -52,5 +56,18 @@ export default function Popover({ name, trigger, children, disabled = false, ali
         </div>
       )}
     </span>
+  )
+}
+
+// A panel's choices, one to a line, the one on lit (the season type's, the Leaderboard's
+// games, the unit size). `options`: [value, name].
+export function Choices({ options, value, pick }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${EDGE}` }}>
+      {options.map(([v, name], i) => (
+        <button key={String(v)} type="button" className="lb-group" aria-pressed={v === value} onClick={() => pick(v)}
+          style={{ height: 30, padding: '0 12px', textAlign: 'left', border: 0, borderTop: i ? `1px solid ${EDGE}` : 0, background: v === value ? '#3a3734' : 'transparent', color: v === value ? INK : DIM, fontFamily: MONO, fontSize: 10, fontWeight: v === value ? 700 : 400, letterSpacing: '.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' }}>{name}</button>
+      ))}
+    </div>
   )
 }

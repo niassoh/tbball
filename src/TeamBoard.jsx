@@ -12,11 +12,10 @@ import ModeSwitch from './components/ModeSwitch.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
 import { Each, Eras } from './components/SpanControls.jsx'
 import TeamScatter from './components/TeamScatter.jsx'
-import BrandMark from './components/BrandMark.jsx'
 import DeltaToggle from './components/DeltaToggle.jsx'
-import SiteNav from './components/SiteNav.jsx'
+import SiteHeader, { Slash } from './components/SiteHeader.jsx'
 import TeamCard from './components/TeamCard.jsx'
-import Popover from './components/Popover.jsx'
+import Popover, { Choices } from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
 import { useLeagueUnits } from './useLeagueUnits.js'
 
@@ -50,19 +49,13 @@ const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(
 // A relative stat (net, rORTG and the like) reads with its sign.
 const RELATIVE = /^Net|^r|^Adj r| Net$/
 
+// The stat groups, a family of tabs on the board's tab bar (index.css .lb-cats), as the
+// Leaderboard's; past the bar's width it scrolls.
 function Groups({ groups, active, pick }) {
   return (
-    <div role="group" aria-label="Stat group" style={{ display: 'flex', border: `1px solid ${EDGE}`, overflowX: 'auto', minWidth: 0, scrollbarWidth: 'none' }}>
-      {groups.map((g, i) => {
-        const on = g.id === active
-        return (
-          <button key={g.id} type="button" className="lb-group" aria-pressed={on} onClick={() => pick(g.id)}
-            style={{ flex: 'none', height: 28, padding: '0 11px', border: 0, borderLeft: i ? `1px solid ${EDGE}` : 0, background: on ? '#3a3734' : 'transparent', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', color: on ? INK : '#c9c3bc', fontFamily: MONO, fontSize: 10, fontWeight: on ? 700 : 500, letterSpacing: '.08em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' }}>
-            {g.name}
-          </button>
-        )
-      })}
-    </div>
+    <span role="group" aria-label="Stat group" className="lb-family">
+      {groups.map(g => <button key={g.id} type="button" className="lb-group lb-cat" aria-pressed={g.id === active} onClick={() => pick(g.id)}>{g.name}</button>)}
+    </span>
   )
 }
 
@@ -72,9 +65,8 @@ const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, te
 const RECORD = ['Wins', 'Losses']
 // A head's name where the sheet's is cryptic.
 const NAMES = { 'LA Bayes Win-pace': 'Luck Adjusted\nBayes Win-pace' }
-// The board's two views, the page's main switch: larger and brighter than the board's
-// keys, the lit one underlined in the accent, each with a mark (a team's crest; a unit's
-// grid of players).
+// The board's two views, the page's main switch: the tab bar's first family, each with a
+// mark (a team's crest; a unit's grid of players).
 const VIEWS = [['teams', 'Teams'], ['units', 'Units']]
 const ViewMark = ({ v }) => (
   <svg aria-hidden="true" width="9" height="9" viewBox="0 0 11 11" fill="currentColor">
@@ -85,14 +77,9 @@ const ViewMark = ({ v }) => (
 )
 function ViewSwitch({ view, set }) {
   return (
-    <div role="group" aria-label="Board" style={{ display: 'flex', border: `1px solid ${EDGE}`, flex: 'none' }}>
-      {VIEWS.map(([v, name]) => (
-        <button key={v} type="button" aria-pressed={view === v} onClick={() => set(v)} className="tb-view"
-          style={{ height: 22, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, background: view === v ? '#3a3734' : 'transparent', boxShadow: view === v ? 'inset 0 -2px 0 var(--accent)' : 'none', color: view === v ? INK : DIM, fontFamily: MONO, fontSize: 10, fontWeight: view === v ? 800 : 600, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>
-          <ViewMark v={v} />{name}
-        </button>
-      ))}
-    </div>
+    <span role="group" aria-label="Board" className="lb-family">
+      {VIEWS.map(([v, name]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => set(v)} className="lb-group lb-cat"><ViewMark v={v} />{name}</button>)}
+    </span>
   )
 }
 const UNIT_SIZES = [2, 3, 4, 5]
@@ -103,7 +90,7 @@ const TOPS = [[1, 'All'], [0.5, 'Top 50%'], [0.25, 'Top 25%'], [0.1, 'Top 10%']]
 const UNIT_TOP = 0.5
 function UnitMinutes({ top, set, cut }) {
   return (
-    <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={94} trigger={<><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
+    <Popover bare name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} trigger={top === 1 ? 'All minutes' : `Top ${top * 100}% min`}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -119,16 +106,13 @@ function UnitMinutes({ top, set, cut }) {
   )
 }
 
-// The unit size, a dropdown in RAW | RANK's place.
+// The unit size, a picker in the header beside the seasons.
+const SIZES = UNIT_SIZES.map(n => [n, `${n}-man units`])
 function SizeSelect({ k, set }) {
   return (
-    <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', height: 30, border: `1px solid ${EDGE}` }}>
-      <select aria-label="Unit size" value={k} onChange={e => set(Number(e.target.value))} className="lb-select"
-        style={{ appearance: 'none', height: '100%', padding: '0 28px 0 12px', border: 0, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: 'pointer' }}>
-        {UNIT_SIZES.map(n => <option key={n} value={n} style={{ background: '#262422' }}>{n}-man units</option>)}
-      </select>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 10, color: DIM, fontSize: 9, pointerEvents: 'none' }}>▾</span>
-    </label>
+    <Popover bare name={`Unit size: ${k}`} minWidth={160} trigger={`${k}-man units`}>
+      {close => <Choices options={SIZES} value={k} pick={n => { set(n); close() }} />}
+    </Popover>
   )
 }
 // RAW | RANK: a cell's value, or its place among the 30 ("1st", "4th", a shared one "T-6th").
@@ -322,31 +306,36 @@ export default function TeamBoard() {
   }
   return (
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
-        <BrandMark />
-        <SiteNav at="teams" />
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <ViewSwitch view={unitsMode ? 'units' : 'teams'} set={m => { setUnitsMode(m === 'units'); setUnitsOf(null) }} />
-          <DeltaToggle on={changing && !unitsMode} set={setDelta} disabled={unitsMode || !prior.length} who="team" />
-        </span>
-      </header>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
+      <SiteHeader at="teams">
         {seasons && span
           ? (
-            <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
+            <SeasonPicker bare seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
               pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
               readout={era && !unitsMode ? `${era}-yr runs` : null}
               aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'One row for each team over the span']} /> : null}
               extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" />} />
           )
-          : <span className="lb-skel" style={{ width: 184, height: 30 }} />}
-        {doc && unitsMode
-          ? <><Groups groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /><UnitMinutes top={unitTop} set={setUnitTop} cut={unitCut} /></>
-          : doc ? <Groups groups={doc.groups} active={g.id} pick={choose} /> : <span className="lb-skel" style={{ width: 560, height: 30 }} />}
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          {unitsMode ? <SizeSelect k={unitK} set={setUnitK} /> : <ModeSwitch name="Cells read in" options={MODES} mode={mode} setMode={setMode} />}
-        </span>
-      </div>
+          : <span className="lb-skel" style={{ width: 70, height: 14 }} />}
+        {unitsMode && <><Slash /><SizeSelect k={unitK} set={setUnitK} /><Slash /><UnitMinutes top={unitTop} set={setUnitTop} cut={unitCut} /></>}
+      </SiteHeader>
+      {doc
+        ? (
+          <div className="lb-bar">
+            <span className="lb-cats-box" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+              <nav aria-label="Stat categories" className="lb-cats">
+                <ViewSwitch view={unitsMode ? 'units' : 'teams'} set={m => { setUnitsMode(m === 'units'); setUnitsOf(null) }} />
+                {unitsMode ? <Groups groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /> : <Groups groups={doc.groups} active={g.id} pick={choose} />}
+              </nav>
+            </span>
+            {!unitsMode && (
+              <span className="lb-family lb-display">
+                <ModeSwitch bare name="Cells read in" options={MODES} mode={mode} setMode={setMode} />
+                <DeltaToggle on={changing} set={setDelta} disabled={!prior.length} who="team" />
+              </span>
+            )}
+          </div>
+        )
+        : doc === null && <div className="lb-bar" style={{ padding: '10px 0' }}><span className="lb-skel" style={{ width: 720, height: 36 }} /></div>}
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc && unitsMode && unitSeasons.length > 0 && <UnitsBoard teams={boardTeams} seasons={unitSeasons} views={unitViews} loading={unitsLoading} k={unitK} min={unitCut} group={unitGroup} card={unitsOf} onPick={setUnitsOf} onClose={closeUnits} />}
       {doc && !unitsMode && (

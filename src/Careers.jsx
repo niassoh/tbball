@@ -11,8 +11,7 @@ import { AxisPicker } from './components/LeaderScatter.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
 import PlayerSearch from './components/PlayerSearch.jsx'
 import SeasonToggle from './components/SeasonToggle.jsx'
-import BrandMark from './components/BrandMark.jsx'
-import SiteNav from './components/SiteNav.jsx'
+import SiteHeader from './components/SiteHeader.jsx'
 
 // Career Trajectories: every career on the season boards (1996-97 on; lib/careers.js) at
 // once, any stat up the side and time across (a season, his age, his year of career). Up
@@ -343,11 +342,7 @@ export default function Careers() {
 
   return (
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
-        <BrandMark />
-        <SiteNav at="careers" />
-        <span style={{ marginLeft: 'auto' }}><SeasonToggle /></span>
-      </header>
+      <SiteHeader at="careers"><SeasonToggle /></SiteHeader>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0 8px', flexWrap: 'wrap' }}>
         <Slots slots={slots} store={store} y={y} x={x} playoffs={playoffs} playerPath={playerPath} remove={i => { setEditing(null); setSlots(slots.filter((_, j) => j !== i)) }} clear={() => { setEditing(null); setSlots([]) }} editing={editing} setEditing={setEditing} choose={choose} />

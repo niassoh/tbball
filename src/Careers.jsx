@@ -196,9 +196,9 @@ function Chip({ on, n, set, title, color, children }) {
   )
 }
 
-// A career's card: picked, it goes on the chart; on it already (`on`, his colour), it's lit
-// and can't be picked again.
-function Card({ s, k, st, i, color, on, pick, setPreview, peakFirst }) {
+// A career's card: picked, it goes on the chart; on it already (`on`, his colour), it's lit,
+// and picked again it comes off (`drop`).
+function Card({ s, k, st, i, color, on, pick, drop, setPreview, peakFirst }) {
   const { pl, pk } = s
   const rows = pl.rows
   const from = rows[0].year
@@ -222,13 +222,13 @@ function Card({ s, k, st, i, color, on, pick, setPreview, peakFirst }) {
   const peek = on ? undefined : () => setPreview(pl.slug)
   const leave = on ? undefined : () => setPreview(null)
   return (
-    <button type="button" className="cx-card" disabled={!!on} onClick={() => pick(pl.slug)} onMouseEnter={peek} onMouseLeave={leave} onFocus={peek} onBlur={leave}
-      title={on ? 'On the chart' : `Chart ${pl.name}`}
-      style={{ '--c': color, '--i': i, display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr)', gap: '8px 9px', alignItems: 'center', padding: 8, border: `1px solid ${on ? `color-mix(in srgb, ${on} 55%, transparent)` : RULE}`, background: on ? `color-mix(in srgb, ${on} 9%, transparent)` : 'transparent', textAlign: 'left', cursor: on ? 'default' : 'pointer' }}>
+    <button type="button" className="cx-card" aria-pressed={!!on} onClick={() => (on ? drop(pl.slug) : pick(pl.slug))} onMouseEnter={peek} onMouseLeave={leave} onFocus={peek} onBlur={leave}
+      title={on ? `Take ${pl.name} off the chart` : `Chart ${pl.name}`}
+      style={{ '--c': hot, '--i': i, display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr)', gap: '8px 9px', alignItems: 'center', padding: 8, border: `1px solid ${on ? `color-mix(in srgb, ${on} 55%, transparent)` : RULE}`, background: on ? `color-mix(in srgb, ${on} 9%, transparent)` : 'transparent', textAlign: 'left', cursor: 'pointer' }}>
       <Portrait pl={pl} color={on || EDGE} size={40} res={100} />
       <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
         <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: on || INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pl.name}</span>
-        <span style={{ ...label, fontSize: 7.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortYears(rows[0].season, rows[rows.length - 1].season)} · {on ? 'On the chart' : shortRole(s.role)}</span>
+        <span style={{ ...label, fontSize: 7.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortYears(rows[0].season, rows[rows.length - 1].season)} · {on ? <><span className="cx-on">On the chart</span><span className="cx-off">Remove ×</span></> : shortRole(s.role)}</span>
       </span>
       <span style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end', gap: 8, minWidth: 0 }}>
         <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" style={{ flex: 1, minWidth: 0, height: 24, display: 'block' }}>
@@ -248,7 +248,7 @@ function Card({ s, k, st, i, color, on, pick, setPreview, peakFirst }) {
   )
 }
 
-function Explorer({ store, y, slots, target, choose, setPreview, close, focus }) {
+function Explorer({ store, y, slots, target, choose, drop, setPreview, close, focus }) {
   const [q, setQ] = useState('')
   const [role, setRole] = useState(null)
   const [era, setEra] = useState(null)
@@ -381,7 +381,7 @@ function Explorer({ store, y, slots, target, choose, setPreview, close, focus })
       {view.list.length
         ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, padding: '0 12px 12px' }}>
-            {view.list.slice(0, n).map((o, i) => <Card key={o.pl.slug} s={o} k={k} st={st} i={i % PAGE} color={color} on={onChart.get(o.pl.slug)} pick={choose} setPreview={setPreview} peakFirst={sortOn === 'peak'} />)}
+            {view.list.slice(0, n).map((o, i) => <Card key={o.pl.slug} s={o} k={k} st={st} i={i % PAGE} color={color} on={onChart.get(o.pl.slug)} pick={choose} drop={drop} setPreview={setPreview} peakFirst={sortOn === 'peak'} />)}
           </div>
         )
         : <div style={{ ...label, fontSize: 8, color: FAINT, padding: '12px 12px 20px' }}>No career fits all of these</div>}
@@ -574,6 +574,13 @@ export default function Careers() {
     setEditing(target === slots.length && next.length < MAX ? next.length : null)
     setPreview(null)
   }
+  // Picked again in the explorer, he comes off the chart; it stays open, now for a new player.
+  const drop = slug => {
+    const next = slots.filter(s => s !== slug)
+    setSlots(next)
+    setEditing(next.length || null)
+    setPreview(null)
+  }
 
   // A stat this season type doesn't have (Footprint in the playoffs) shows BPM, or age
   // across, without changing the URL: the regular season gets it back.
@@ -638,7 +645,7 @@ export default function Careers() {
               : <Loader list={prog ? prog.list : []} done={prog ? prog.done : []} />}
           </div>
           <div className="lb-side cg-scroll" style={{ overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
-            {exploring && <Explorer store={store} y={y} slots={slots} target={target} choose={choose} setPreview={setPreview} close={slots.length ? close : null} focus={editing !== null} />}
+            {exploring && <Explorer store={store} y={y} slots={slots} target={target} choose={choose} drop={drop} setPreview={setPreview} close={slots.length ? close : null} focus={editing !== null} />}
             {store && !exploring && (
               <>
                 <div style={{ ...label, fontSize: 8.5, color: INK, fontWeight: 700, padding: '10px 12px 8px' }}>Peak & prime · {y}</div>

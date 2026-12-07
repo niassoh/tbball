@@ -12,7 +12,9 @@ import { axisOf, median } from '../lib/leaderboard.js'
 // channel's season at the x under it. Played (`playing`, the page's Play), it's drawn across
 // from the axis's start, PER_YEAR a year: all of it up to a playhead, so a career's line
 // starts in his first year, its head and his name riding its tip; at the end it's whole
-// again (`setPlaying(false)`).
+// again (`setPlaying(false)`). The axes keep `frame`'s careers in (the chart's own players;
+// by default the channels), so a career drawn over them for a moment (Careers' explorer, the
+// one under the pointer) moves nothing else: it's clipped at the frame instead.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -26,6 +28,8 @@ const FIELD_ALPHA = 0.055
 const BAND_FILL = 'rgba(236, 232, 227, .055)'
 const CARD_W = 236
 const PER_YEAR = 800
+// How far past the frame a career's marks may run (a dot on its edge whole) before they're cut.
+const CLIP = 6
 // Below this width the readout sits under the chart rather than over it.
 const DOCK = 520
 const X_NAMES = { season: 'Season', age: 'Age', career: 'Year of career' }
@@ -41,7 +45,7 @@ const ticksOf = (d0, d1, room) => {
   return out
 }
 
-export default function CareerChart({ store, x, y, scale, ys, channels, playing = false, setPlaying }) {
+export default function CareerChart({ store, x, y, scale, ys, channels, frame = channels, playing = false, setPlaying }) {
   const box = useRef(null)
   const faint = useRef(null)
   const [size, setSize] = useState({ w: 640, h: 420 })
@@ -70,18 +74,18 @@ export default function CareerChart({ store, x, y, scale, ys, channels, playing 
     }
   }, [store, x, y, scale, ys]) // eslint-disable-line react-hooks/exhaustive-deps -- xOf and yOf are these
 
-  // The y axis: the league's middle 98%, stretched to keep the channels' own seasons in
-  // frame (the stars are the league's top 1%).
+  // The y axis: the league's middle 98%, stretched to keep the frame's own seasons in
+  // (the stars are the league's top 1%).
   const axes = useMemo(() => {
     if (pct) return { ya: { lo: 0, hi: 100, root: false, pos: v => pctlPos(Math.max(0, Math.min(100, v))) } }
-    return { ya: axisOf([...field.ly, ...channels.flatMap(c => field.lines[c.pl.i]).map(p => p[1])], sy.lowerBetter) }
-  }, [field, channels, pct, sy])
+    return { ya: axisOf([...field.ly, ...frame.flatMap(c => field.lines[c.pl.i]).map(p => p[1])], sy.lowerBetter) }
+  }, [field, frame, pct, sy])
 
-  // Across: the channels' years (lib/careers.js domainOf), or the band's.
+  // Across: the frame's years (lib/careers.js domainOf), or the band's.
   const domain = useMemo(() => {
-    const mine = channels.flatMap(c => field.lines[c.pl.i].map(p => p[0]))
+    const mine = frame.flatMap(c => field.lines[c.pl.i].map(p => p[0]))
     return domainOf(mine.length ? mine : field.band.map(b => b.x), field.lines.flat().map(p => p[0]))
-  }, [channels, field])
+  }, [frame, field])
 
   // While playing, how far across it's drawn: a share of the axis (so a new axis never sees
   // the last one's x; it starts over), and the x that is (null: whole).
@@ -175,7 +179,7 @@ export default function CareerChart({ store, x, y, scale, ys, channels, playing 
     if (hd.done) return { tr, X: px(a), Y: py(b) }
     const q = py(tr.pts[hd.j - 1][1])
     return { tr, X: px(upTo), Y: q + (py(b) - q) * hd.f }
-  }).filter(Boolean).sort((a, b) => leadOf(a.tr) - leadOf(b.tr))
+  }).filter(g => g && g.X >= X0 - 1 && g.X <= X1 + 1 && g.Y >= Y0 - CLIP && g.Y <= Y1 + CLIP).sort((a, b) => leadOf(a.tr) - leadOf(b.tr))
   const tags = [...tips].sort((a, b) => a.Y - b.Y).map(g => ({ ...g, tagY: g.Y }))
   tags.forEach((g, j) => { if (j && g.tagY - tags[j - 1].tagY < 13) g.tagY = tags[j - 1].tagY + 13 })
 
@@ -196,7 +200,8 @@ export default function CareerChart({ store, x, y, scale, ys, channels, playing 
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
+      {/* Held to a line's height empty too, so a first name in it doesn't resize the chart. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 30, boxSizing: 'border-box', padding: '9px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         {channels.map(c => (
           <span key={c.letter} onMouseEnter={() => setFocus(c.letter)} onMouseLeave={() => setFocus(null)} title="Hover to bring him forward"
             style={{ ...label, display: 'inline-flex', alignItems: 'center', gap: 6, color: c.color, fontWeight: 700, cursor: 'default', opacity: focus && focus !== c.letter ? 0.4 : 1 }}>
@@ -210,7 +215,10 @@ export default function CareerChart({ store, x, y, scale, ys, channels, playing 
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 340, touchAction: 'pan-y' }} onPointerMove={move} onPointerLeave={() => setHover(null)}>
         <canvas ref={faint} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: w, height: h, pointerEvents: 'none', clipPath: upTo === null ? undefined : `inset(0 ${w - px(upTo)}px 0 0)` }} />
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} role="img" aria-label={`${y} by ${X_NAMES[x]}`}>
-          <defs><clipPath id="career-play"><rect width={upTo === null ? w : px(upTo)} height={h} /></clipPath></defs>
+          <defs>
+            <clipPath id="career-play"><rect width={upTo === null ? w : px(upTo)} height={h} /></clipPath>
+            <clipPath id="career-frame"><rect x={X0 - CLIP} y={Y0 - CLIP} width={X1 - X0 + 2 * CLIP} height={Y1 - Y0 + 2 * CLIP} /></clipPath>
+          </defs>
           <rect x={X0} y={Y0} width={X1 - X0} height={Y1 - Y0} fill="none" stroke={RULE} />
           {yTicks.map((v, j) => (
             <g key={j}>
@@ -234,7 +242,7 @@ export default function CareerChart({ store, x, y, scale, ys, channels, playing 
           <text x={(X0 + X1) / 2} y={Y1 + 26} textAnchor="middle" style={{ ...label, fontSize: 8, fill: DIM }}>{X_NAMES[x]}</text>
           <text x={X0 - 40} y={(Y0 + Y1) / 2} textAnchor="middle" transform={`rotate(-90 ${X0 - 40} ${(Y0 + Y1) / 2})`} style={{ ...label, fontSize: 8, fill: DIM }}>{y}{pct ? ' · pctl' : axes.ya.root ? ' · √ scale' : ''} →</text>
           {hx !== null && <line x1={px(hx)} x2={px(hx)} y1={Y0} y2={Y1} stroke={INK} strokeOpacity={0.35} />}
-          <g clipPath="url(#career-play)">{marks}</g>
+          <g clipPath="url(#career-frame)"><g clipPath="url(#career-play)">{marks}</g></g>
           {upTo !== null && (
             <g aria-hidden="true">
               <line x1={px(upTo)} x2={px(upTo)} y1={Y0} y2={Y1} stroke={INK} strokeOpacity={0.3} />

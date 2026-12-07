@@ -559,7 +559,8 @@ export default function Careers() {
   const setSlots = next => set({ p: next.join(',') || null })
   // The chip the explorer is choosing for (a player's index, or slots.length for a new one),
   // or null: closed, unless there's no one on the chart yet. `preview`: the career under the
-  // pointer in it, drawn on the chart as it would go in.
+  // pointer in it, drawn on the chart as it would go in, in the frame the chart's own players
+  // set (CareerChart `frame`), so the rest of the chart holds still.
   const [editing, setEditing] = useState(null)
   const [preview, setPreview] = useState(null)
   const [playing, setPlaying] = useState(false)
@@ -641,7 +642,7 @@ export default function Careers() {
         <div className="lb-body" style={{ gridTemplateRows: 'minmax(0, 1fr)' }}>
           <div className="lb-side">
             {store
-              ? <CareerChart store={store} x={x} y={y} scale={scale} ys={ys} channels={charted} playing={playing} setPlaying={setPlaying} />
+              ? <CareerChart store={store} x={x} y={y} scale={scale} ys={ys} channels={charted} frame={channels} playing={playing} setPlaying={setPlaying} />
               : <Loader list={prog ? prog.list : []} done={prog ? prog.done : []} />}
           </div>
           <div className="lb-side cg-scroll" style={{ overflow: 'auto', display: 'flex', flexDirection: 'column' }}>

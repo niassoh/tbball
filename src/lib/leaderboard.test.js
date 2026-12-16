@@ -63,6 +63,11 @@ describe('leaderboard', () => {
     expect(drives.pos(25)).toBeGreaterThan(0.95)
     // Lower is better: reversed.
     expect(axisOf(evenVals, true).pos(5)).toBeLessThan(0.5)
+    // Linear: the middle of the range at the centre, one scale, no square root.
+    const flat = axisOf(drivesVals, false, true)
+    expect(flat.root).toBe(false)
+    expect(flat.pos(13)).toBeCloseTo(0.5)
+    expect(flat.pos(7) - flat.pos(1)).toBeCloseTo(flat.pos(25) - flat.pos(19))
   })
 
   test('dots grow by area with minutes', () => {
@@ -76,15 +81,20 @@ describe('leaderboard', () => {
 })
 
 describe('trendOf', () => {
-  test('fits the line through the points, heavier points pulling it harder', () => {
-    const f = trendOf([{ vx: 0, vy: 1, w: 1 }, { vx: 1, vy: 3, w: 1 }, { vx: 2, vy: 5, w: 1 }])
-    expect(f(4)).toBeCloseTo(9)
-    // Two points level at 0, one far above with no weight: it moves nothing.
-    expect(trendOf([{ vx: 0, vy: 0, w: 5 }, { vx: 1, vy: 0, w: 5 }, { vx: 2, vy: 10, w: 0 }])(2)).toBeCloseTo(0)
-    expect(trendOf([{ vx: 0, vy: 0, w: 9 }, { vx: 1, vy: 0, w: 9 }, { vx: 2, vy: 10, w: 1 }])(2)).toBeGreaterThan(0)
+  test('the least-squares line and its r', () => {
+    const t = trendOf([{ vx: 0, vy: 1 }, { vx: 1, vy: 3 }, { vx: 2, vy: 5 }])
+    expect(t.f(4)).toBeCloseTo(9)
+    expect(t.r).toBeCloseTo(1)
+    // y = 0, 2, 1, 3 on x = 0–3: slope 0.8, through the means (1.5, 1.5); r = 0.8.
+    const u = trendOf([{ vx: 0, vy: 0 }, { vx: 1, vy: 2 }, { vx: 2, vy: 1 }, { vx: 3, vy: 3 }])
+    expect(u.f(1.5)).toBeCloseTo(1.5)
+    expect(u.f(2.5)).toBeCloseTo(2.3)
+    expect(u.r).toBeCloseTo(0.8)
+    expect(trendOf([{ vx: 0, vy: 3 }, { vx: 1, vy: 1 }]).r).toBeCloseTo(-1)
   })
-  test('no line without weight or a spread of x', () => {
+  test('no line under two points or without a spread of x', () => {
     expect(trendOf([])).toBe(null)
-    expect(trendOf([{ vx: 1, vy: 0, w: 1 }, { vx: 1, vy: 5, w: 1 }])).toBe(null)
+    expect(trendOf([{ vx: 1, vy: 2 }])).toBe(null)
+    expect(trendOf([{ vx: 1, vy: 0 }, { vx: 1, vy: 5 }])).toBe(null)
   })
 })

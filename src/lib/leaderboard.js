@@ -41,18 +41,19 @@ export const quadrantOf = (x, y, mx, my, xLow, yLow) => {
 // for the most.
 export const radiusOf = (minutes, most, lo = 3, hi = 11, least = 0) => lo + (hi - lo) * Math.sqrt(Math.max(0, minutes - least) / ((most - least) || 1))
 
-// The line of best fit through [{ vx, vy, w }] (least squares, each point counting its weight
-// `w`, his minutes), as the y it expects at an x; null without weight or a spread of x.
+// Ordinary least squares, y on x, through [{ vx, vy }], every point counting the same:
+// `f(x)` the y it expects, `r` Pearson's correlation. Null under two points or with no
+// spread of x.
 export const trendOf = pts => {
-  const sum = f => pts.reduce((s, d) => s + d.w * f(d), 0)
-  const W = sum(() => 1)
-  if (!W) return null
-  const mx = sum(d => d.vx) / W
-  const my = sum(d => d.vy) / W
-  const sxx = sum(d => (d.vx - mx) ** 2)
-  if (!sxx) return null
-  const b = sum(d => (d.vx - mx) * (d.vy - my)) / sxx
-  return v => my + b * (v - mx)
+  const n = pts.length
+  const mx = pts.reduce((s, d) => s + d.vx, 0) / n
+  const my = pts.reduce((s, d) => s + d.vy, 0) / n
+  const sum = f => pts.reduce((s, d) => s + f(d.vx - mx, d.vy - my), 0)
+  const sxx = sum(dx => dx * dx)
+  const syy = sum((dx, dy) => dy * dy)
+  const sxy = sum((dx, dy) => dx * dy)
+  if (n < 2 || !sxx) return null
+  return { f: v => my + (sxy / sxx) * (v - mx), r: syy ? sxy / Math.sqrt(sxx * syy) : 0 }
 }
 
 // The value a share `q` of the way up the values there are (linear between them).
@@ -72,11 +73,12 @@ export const quantile = (values, q) => {
 // percentiles) goes on a square-root scale first, which evens its two sides, so neither
 // half is stretched much past the other. `pos(v)` is where a value sits, 0–1, better up
 // and right (a lower-is-better stat reversed); `lo` and `hi` are its ends, in the stat's
-// own units.
-export const axisOf = (values, lowerBetter = false) => {
+// own units. `linear` centres it on the middle of the range instead, no square root: one
+// scale end to end, so a straight line (the chart's TREND) draws straight.
+export const axisOf = (values, lowerBetter = false, linear = false) => {
   const vs = values.filter(v => v !== null)
-  const mid = median(vs)
-  const root = Math.min(...vs) >= 0 && quantile(vs, 0.95) - mid >= 2 * (mid - quantile(vs, 0.05))
+  const mid = linear ? (Math.min(...vs) + Math.max(...vs)) / 2 : median(vs)
+  const root = !linear && Math.min(...vs) >= 0 && quantile(vs, 0.95) - mid >= 2 * (mid - quantile(vs, 0.05))
   const f = v => (root ? Math.sqrt(Math.max(0, v)) : v)
   const back = t => (root ? Math.max(0, t) ** 2 : t)
   const m = f(mid)

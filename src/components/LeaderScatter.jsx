@@ -290,8 +290,9 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const [pinned, setPinned] = useState(null)
   // Set as TEAMS turns on: the gathering plays once, then its motes go.
   const [gather, setGather] = useState(false)
-  // TREND: the line of best fit through the filtered players (Y on X, minutes-weighted), each
-  // dot coloured by how far above or below it he sits, the five each way named.
+  // TREND: the least-squares line through the filtered players (Y on X, each counting the
+  // same), its r in the corner, each dot coloured by how far above or below it he sits, the
+  // five each way named. The axes go linear while it's on, so the line is straight.
   const [trend, setTrend] = useState(false)
   const motes = useRef(null)
   useLayoutEffect(() => {
@@ -314,26 +315,27 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       byId: new Map(pts.map(d => [d.p.id, d])),
       mx,
       my,
-      xa: axisOf(pts.map(d => d.vx), sx.lowerBetter),
-      ya: axisOf(pts.map(d => d.vy), sy.lowerBetter),
+      xa: axisOf(pts.map(d => d.vx), sx.lowerBetter, trend),
+      ya: axisOf(pts.map(d => d.vy), sy.lowerBetter, trend),
       most: Math.max(...minutes),
       least: Math.min(...minutes),
       // Big dots first, so small ones stay on top; the filters' players over the rest.
       order: [...pts].sort((a, b) => (shown.has(a.p.id) - shown.has(b.p.id)) || (b.p.mp || 0) - (a.p.mp || 0)),
       top: pts.filter(d => quadrantOf(d.vx, d.vy, mx, my, sx.lowerBetter, sy.lowerBetter) === 'both').length
     }
-  }, [doc, x, y, sx, sy, shown])
+  }, [doc, x, y, sx, sy, shown, trend])
   const fit = useMemo(() => {
     const pool = pts.filter(d => shown.has(d.p.id))
-    const f = trend && trendOf(pool.map(d => ({ vx: d.vx, vy: d.vy, w: d.p.mp || 0 })))
-    if (!f) return null
+    const t = trend && trendOf(pool)
+    if (!t) return null
+    const { f, r } = t
     // Above the line is better, unless Y is lower-is-better or a cost; Age or Height only
     // above or below.
     const sign = sy.lowerBetter || COST.has(y) ? -1 : 1
     const off = d => d.vy - f(d.vx)
     const ranked = [...pool].sort((a, b) => sign * (off(b) - off(a)))
     const sd = Math.sqrt(pool.reduce((s, d) => s + off(d) ** 2, 0) / pool.length) || 1
-    return { f, off, sign, sd, judged: !sy.neutral || COST.has(y), ranked, named: [...new Set([...ranked.slice(0, 5), ...ranked.slice(-5)])], above: pool.filter(d => sign * off(d) > 0).length }
+    return { f, r, off, sign, sd, judged: !sy.neutral || COST.has(y), ranked, named: [...new Set([...ranked.slice(0, 5), ...ranked.slice(-5)])], above: pool.filter(d => sign * off(d) > 0).length }
   }, [trend, pts, shown, y, sy])
   const signed = v => `${v < 0 ? '−' : '+'}${fmt(sy, Math.abs(v)).replace(/^\+/, '')}`
   const [x0, x1, y0, y1] = [xa.lo, xa.hi, ya.lo, ya.hi]
@@ -414,7 +416,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
         <AxisPicker doc={doc} axis="X" value={x} set={v => setAxis('x', v)} />
         <AxisPicker doc={doc} axis="Y" value={y} set={v => setAxis('y', v)} />
         <span style={{ ...label, marginLeft: 'auto', fontSize: 8 }}>● = minutes · {fit ? '╱ trend' : '┼ median'}</span>
-        <button type="button" aria-pressed={trend} onClick={() => { setTrend(v => !v); setByTeam(false); setPinned(null) }} title={`Who sits above or below the line of best fit: more ${y} than his ${x} predicts, or less`}
+        <button type="button" aria-pressed={trend} onClick={() => { setTrend(v => !v); setByTeam(false); setPinned(null) }} title={`Least-squares line: who has more ${y} than his ${x} predicts, or less`}
           style={{ height: 26, padding: '0 9px', display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${trend ? INK : EDGE}`, background: trend ? '#3a3734' : 'transparent', color: trend ? INK : DIM, fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ width: 7, height: 7, border: `1px solid currentColor`, background: trend ? 'currentColor' : 'transparent' }} />TREND
         </button>
@@ -439,12 +441,12 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
               and left, each tinted. */}
           {!fit && <rect x={cx} y={M.t} width={w - M.r - cx} height={cy - M.t} fill={TONE.both} fillOpacity={0.06} />}
           {!fit && <rect x={M.l} y={cy} width={cx - M.l} height={h - M.b - cy} fill={TONE.neither} fillOpacity={0.06} />}
-          <line x1={cx} x2={cx} y1={M.t} y2={h - M.b} stroke={EDGE} strokeDasharray="2 3" />
-          <line x1={M.l} x2={w - M.r} y1={cy} y2={cy} stroke={EDGE} strokeDasharray="2 3" />
+          {!fit && <line x1={cx} x2={cx} y1={M.t} y2={h - M.b} stroke={EDGE} strokeDasharray="2 3" />}
+          {!fit && <line x1={M.l} x2={w - M.r} y1={cy} y2={cy} stroke={EDGE} strokeDasharray="2 3" />}
           {!fit && <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: TONE.both }}>+ +</text>}
+          {fit && <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: DIM, textTransform: 'none' }}>r = {fit.r.toFixed(2).replace('-', '−')}<title>{`Pearson's r across the ${fit.ranked.length} players; r² ${(fit.r ** 2).toFixed(2)}`}</title></text>}
           {!fit && <text x={M.l + 6} y={h - M.b - 6} style={{ ...label, fontSize: 9, fill: TONE.neither }}>− −</text>}
-          {/* The line, sampled along X (the axes bend at their medians, and √ ones curve), only
-              where it's inside the plot. */}
+          {/* The line, sampled along X, only where it's inside the plot. */}
           {fit && <polyline pointerEvents="none" fill="none" stroke={INK} strokeOpacity={0.55} strokeWidth={1.25} strokeDasharray="5 3"
             points={[...Array(97)].map((_, i) => x0 + ((x1 - x0) * i) / 96).filter(v => fit.f(v) >= Math.min(y0, y1) && fit.f(v) <= Math.max(y0, y1)).map(v => `${px(v)},${py(fit.f(v))}`).join(' ')} />}
           <g style={{ opacity: trail ? 0.3 : 1, transition: 'opacity .2s' }}>{dots}</g>

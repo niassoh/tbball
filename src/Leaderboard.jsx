@@ -366,6 +366,8 @@ export default function Leaderboard() {
   const [mode, setMode] = useState('raw')
   const [hot, setHot] = useState(null)
   const [chart, setChart] = useState(true)
+  // The chart at twice the table's width instead of two-thirds of it (its rail's ‹ and ›).
+  const [big, setBig] = useState(false)
   const [touring, setTouring] = useState(false)
   // The seasons panel held open by the tour.
   const [panelHeld, holdPanel] = useState(false)
@@ -729,7 +731,7 @@ export default function Leaderboard() {
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc === null && <BoardSkeleton />}
       {doc && (
-        <div className={`lb-body lb-enter${loading ? ' lb-loading' : ''}${!chart && !player ? ' lb-wide' : ''}`} aria-busy={loading || undefined}>
+        <div className={`lb-body lb-enter${loading ? ' lb-loading' : ''}${!chart && !player ? ' lb-wide' : ''}${chart && big && !player ? ' lb-big' : ''}`} aria-busy={loading || undefined}>
           {/* Many seasons (a long span, or eras' every one) fill it as they come in. */}
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
@@ -745,10 +747,21 @@ export default function Leaderboard() {
             </button>
           )}
           {(chart || player) && <div className={`lb-side${player ? ' lb-carded' : ''}`}>
+            {/* On its left edge: ‹ widens the chart, › narrows it back, then folds it away. */}
+            {!player && (
+              <div className="lb-size">
+                <button type="button" onClick={() => setBig(true)} disabled={big} aria-label="Widen the chart" title="Widen the chart">
+                  <svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M5 1L1 5l4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+                </button>
+                <button type="button" onClick={() => (big ? setBig(false) : setChart(false))} aria-label={big ? 'Narrow the chart' : 'Hide the chart'} title={big ? 'Narrow the chart' : 'Hide the chart'}>
+                  <svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+                </button>
+              </div>
+            )}
             {player
               ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={doc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
               : x && y
-                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} onHide={() => setChart(false)} />
+                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} onHide={() => { setChart(false); setBig(false) }} />
                 : <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'Nothing to chart'}</div>}
           </div>}
         </div>

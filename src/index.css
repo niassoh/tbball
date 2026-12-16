@@ -458,7 +458,7 @@ a:hover > .lineup-tile > * { filter: none; }
   .lb-table-wrap { scrollbar-width: thin; scrollbar-color: #544f4b transparent; }
 }
 .lb-rail-thumb:hover, .lb-rail-thumb:active { background: #ece8e3 !important; }
-.lb-side { min-height: 0; display: flex; flex-direction: column; border: 1px solid #3d3a37; background: #262422; }
+.lb-side { position: relative; min-height: 0; display: flex; flex-direction: column; border: 1px solid #3d3a37; background: #262422; }
 .lb-table th, .lb-table td { background-color: #262422; }
 /* Stat cells carry their percentile shade; hover and the open card's row lay a light wash
    over every cell, shade or not. */
@@ -475,6 +475,14 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The chart hidden (and no card open): the table takes the board's width, a rail beside it
    to bring the chart back. */
 .lb-body.lb-wide { grid-template-columns: minmax(0, 1fr) 30px; }
+/* The chart widened (Leaderboard.jsx big): two-thirds of the board, the table a third. Its
+   ‹ › tab sits in the gap at its left edge. */
+.lb-body.lb-big { grid-template-columns: minmax(0, 1fr) minmax(400px, 2fr); }
+.lb-size { position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 11px; display: flex; flex-direction: column; border: 1px solid #3d3a37; border-right: 0; background: #262422; }
+.lb-size button { height: 26px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #a09a93; cursor: pointer; }
+.lb-size button + button { border-top: 1px solid #3d3a37; }
+.lb-size button:hover:not(:disabled) { color: #ece8e3; }
+.lb-size button:disabled { color: #544f4b; cursor: default; }
 .lb-rail-show { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; border: 1px solid #3d3a37; background: #262422; color: #a09a93; cursor: pointer; }
 .lb-rail-show:hover { color: #ece8e3; border-color: #544f4b; }
 .lb-axis-group:hover { color: #ece8e3 !important; }
@@ -482,7 +490,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-axis-stat:focus-visible, .lb-axis-group:focus-visible { outline: 1px solid #a09a93; outline-offset: -1px; }
 @media (max-width: 1000px), (max-height: 600px) {
   .lb { height: auto; }
-  .lb-body { grid-template-columns: minmax(0, 1fr); }
+  .lb-body, .lb-body.lb-big { grid-template-columns: minmax(0, 1fr); }
+  .lb-size { display: none; }
   .lb-table-wrap { max-height: 70vh; }
   .lb-side { min-height: 560px; }
   .lb-side.lb-carded { position: fixed; inset: 0; z-index: 30; overflow: auto; }

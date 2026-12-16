@@ -41,6 +41,20 @@ export const quadrantOf = (x, y, mx, my, xLow, yLow) => {
 // for the most.
 export const radiusOf = (minutes, most, lo = 3, hi = 11, least = 0) => lo + (hi - lo) * Math.sqrt(Math.max(0, minutes - least) / ((most - least) || 1))
 
+// The line of best fit through [{ vx, vy, w }] (least squares, each point counting its weight
+// `w`, his minutes), as the y it expects at an x; null without weight or a spread of x.
+export const trendOf = pts => {
+  const sum = f => pts.reduce((s, d) => s + d.w * f(d), 0)
+  const W = sum(() => 1)
+  if (!W) return null
+  const mx = sum(d => d.vx) / W
+  const my = sum(d => d.vy) / W
+  const sxx = sum(d => (d.vx - mx) ** 2)
+  if (!sxx) return null
+  const b = sum(d => (d.vx - mx) * (d.vy - my)) / sxx
+  return v => my + b * (v - mx)
+}
+
 // The value a share `q` of the way up the values there are (linear between them).
 export const quantile = (values, q) => {
   const s = values.filter(v => v !== null).sort((a, b) => a - b)

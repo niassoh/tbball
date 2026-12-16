@@ -16,6 +16,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Leaderboard: opens filtered to the top 50% by minutes (one playoff season stays at 75%)
 - Salaries: Leaderboard chart can plot Salary or Salary % Cap (Player group in the axis picker, chart only)
 - Salaries: 2026-27 now has this summer's signings and rookies (LeBron, John Collins, AJ Dybantsa and about 130 more). Two-way contracts still show none
+- Leaderboard chart: new TREND button (off by default) draws the line of best fit and colors every player by how far above or below it he sits, naming the 5 best and 5 worst, with the best and worst under the chart. Works for any two stats; with Salary or Salary % Cap on an axis it shows the best and worst value contracts (salary counts as a cost)
 - Data: past seasons (2000-01 to 2025-26) re-pulled to include low-minute players; on/off and AuPM re-pulled; 2013-14 BPM and rTS% filled in
 - Ben's new metrics: every season 1996-97 to 2026-27 from his Format tab, 43 new stats including LIFT (overall, offense, defense, lineup), Fit, and ScoreVal and PlayVal 2.0. 1996-97 to 1999-00 are now full seasons with every stat
 - Leaderboard and profile: Ben's ten stat categories (Impact, Fit, Load & Creation, Offense, Rim, Shooting, Adv Shooting, Defense, Man Defense, Team) as one row of tabs, lined up with the table. On a narrower screen they fold into one CATEGORY box

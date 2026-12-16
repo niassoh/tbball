@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { axisOf, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, valueOf } from './leaderboard.js'
+import { axisOf, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
 
 const doc = {
   labels: ['BPM', 'cTOV%'],
@@ -72,5 +72,19 @@ describe('leaderboard', () => {
     // From the fewest minutes in the pool, not from none.
     expect(radiusOf(800, 3000, 2, 11, 800)).toBe(2)
     expect(radiusOf(3000, 3000, 2, 11, 800)).toBe(11)
+  })
+})
+
+describe('trendOf', () => {
+  test('fits the line through the points, heavier points pulling it harder', () => {
+    const f = trendOf([{ vx: 0, vy: 1, w: 1 }, { vx: 1, vy: 3, w: 1 }, { vx: 2, vy: 5, w: 1 }])
+    expect(f(4)).toBeCloseTo(9)
+    // Two points level at 0, one far above with no weight: it moves nothing.
+    expect(trendOf([{ vx: 0, vy: 0, w: 5 }, { vx: 1, vy: 0, w: 5 }, { vx: 2, vy: 10, w: 0 }])(2)).toBeCloseTo(0)
+    expect(trendOf([{ vx: 0, vy: 0, w: 9 }, { vx: 1, vy: 0, w: 9 }, { vx: 2, vy: 10, w: 1 }])(2)).toBeGreaterThan(0)
+  })
+  test('no line without weight or a spread of x', () => {
+    expect(trendOf([])).toBe(null)
+    expect(trendOf([{ vx: 1, vy: 0, w: 1 }, { vx: 1, vy: 5, w: 1 }])).toBe(null)
   })
 })

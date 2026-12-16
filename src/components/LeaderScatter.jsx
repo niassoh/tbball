@@ -4,7 +4,7 @@ import { rowAge } from '../lib/age.js'
 import { stintsOf as minutesBy } from '../lib/board.js'
 import { MONO, col, fmt, ord } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
-import { axisOf, median, pctlOf, quadrantOf, radiusOf, valueOf } from '../lib/leaderboard.js'
+import { axisOf, median, pctlOf, quadrantOf, radiusOf, trendOf, valueOf } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
 import { asset } from '../lib/static.js'
 import Popover from './Popover.jsx'
@@ -45,6 +45,8 @@ const LOGO = 22
 // The gathering: each team MOTE ms after the one before; a dot's fall, its team's logo landing
 // as its players arrive.
 const GATHER = { fall: 720, step: 22, land: 380 }
+// Under TREND, a salary is a cost: less of it for the same play is better.
+const COST = new Set(['Salary', 'Salary % Cap'])
 const HALO = 'drop-shadow(0 0 1.5px rgba(20,19,18,.95)) drop-shadow(0 1px 3px rgba(0,0,0,.6))'
 
 // The lit team's players: each his face (small, round, quiet) on his exact point, his initials
@@ -222,7 +224,7 @@ export function AxisPicker({ doc, axis, value, set, dim }) {
 
 // A dot's player in brief: headshot, name, team, position, age and minutes, then each
 // axis's stat with its value and a bar to its percentile.
-function Tip({ doc, d, x, y, left, top }) {
+function Tip({ doc, d, x, y, left, top, note }) {
   const row = (l, v) => {
     const pc = pctlOf(doc, d.p, l)
     return (
@@ -256,6 +258,7 @@ function Tip({ doc, d, x, y, left, top }) {
       <span style={{ height: 1, background: RULE }} />
       {row(x, d.vx)}
       {row(y, d.vy)}
+      {note && <span style={{ ...label, fontSize: 8.5, color: note.color }}>{note.text}</span>}
     </div>
   )
 }
@@ -287,6 +290,9 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const [pinned, setPinned] = useState(null)
   // Set as TEAMS turns on: the gathering plays once, then its motes go.
   const [gather, setGather] = useState(false)
+  // TREND: the line of best fit through the filtered players (Y on X, minutes-weighted), each
+  // dot coloured by how far above or below it he sits, the five each way named.
+  const [trend, setTrend] = useState(false)
   const motes = useRef(null)
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }))
@@ -317,6 +323,19 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       top: pts.filter(d => quadrantOf(d.vx, d.vy, mx, my, sx.lowerBetter, sy.lowerBetter) === 'both').length
     }
   }, [doc, x, y, sx, sy, shown])
+  const fit = useMemo(() => {
+    const pool = pts.filter(d => shown.has(d.p.id))
+    const f = trend && trendOf(pool.map(d => ({ vx: d.vx, vy: d.vy, w: d.p.mp || 0 })))
+    if (!f) return null
+    // Above the line is better, unless Y is lower-is-better or a cost; Age or Height only
+    // above or below.
+    const sign = sy.lowerBetter || COST.has(y) ? -1 : 1
+    const off = d => d.vy - f(d.vx)
+    const ranked = [...pool].sort((a, b) => sign * (off(b) - off(a)))
+    const sd = Math.sqrt(pool.reduce((s, d) => s + off(d) ** 2, 0) / pool.length) || 1
+    return { f, off, sign, sd, judged: !sy.neutral || COST.has(y), ranked, named: [...new Set([...ranked.slice(0, 5), ...ranked.slice(-5)])], above: pool.filter(d => sign * off(d) > 0).length }
+  }, [trend, pts, shown, y, sy])
+  const signed = v => `${v < 0 ? '−' : '+'}${fmt(sy, Math.abs(v)).replace(/^\+/, '')}`
   const [x0, x1, y0, y1] = [xa.lo, xa.hi, ya.lo, ya.hi]
   const ax = xa.pos
   const ay = ya.pos
@@ -330,7 +349,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const radius = p => radiusOf(p.mp || 0, most, 2, biggest, least)
   // Toward the top right, bluer; toward the bottom left, more orange (the percentile scale,
   // from how far up and right he sits, each axis 0 to 1 with its median at the middle).
-  const tint = d => col(50 + 50 * Math.max(-1, Math.min(1, 2 * (ax(d.vx) + ay(d.vy) - 1))))
+  const tint = d => (fit ? col(fit.judged ? 50 + 50 * Math.max(-1, Math.min(1, (fit.sign * fit.off(d)) / (2 * fit.sd))) : 50) : col(50 + 50 * Math.max(-1, Math.min(1, 2 * (ax(d.vx) + ay(d.vy) - 1)))))
   // Under TEAMS only a team answers the pointer: a player's dot (or row) under it does nothing.
   // On a board of a player's peaks (`runOf`), his other rows come out around the lit one, a
   // table row under the pointer lit where it sits.
@@ -364,7 +383,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       fill={!byTeam ? tint(d) : ASH} fillOpacity={!byTeam ? 0.82 : playsFor(d.p, lit) ? 0 : lit ? 0.2 : 0.3}
       style={{ transform: `translate(${px(d.vx)}px, ${py(d.vy)}px)`, cursor: 'pointer' }}
       onMouseEnter={() => setHover(d.p.id)} onMouseLeave={() => setHover(id => (id === d.p.id ? null : id))} onClick={() => onPick(d.p.id)} />
-  )), [order, shown, xa, ya, most, least, w, h, onPick, byTeam, lit]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py, radius and tint are these
+  )), [order, shown, xa, ya, most, least, w, h, onPick, byTeam, lit, fit]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py, radius and tint are these
   const faint = useRef(null)
   useEffect(() => {
     const c = faint.current
@@ -381,7 +400,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       g.arc(px(d.vx), py(d.vy), radius(d.p), 0, 2 * Math.PI)
       g.fill()
     }
-  }, [order, shown, xa, ya, most, least, w, h]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py, radius and tint are these
+  }, [order, shown, xa, ya, most, least, w, h, fit]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py, radius and tint are these
   // An axis's worse end on the left (or bottom), its better end on the right (or top).
   const ends = (stat, lo, hi) => (stat.lowerBetter ? [hi, lo] : [lo, hi])
   const [xl, xr] = ends(sx, x0, x1)
@@ -394,8 +413,12 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={x} set={v => setAxis('x', v)} />
         <AxisPicker doc={doc} axis="Y" value={y} set={v => setAxis('y', v)} />
-        <span style={{ ...label, marginLeft: 'auto', fontSize: 8 }}>● = minutes · ┼ median</span>
-        <button type="button" data-tour="teams" aria-pressed={byTeam} onClick={() => { setGather(!byTeam && !window.matchMedia('(prefers-reduced-motion: reduce)').matches); setByTeam(v => !v); setPinned(null) }} title="Each team at its players' minutes-weighted average"
+        <span style={{ ...label, marginLeft: 'auto', fontSize: 8 }}>● = minutes · {fit ? '╱ trend' : '┼ median'}</span>
+        <button type="button" aria-pressed={trend} onClick={() => { setTrend(v => !v); setByTeam(false); setPinned(null) }} title={`Who sits above or below the line of best fit: more ${y} than his ${x} predicts, or less`}
+          style={{ height: 26, padding: '0 9px', display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${trend ? INK : EDGE}`, background: trend ? '#3a3734' : 'transparent', color: trend ? INK : DIM, fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', cursor: 'pointer' }}>
+          <span aria-hidden="true" style={{ width: 7, height: 7, border: `1px solid currentColor`, background: trend ? 'currentColor' : 'transparent' }} />TREND
+        </button>
+        <button type="button" data-tour="teams" aria-pressed={byTeam} onClick={() => { setGather(!byTeam && !window.matchMedia('(prefers-reduced-motion: reduce)').matches); setByTeam(v => !v); setTrend(false); setPinned(null) }} title="Each team at its players' minutes-weighted average"
           style={{ height: 26, padding: '0 9px', display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${byTeam ? INK : EDGE}`, background: byTeam ? '#3a3734' : 'transparent', color: byTeam ? INK : DIM, fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ width: 7, height: 7, border: `1px solid currentColor`, background: byTeam ? 'currentColor' : 'transparent' }} />TEAMS
         </button>
@@ -414,13 +437,21 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <rect x={M.l} y={M.t} width={w - M.l - M.r} height={h - M.t - M.b} fill="none" stroke={RULE} />
           {/* The medians cross at the centre: better-in-both up and right, worse-in-both down
               and left, each tinted. */}
-          <rect x={cx} y={M.t} width={w - M.r - cx} height={cy - M.t} fill={TONE.both} fillOpacity={0.06} />
-          <rect x={M.l} y={cy} width={cx - M.l} height={h - M.b - cy} fill={TONE.neither} fillOpacity={0.06} />
+          {!fit && <rect x={cx} y={M.t} width={w - M.r - cx} height={cy - M.t} fill={TONE.both} fillOpacity={0.06} />}
+          {!fit && <rect x={M.l} y={cy} width={cx - M.l} height={h - M.b - cy} fill={TONE.neither} fillOpacity={0.06} />}
           <line x1={cx} x2={cx} y1={M.t} y2={h - M.b} stroke={EDGE} strokeDasharray="2 3" />
           <line x1={M.l} x2={w - M.r} y1={cy} y2={cy} stroke={EDGE} strokeDasharray="2 3" />
-          <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: TONE.both }}>+ +</text>
-          <text x={M.l + 6} y={h - M.b - 6} style={{ ...label, fontSize: 9, fill: TONE.neither }}>− −</text>
+          {!fit && <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: TONE.both }}>+ +</text>}
+          {!fit && <text x={M.l + 6} y={h - M.b - 6} style={{ ...label, fontSize: 9, fill: TONE.neither }}>− −</text>}
+          {/* The line, sampled along X (the axes bend at their medians, and √ ones curve), only
+              where it's inside the plot. */}
+          {fit && <polyline pointerEvents="none" fill="none" stroke={INK} strokeOpacity={0.55} strokeWidth={1.25} strokeDasharray="5 3"
+            points={[...Array(97)].map((_, i) => x0 + ((x1 - x0) * i) / 96).filter(v => fit.f(v) >= Math.min(y0, y1) && fit.f(v) <= Math.max(y0, y1)).map(v => `${px(v)},${py(fit.f(v))}`).join(' ')} />}
           <g style={{ opacity: trail ? 0.3 : 1, transition: 'opacity .2s' }}>{dots}</g>
+          {fit && fit.named.map(d => (
+            <text key={d.p.id} x={px(d.vx) + radius(d.p) + 3} y={py(d.vy) + 3} pointerEvents="none"
+              style={{ ...label, fontSize: 8, fill: tint(d), paintOrder: 'stroke', stroke: '#1a1918', strokeWidth: 3 }}>{surname(d.p)}</text>
+          ))}
           {/* His rows in season order, joined, each a small dot with its years. */}
           {trail && (
             <g pointerEvents="none">
@@ -487,7 +518,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <text x={M.l - 6} y={(M.t + h - M.b) / 2} textAnchor="middle" style={{ ...label, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${(M.t + h - M.b) / 2})`}>{y}{ya.root ? ' · √ scale' : ''} →</text>
           <text x={M.l - 6} y={M.t} textAnchor="end" style={{ ...label, fill: FAINT }} transform={`rotate(-90 ${M.l - 6} ${M.t})`}>{fmt(sy, yt)}</text>
         </svg>
-        {hv && hover && <Tip doc={doc} d={hv} x={x} y={y}
+        {hv && hover && <Tip doc={doc} d={hv} x={x} y={y} note={fit && { text: `${signed(fit.off(hv))} ${y} vs trend`, color: tint(hv) }}
           left={px(hv.vx) + 16 + TIP_W < w ? px(hv.vx) + 16 : px(hv.vx) - 16 - TIP_W}
           top={Math.max(4, Math.min(h - TIP_H - 4, py(hv.vy) - TIP_H / 2))} />}
         {faces.map(f => <Face key={f.d.p.id} p={f.d.p} tag={f.tag} cx={f.cx} cy={f.cy} />)}
@@ -512,6 +543,13 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <div style={cell}><span style={cap} title="Minutes-weighted">{y} avg</span><span style={big}>{fmt(sy, litTeam.vy)}</span></div>
           <div style={cell}><span style={cap}>Players</span><span style={big}>{litTeam.ds.length}</span></div>
           <div style={cell}><span style={cap}>Top right</span><span style={{ ...big, color: TONE.both }}>{litTeam.ds.filter(d => quadrantOf(d.vx, d.vy, mx, my, sx.lowerBetter, sy.lowerBetter) === 'both').length}</span></div>
+        </> : fit ? <>
+          <div style={{ ...cell, borderLeft: 0 }}><span style={cap}>League</span><span style={big}>{seasonLabel}</span></div>
+          {[[fit.judged ? 'Best' : 'Most above', fit.ranked[0]], [fit.judged ? 'Worst' : 'Most below', fit.ranked[fit.ranked.length - 1]]].map(([k, d]) => (
+            <div key={k} style={cell}><span style={cap}>{k}</span><span style={{ ...big, fontSize: 13, color: tint(d), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={d.p.name}>{signed(fit.off(d))} {surname(d.p)}</span></div>
+          ))}
+          <div style={cell}><span style={cap}>Players</span><span style={big}>{fit.ranked.length}</span></div>
+          <div style={cell}><span style={cap}>{fit.judged ? 'Beat trend' : 'Above'}</span><span style={{ ...big, color: fit.judged ? TONE.both : INK }}>{fit.above}</span></div>
         </> : <>
           <div style={{ ...cell, borderLeft: 0 }}><span style={cap}>League</span><span style={big}>{seasonLabel}</span></div>
           <div style={cell}><span style={cap}>{x} med</span><span style={big}>{fmt(sx, mx)}</span></div>

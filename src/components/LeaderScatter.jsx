@@ -291,7 +291,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   // Set as TEAMS turns on: the gathering plays once, then its motes go.
   const [gather, setGather] = useState(false)
   // TREND: the least-squares line through the filtered players (Y on X, each counting the
-  // same), its r in the corner, each dot coloured by how far above or below it he sits, the
+  // same), its r by the legend, each dot coloured by how far above or below it he sits, the
   // five each way named. The axes go linear while it's on, so the line is straight.
   const [trend, setTrend] = useState(false)
   const motes = useRef(null)
@@ -415,7 +415,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={x} set={v => setAxis('x', v)} />
         <AxisPicker doc={doc} axis="Y" value={y} set={v => setAxis('y', v)} />
-        <span style={{ ...label, marginLeft: 'auto', fontSize: 8 }}>● = minutes · {fit ? '╱ trend' : '┼ median'}</span>
+        <span style={{ ...label, marginLeft: 'auto', fontSize: 8 }}>● = minutes · {fit ? <>╱ trend · <span style={{ textTransform: 'none' }} title={`Pearson's r across the ${fit.ranked.length} players; r² ${(fit.r ** 2).toFixed(2)}`}>r = {fit.r.toFixed(2).replace('-', '−')}</span></> : '┼ median'}</span>
         <button type="button" aria-pressed={trend} onClick={() => { setTrend(v => !v); setByTeam(false); setPinned(null) }} title={`Least-squares line: who has more ${y} than his ${x} predicts, or less`}
           style={{ height: 26, padding: '0 9px', display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${trend ? INK : EDGE}`, background: trend ? '#3a3734' : 'transparent', color: trend ? INK : DIM, fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', cursor: 'pointer' }}>
           <span aria-hidden="true" style={{ width: 7, height: 7, border: `1px solid currentColor`, background: trend ? 'currentColor' : 'transparent' }} />TREND
@@ -444,7 +444,6 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           {!fit && <line x1={cx} x2={cx} y1={M.t} y2={h - M.b} stroke={EDGE} strokeDasharray="2 3" />}
           {!fit && <line x1={M.l} x2={w - M.r} y1={cy} y2={cy} stroke={EDGE} strokeDasharray="2 3" />}
           {!fit && <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: TONE.both }}>+ +</text>}
-          {fit && <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: DIM, textTransform: 'none' }}>r = {fit.r.toFixed(2).replace('-', '−')}<title>{`Pearson's r across the ${fit.ranked.length} players; r² ${(fit.r ** 2).toFixed(2)}`}</title></text>}
           {!fit && <text x={M.l + 6} y={h - M.b - 6} style={{ ...label, fontSize: 9, fill: TONE.neither }}>− −</text>}
           {/* The line, sampled along X, only where it's inside the plot. */}
           {fit && <polyline pointerEvents="none" fill="none" stroke={INK} strokeOpacity={0.55} strokeWidth={1.25} strokeDasharray="5 3"

@@ -54,6 +54,7 @@ export const fetchLeaderboard = (season, playoffs = false, delta = false) => {
   return getJson(api(path, `${path}.json`))
 }
 // The last 30 days of the latest regular season, in a season's shape.
+export const fetchGlossary = () => getJson(api('glossary', 'glossary.json'))
 export const fetchLeaderboardRecent = () => getJson(api('leaderboard/recent', 'leaderboard/recent.json'))
 // The Team board: its seasons, and every team's season from the team sheet (thinking-bball
 // lib/teamboard.js).
@@ -113,6 +114,9 @@ export const loadLineupLeague = (playoffs = false, season) => {
 // image is replaced, so the browser fetches the new one.
 // cast: teammates with no profile, by NBA id (the Footprint's anchors, Lonestar's stars).
 const HEADSHOT_DIRS = { jersey: 'jersey/base', portrait: 'webp', nba: 'nba', cast: 'cast' }
+// A headshot zoomed to the head, as a CSS background layer (the cutouts run from the hair to
+// the chest): the Leaderboard chart's marked players, the Glossary's best.
+export const headCrop = p => `url("${headshotUrl(p.slug, 400, p.headshotVersion, p.headshot)}") 50% 12% / 140% no-repeat`
 export const headshotUrl = (slug, size = 200, version = null, source = 'portrait') => `${API_BASE}/assets/players/${HEADSHOT_DIRS[source] || 'webp'}/${slug}-${size}.webp${version ? `?v=${version}` : ''}`
 // A player's other jerseys, as a sprite of bands to lay over his headshot (lib/jersey.js).
 export const jerseyUrl = (slug, size, version) => `${API_BASE}/assets/players/jersey/${slug}-${size}.webp?v=${version}`

@@ -470,12 +470,20 @@ a:hover > .lineup-tile > * { filter: none; }
 /* A marked player's tile on the chart (LeaderScatter Mark): forward under the pointer. */
 .lb-mark { transition: transform .12s ease; }
 .lb-mark:hover { transform: scale(1.12); z-index: 6 !important; }
+/* The Glossary: its categories over the stats on a narrow screen, a row to scroll. */
+@media (max-width: 760px) {
+  .gl-body { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; }
+  .gl-nav { position: static !important; flex-direction: row !important; overflow-x: auto; gap: 14px !important; scrollbar-width: none; }
+}
 @keyframes lb-draw { from { transform: scaleX(0); } }
 .lb-trend-in { transform-box: fill-box; transform-origin: left; animation: lb-draw .45s steps(12, end); }
 /* The trend's r, in the accent as its line lands, easing back to ink. */
 @keyframes lb-arrive { from { color: var(--accent); } }
 .lb-arrive { animation: lb-arrive .9s ease-out .45s; }
-@media (prefers-reduced-motion: reduce) { .lb-trend-in, .lb-arrive { animation: none; } }
+/* The Glossary's best runs, stepping in one after another as their length changes. */
+@keyframes gl-run { from { opacity: 0; transform: translateY(8px); } }
+.gl-run { animation: gl-run .32s steps(6, end) backwards; animation-delay: calc(var(--i) * 60ms); }
+@media (prefers-reduced-motion: reduce) { .lb-trend-in, .lb-arrive, .gl-run { animation: none; } }
 .lb-unmark:hover { color: #ece8e3 !important; border-color: #a09a93 !important; }
 .lb-row:hover td { box-shadow: inset 0 0 0 100px rgba(236, 232, 227, .05); }
 .lb-row[aria-selected="true"] td { box-shadow: inset 0 0 0 100px rgba(236, 232, 227, .09); }

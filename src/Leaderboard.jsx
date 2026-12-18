@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
@@ -351,9 +352,12 @@ export default function Leaderboard() {
   const [chosenTop, setTop] = useState(null)
   // Season documents fetched so far, by kind and season (false: none for it).
   const [cache, setCache] = useState({})
-  const [group, setGroup] = useState('impact')
-  const [sort, setSort] = useState({ label: SORTS.impact, reverse: false })
-  const [axes, setAxes] = useState({ x: AXES.impact[0], y: AXES.impact[1] })
+  // ?group=rim opens on that group (the Glossary's links); one it doesn't have, on the first.
+  const [params] = useSearchParams()
+  const start = params.get('group') || 'impact'
+  const [group, setGroup] = useState(start)
+  const [sort, setSort] = useState({ label: SORTS[start] || null, reverse: false })
+  const [axes, setAxes] = useState({ x: (AXES[start] || [])[0], y: (AXES[start] || [])[1] })
   const [team, setTeam] = useState(null)
   const [role, setRole] = useState(null)
   const [find, setFind] = useState('')

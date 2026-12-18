@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { headshotUrl } from '../api.js'
+import { headCrop, headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
 import { stintsOf as minutesBy } from '../lib/board.js'
 import { MONO, col, fmt, ord } from '../lib/format.js'
@@ -144,7 +144,7 @@ function Mark({ p, cx, cy, color, onEnter, onLeave, onClick }) {
   return (
     <button type="button" className="lb-enter lb-mark" aria-label={p.name} onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={onClick}
       style={{ position: 'absolute', left: cx - TILE / 2, top: cy - TILE / 2, width: TILE, height: TILE, padding: 0, border: 0, borderRadius: '50%', cursor: 'pointer', zIndex: 3,
-        background: p.headshot ? `url("${headshotUrl(p.slug, 400, p.headshotVersion, p.headshot)}") 50% 12% / 140% no-repeat, ${PORTRAIT_BG}` : `${HATCH}, ${PORTRAIT_BG}`,
+        background: p.headshot ? `${headCrop(p)}, ${PORTRAIT_BG}` : `${HATCH}, ${PORTRAIT_BG}`,
         boxShadow: `0 0 0 2px ${color}, 0 0 0 3.5px #141312, 0 2px 10px 2px rgba(0, 0, 0, .5)`,
         fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.06em', color: INK }}>
       {p.headshot ? null : initials(p.name).toUpperCase()}

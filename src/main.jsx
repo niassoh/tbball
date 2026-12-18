@@ -5,6 +5,7 @@ import './index.css'
 import Careers from './Careers.jsx'
 import Leaderboard from './Leaderboard.jsx'
 import TeamBoard from './TeamBoard.jsx'
+import Glossary from './Glossary.jsx'
 import PlayerIndex from './PlayerIndex.jsx'
 import ProfilePage from './ProfilePage.jsx'
 import Gate from './components/Gate.jsx'
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/careers" element={<Careers />} />
           <Route path="/teams" element={<TeamBoard />} />
+          <Route path="/glossary" element={<Glossary />} />
         </Routes>
       </BrowserRouter>
     </Gate>

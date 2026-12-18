@@ -16,6 +16,7 @@ export default function SiteNav({ at }) {
     ['players', 'PLAYERS', homePath],
     ['leaderboard', 'LEADERBOARD', withMode('/leaderboard', playoffs)],
     ['teams', 'TEAMS', '/teams'],
+    ['glossary', 'GLOSSARY', '/glossary'],
     ...(at === 'careers' ? [['careers', 'CAREERS', pathname + search]] : [])
   ]
   const links = close => pages.map(([id, name, to]) => (

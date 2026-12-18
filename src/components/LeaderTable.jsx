@@ -122,14 +122,17 @@ function Rail({ scroller, held, span }) {
   )
 }
 
-// His headshot in a circle, as the profile's top bar has it.
-function Face({ p }) {
+// His headshot in a circle, as the profile's top bar has it. In a row it's also his mark on
+// the chart (`onMark`): a click puts his face there, and rings his circle while it's there.
+function Face({ p, marked, onMark }) {
+  const Tag = onMark ? 'button' : 'span'
   return (
-    <span style={{ width: 20, height: 20, flex: 'none', borderRadius: '50%', background: PORTRAIT_BG, border: '1px solid #544f4b', overflow: 'hidden', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 7, color: DIM }}>
+    <Tag {...(onMark && { type: 'button', className: 'lb-face', 'aria-pressed': !!marked, 'aria-label': `Mark ${p.name} on the chart`, title: marked ? 'Marked on the chart: click to unmark' : 'Mark on the chart', onClick: e => { e.stopPropagation(); onMark(p.slug) } })}
+      style={{ width: 20, height: 20, flex: 'none', padding: 0, borderRadius: '50%', background: PORTRAIT_BG, border: `1px solid ${marked ? '#141312' : '#544f4b'}`, boxShadow: marked ? `0 0 0 1.5px ${INK}` : 'none', overflow: 'hidden', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 7, color: DIM }}>
       {p.headshot
         ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={20} height={20} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} />
         : initials(p.name)}
-    </span>
+    </Tag>
   )
 }
 
@@ -225,7 +228,7 @@ const sideRule = (doc, stats, i, color) => {
 
 // A player's row. Its own component, kept while its props hold, so when the drawn rows
 // move (Leaderboard.jsx) only the newly drawn ones are made.
-const Row = memo(function Row({ p, rank, selected, onPick, doc, group, sortLabel, pct, narrow, lefts, bioCh }) {
+const Row = memo(function Row({ p, rank, selected, onPick, marked, onMark, doc, group, sortLabel, pct, narrow, lefts, bioCh }) {
   const lock = lockOf(lefts, narrow)
   const yr = doc.many ? 1 : 0
   const lit = new Set(p.lit || [])
@@ -234,7 +237,7 @@ const Row = memo(function Row({ p, rank, selected, onPick, doc, group, sortLabel
       <td style={{ ...CELL, ...stick(0), padding: 0, textAlign: 'center', color: DIM, fontSize: 10.5 }}><span style={{ display: 'inline-block', width: RANK_W }}>{rank ?? '—'}</span></td>
       <td style={{ ...CELL, ...stick(RANK_W), padding: '0 8px 0 4px', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} />}
+          {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} marked={marked} onMark={onMark} />}
           <span title={p.name} style={{ width: narrow ? 84 : 130, flex: 'none', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{short(p.name)}</span>
           {p.era && <span style={{ flex: 'none', fontFamily: MONO, fontSize: 10.5, color: DIM, letterSpacing: '.04em' }}>’{p.era[0].slice(5)}{p.era[1] !== p.era[0] && `–’${p.era[1].slice(5)}`}</span>}
         </span>
@@ -333,7 +336,7 @@ function ColumnFilter({ stat, share, set }) {
   )
 }
 
-function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, scroller, pct = false, filters = {}, setFilter }) {
+function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 7px 6px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', verticalAlign: 'bottom' }
   // The season and details columns stay put where they sit: each held at its own offset,
   // measured (they're as wide as their widest value, which a span's totals widen).
@@ -421,7 +424,7 @@ function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort
         </tr>
       </thead>
       <tbody>
-        {rows.map(p => <Row key={p.id} p={p} rank={rank.get(p.id)} selected={picked === p.id} onPick={onPick} doc={doc} group={shown} sortLabel={sortLabel} pct={pct} narrow={narrow} lefts={lefts} bioCh={bioCh} />)}
+        {rows.map(p => <Row key={p.id} p={p} rank={rank.get(p.id)} selected={picked === p.id} onPick={onPick} marked={marked.has(p.slug)} onMark={onMark} doc={doc} group={shown} sortLabel={sortLabel} pct={pct} narrow={narrow} lefts={lefts} bioCh={bioCh} />)}
       </tbody>
       {scroller && lefts.length > 0 && <Rail scroller={scroller} held={held} span={2 + yr + BIO.length + shown.stats.length} />}
     </table>

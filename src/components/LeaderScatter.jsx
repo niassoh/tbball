@@ -56,33 +56,34 @@ const HALO = 'drop-shadow(0 0 1.5px rgba(20,19,18,.95)) drop-shadow(0 1px 3px rg
 // sized by minutes, hidden under his face while his team is lit).
 const FACE = 22
 const CARD = { w: 44, h: FACE + 15 }
-const facesOf = (ds, px, py, radius, logo, w, h) => {
+// A marked player's tile (MARK) is laid out the same way, without a logo to keep clear of.
+const facesOf = (ds, px, py, radius, logo, w, h, card = CARD, face = FACE) => {
   const cards = ds.map(d => {
     const x = px(d.vx)
     const y = py(d.vy)
-    const home = { x, y: y + (CARD.h - FACE) / 2 }
+    const home = { x, y: y + (card.h - face) / 2 }
     return { d, x, y, home, cx: home.x, cy: home.y }
   })
-  const fixed = { cx: logo.x, cy: logo.y, w: LOGO * 1.45 + 10, h: LOGO * 1.45 + 10 }
+  const fixed = logo && { cx: logo.x, cy: logo.y, w: LOGO * 1.45 + 10, h: LOGO * 1.45 + 10 }
   const push = (a, b, bw, bh, share) => {
     const dx = a.cx - b.cx || 0.01
     const dy = a.cy - b.cy || 0.01
-    const ox = (CARD.w + bw) / 2 + 3 - Math.abs(dx)
-    const oy = (CARD.h + bh) / 2 + 3 - Math.abs(dy)
+    const ox = (card.w + bw) / 2 + 3 - Math.abs(dx)
+    const oy = (card.h + bh) / 2 + 3 - Math.abs(dy)
     if (ox <= 0 || oy <= 0) return
     if (ox < oy) { a.cx += Math.sign(dx) * ox * share; if (b !== fixed) b.cx -= Math.sign(dx) * ox * (1 - share) }
     else { a.cy += Math.sign(dy) * oy * share; if (b !== fixed) b.cy -= Math.sign(dy) * oy * (1 - share) }
   }
   for (let k = 0; k < 160; k++) {
     for (let i = 0; i < cards.length; i++) {
-      for (let j = i + 1; j < cards.length; j++) push(cards[i], cards[j], CARD.w, CARD.h, 0.5)
-      push(cards[i], fixed, fixed.w, fixed.h, 1)
+      for (let j = i + 1; j < cards.length; j++) push(cards[i], cards[j], card.w, card.h, 0.5)
+      if (fixed) push(cards[i], fixed, fixed.w, fixed.h, 1)
     }
     for (const c of cards) {
       c.cx += (c.home.x - c.cx) * 0.04
       c.cy += (c.home.y - c.cy) * 0.04
-      c.cx = Math.max(M.l + CARD.w / 2 + 2, Math.min(w - M.r - CARD.w / 2 - 2, c.cx))
-      c.cy = Math.max(M.t + CARD.h / 2 + 2, Math.min(h - M.b - CARD.h / 2 - 2, c.cy))
+      c.cx = Math.max(M.l + card.w / 2 + 2, Math.min(w - M.r - card.w / 2 - 2, c.cx))
+      c.cy = Math.max(M.t + card.h / 2 + 2, Math.min(h - M.b - card.h / 2 - 2, c.cy))
     }
   }
   // Initials teammates share run on into the surname (BCA, BCO), or, the surname shared too,
@@ -111,6 +112,22 @@ function Face({ p, tag, cx, cy }) {
         {tag}
       </span>
     </div>
+  )
+}
+
+// A marked player: his face in place of his dot, round, ringed in the dot's colour, large
+// enough to know him by, cropped from the big headshot to just his head (the cutouts run
+// from the hair to the chest). No name on the chart; it's in the box under the pointer.
+const TILE = 34
+function Mark({ p, cx, cy, color, onEnter, onLeave, onClick }) {
+  return (
+    <button type="button" className="lb-enter lb-mark" aria-label={p.name} onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={onClick}
+      style={{ position: 'absolute', left: cx - TILE / 2, top: cy - TILE / 2, width: TILE, height: TILE, padding: 0, border: 0, borderRadius: '50%', cursor: 'pointer', zIndex: 3,
+        background: p.headshot ? `url("${headshotUrl(p.slug, 400, p.headshotVersion, p.headshot)}") 50% 12% / 140% no-repeat, ${PORTRAIT_BG}` : `${HATCH}, ${PORTRAIT_BG}`,
+        boxShadow: `0 0 0 2px ${color}, 0 0 0 3.5px #141312, 0 2px 10px 2px rgba(0, 0, 0, .5)`,
+        fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.06em', color: INK }}>
+      {p.headshot ? null : initials(p.name).toUpperCase()}
+    </button>
   )
 }
 
@@ -281,7 +298,7 @@ function Mini({ p, left, top, flip }) {
   )
 }
 
-export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, onPick, seasonLabel, onHide }) {
+export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, onPick, seasonLabel, onHide, marked, onUnmarkAll }) {
   const box = useRef(null)
   const [size, setSize] = useState({ w: 480, h: 420 })
   const [hover, setHover] = useState(null)
@@ -364,6 +381,10 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const lit = byTeam ? teamHover || pinned : null
   const litTeam = teams.find(t => t.team === lit)
   const faces = litTeam ? facesOf(litTeam.ds, px, py, radius, { x: px(litTeam.vx), y: py(litTeam.vy) }, w, h) : []
+  // Marked players on the board, each one's tile on his point or pushed just off it. Under
+  // TEAMS the lit team's faces have the chart.
+  const marks = byTeam ? [] : pts.filter(d => marked.has(d.p.slug))
+  const tiles = facesOf(marks, px, py, radius, null, w, h, { w: TILE, h: TILE }, TILE)
   // Each mote from its player's dot into his team's average, quickening as it nears, shrinking
   // into it; the gathering cleared once the last team has landed.
   useLayoutEffect(() => {
@@ -484,6 +505,13 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
               </g>
             )
           })}
+          {/* A marked tile pushed off its dot, joined to it. */}
+          {tiles.filter(f => f.moved).map(f => (
+            <g key={f.d.p.id} pointerEvents="none">
+              <line x1={f.x} y1={f.y} x2={f.cx} y2={f.cy} stroke={tint(f.d)} strokeOpacity={0.8} strokeWidth={1} />
+              <circle cx={f.x} cy={f.y} r={2.5} fill={tint(f.d)} />
+            </g>
+          ))}
           {/* A face pushed off its dot, joined to it. */}
           {faces.filter(f => f.moved).map(f => (
             <g key={f.d.p.id} pointerEvents="none">
@@ -523,6 +551,15 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           left={px(hv.vx) + 16 + TIP_W < w ? px(hv.vx) + 16 : px(hv.vx) - 16 - TIP_W}
           top={Math.max(4, Math.min(h - TIP_H - 4, py(hv.vy) - TIP_H / 2))} />}
         {faces.map(f => <Face key={f.d.p.id} p={f.d.p} tag={f.tag} cx={f.cx} cy={f.cy} />)}
+        {marks.length > 0 && (
+          <button type="button" className="lb-unmark" onClick={onUnmarkAll} aria-label={`Clear the ${marks.length} marked`} title="Clear the marked players (a click on a face in the table marks one)"
+            style={{ ...label, position: 'absolute', left: M.l + 6, top: M.t + 6, zIndex: 3, height: 20, padding: '0 7px', display: 'inline-flex', alignItems: 'center', gap: 6, border: `1px solid ${EDGE}`, background: 'rgba(31, 29, 28, .9)', cursor: 'pointer' }}>
+            {marks.length} marked <span aria-hidden="true">✕</span>
+          </button>
+        )}
+        {tiles.map(f => <Mark key={f.d.p.id} p={f.d.p} cx={f.cx} cy={f.cy} color={tint(f.d)}
+          onEnter={() => setHover(f.d.p.id)} onLeave={() => setHover(id => (id === f.d.p.id ? null : id))}
+          onClick={() => onPick(f.d.p.id)} />)}
         {/* The lit team's logo, larger, over its players' faces, where their lines meet. */}
         {litTeam && (() => {
           const s = LOGO * 1.45

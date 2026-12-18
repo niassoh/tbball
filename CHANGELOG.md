@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard: mark players on the chart. Click a player's headshot in the table and his face replaces his dot on the chart (ringed in his dot's color, no name labels; hover for the name). Click again to unmark, or clear them all from the chip in the chart's corner
 - Leaderboard: a small ‹ › tab on the chart's left edge. ‹ widens the chart to two-thirds of the board, › narrows it back, then folds it away. Hidden on narrow screens, where the chart sits under the table
 - Teams: new UNITS view (TEAMS | UNITS switch). Every team's best 2- to 5-man units, sortable by net, ORTG, DRTG and the four factors, with a MIN filter
 - Units: net is now ORTG minus DRTG, matching pbpstats and Lonestar

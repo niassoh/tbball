@@ -374,6 +374,11 @@ export default function Leaderboard() {
   const close = useCallback(() => setPicked(null), [])
   // A row opens its card, or closes it when it's the one open.
   const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
+  // Players marked on the chart, by slug, so a mark holds across seasons: a click on his face
+  // in the table marks or unmarks him.
+  const [marked, setMarked] = useState(() => new Set())
+  const mark = useCallback(slug => setMarked(m => { const n = new Set(m); if (!n.delete(slug)) n.add(slug); return n }), [])
+  const unmarkAll = useCallback(() => setMarked(new Set()), [])
   // Whether a card was already open, so the next one's intro plays only when the card opens.
   const wasOpen = useRef(false)
   const wrap = useRef(null)
@@ -736,7 +741,7 @@ export default function Leaderboard() {
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
             <LeaderTable doc={doc} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
-              picked={picked} onPick={toggle} scroller={wrap} />
+              picked={picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
             {!rows.length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'No players match'}</div>}
           </div>
           {/* The chart folded away: a rail at the table's right edge brings it back. */}
@@ -761,7 +766,7 @@ export default function Leaderboard() {
             {player
               ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={doc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
               : x && y
-                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} onHide={() => { setChart(false); setBig(false) }} />
+                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} onHide={() => { setChart(false); setBig(false) }} marked={marked} onUnmarkAll={unmarkAll} />
                 : <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'Nothing to chart'}</div>}
           </div>}
         </div>

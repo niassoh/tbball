@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardSeasons, headshotUrl } from './api.js'
-import { SHAPES, TIME, alikeOf, careersOf, column, domainOf, middle98, peakOf, pctlPos, shapesOf, teammatesOf } from './lib/careers.js'
+import { TIME, careersOf, column, domainOf, middle98, peakOf, pctlPos } from './lib/careers.js'
 import { axisOf } from './lib/leaderboard.js'
 import { MONO, fmt } from './lib/format.js'
 import { ROLES, hasRole, mainRole, shortRole } from './lib/role.js'
@@ -148,12 +148,9 @@ function Slots({ slots, store, y, x, playoffs, playerPath, remove, clear, editin
 // The explorer: every career on the boards to browse for one to chart, in the side panel
 // while it's open, beside the chart, which draws the career under the pointer as it would
 // go in (`setPreview`). Careers come by offensive role (his main one, by minutes;
-// lib/role.js), the era he played in, the shape of his career in the stat up the side
-// (lib/careers.js SHAPES), and from the players on the chart: the careers most like one's,
-// his teammates. Each lens counts what it would leave beside the others; a search looks
-// across everyone, the best first. Best by default is a prime (his best three seasons in a
-// row, lib/careers.js peakOf), as one season can be a fluke (a short playoff run's most of
-// all). A card is a career at a glance: its years and role, its line in the stat
+// lib/role.js), each counted; a search looks across everyone, the best first. They sort by
+// his best three seasons in a row (lib/careers.js peakOf) by default, as one season can be a
+// fluke (a short playoff run's most of all), by his best one, or by the latest. A card is a career at a glance: its years and role, its line in the stat
 // (percentiles, the league's median dashed, the prime shaded, the peak a tick) and the
 // figure it's sorted by. `close`: null with no one on the chart (there's nothing else to
 // show).
@@ -163,15 +160,7 @@ const byPrime = (a, b) => b.prime - a.prime || b.primeV - a.primeV || byPeak(a, 
 const SORTS = {
   prime: byPrime,
   peak: byPeak,
-  seasons: (a, b) => b.pl.rows.length - a.pl.rows.length || byPrime(a, b),
   recent: (a, b) => b.pl.rows[b.pl.rows.length - 1].year - a.pl.rows[a.pl.rows.length - 1].year || byPrime(a, b)
-}
-// Eras to browse by: eight seasons each from the boards' first, the last up to now.
-const erasOf = store => {
-  const ys = store.seasons.map(s => Number(s.slice(0, 4)) + 1)
-  const out = []
-  for (let a = ys[0]; a <= ys[ys.length - 1]; a += 8) out.push([a, Math.min(a + 7, ys[ys.length - 1])])
-  return out
 }
 const yy = n => `’${String(n).slice(2)}`
 
@@ -181,18 +170,6 @@ function Lens({ name, children }) {
       <span style={{ ...label, fontSize: 8 }}>{name}</span>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{children}</div>
     </div>
-  )
-}
-
-function Chip({ on, n, set, title, color, children }) {
-  const none = !on && n === 0
-  return (
-    <button type="button" className="cx-chip" aria-pressed={on} onClick={set} title={title} disabled={none}
-      style={{ height: 26, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 9px', border: `1px solid ${on ? INK : EDGE}`, background: on ? '#3a3734' : 'transparent', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', color: on ? INK : '#b8b2ab', fontFamily: MONO, fontSize: 9, fontWeight: on ? 700 : 500, letterSpacing: '.1em', textTransform: 'uppercase', cursor: none ? 'not-allowed' : 'pointer', opacity: none ? 0.35 : 1 }}>
-      {color && <span style={{ width: 7, height: 7, flex: 'none', background: color }} />}
-      {children}
-      {n !== undefined && <span style={{ color: FAINT, fontWeight: 400 }}>{n.toLocaleString()}</span>}
-    </button>
   )
 }
 
@@ -251,39 +228,21 @@ function Card({ s, k, st, i, color, on, pick, drop, setPreview, peakFirst }) {
 function Explorer({ store, y, slots, target, choose, drop, setPreview, close, focus }) {
   const [q, setQ] = useState('')
   const [role, setRole] = useState(null)
-  const [era, setEra] = useState(null)
-  const [shape, setShape] = useState(null)
-  // From a player on the chart: { kind: 'alike' | 'mates', slug }.
-  const [near, setNear] = useState(null)
   const [sort, setSort] = useState('prime')
   const [shown, setShown] = useState({ key: '', n: PAGE })
   const k = store.labels.indexOf(y)
   const st = store.stats[y]
-  const eras = useMemo(() => erasOf(store), [store])
   const all = useMemo(() => store.players.map(pl => {
     const pk = peakOf(store, pl, y)
     const main = mainRole(pl.rows)
     const v = pk.peak === null ? null : pl.rows[pk.peak].v[k]
     const signed = x => (x === null || x === undefined ? -Infinity : st.lowerBetter ? -x : x)
     // By percentile, the value breaking a tie (the stars share the 99th).
-    return { pl, pk, role: main, roles: new Set(ROLES.filter(r => hasRole(main, r))), shapes: shapesOf(store, pl, pk), top: pk.peak === null ? -1 : pl.rows[pk.peak].p[k], best: signed(v), prime: pk.run ? pk.run.p : -1, primeV: signed(pk.run && pk.run.v) }
+    return { pl, pk, role: main, roles: new Set(ROLES.filter(r => hasRole(main, r))), top: pk.peak === null ? -1 : pl.rows[pk.peak].p[k], best: signed(v), prime: pk.run ? pk.run.p : -1, primeV: signed(pk.run && pk.run.v) }
   }), [store, y, k, st])
-  const nearOn = near && slots.includes(near.slug) ? near : null
-  const order = useMemo(() => {
-    if (!nearOn) return null
-    const pl = store.bySlug.get(nearOn.slug)
-    return new Map((nearOn.kind === 'alike' ? alikeOf(store, pl) : teammatesOf(store, pl)).map((o, j) => [o.slug, j]))
-  }, [store, nearOn])
-  const sortOn = sort === 'near' && !order ? 'prime' : sort
   const f = fold(q.trim())
   const view = useMemo(() => {
-    const inEra = (s, e) => s.pl.rows.some(r => r.year >= eras[e][0] && r.year <= eras[e][1])
-    const fits = (s, skip) => (skip === 'role' || !role || s.roles.has(role))
-      && (skip === 'era' || era === null || inEra(s, era))
-      && (skip === 'shape' || !shape || s.shapes.has(shape))
-      && (!order || order.has(s.pl.slug))
-    const count = (skip, has) => all.reduce((n, s) => n + (fits(s, skip) && has(s) ? 1 : 0), 0)
-    const pool = all.filter(s => fits(s, 'role')).sort(byPrime)
+    const pool = [...all].sort(byPrime)
     const roles = ROLES.map(r => {
       const of = pool.filter(s => s.roles.has(r))
       return { r, n: of.length, faces: of.slice(0, 3).map(s => s.pl) }
@@ -291,9 +250,9 @@ function Explorer({ store, y, slots, target, choose, drop, setPreview, close, fo
     const named = s => fold(s.pl.name).split(' ').some(w => w.startsWith(f))
     const list = f
       ? all.filter(s => fold(s.pl.name).includes(f)).sort((a, b) => named(b) - named(a) || byPrime(a, b))
-      : all.filter(s => fits(s)).sort(sortOn === 'near' ? (a, b) => order.get(a.pl.slug) - order.get(b.pl.slug) : SORTS[sortOn])
-    return { roles, eraN: eras.map((_, e) => count('era', s => inEra(s, e))), shapeN: SHAPES.map(([key]) => count('shape', s => s.shapes.has(key))), list }
-  }, [all, eras, role, era, shape, order, f, sortOn])
+      : all.filter(s => !role || s.roles.has(role)).sort(SORTS[sort])
+    return { roles, list }
+  }, [all, role, f, sort])
 
   useEffect(() => {
     if (!close) return undefined
@@ -302,16 +261,13 @@ function Explorer({ store, y, slots, target, choose, drop, setPreview, close, fo
     return () => document.removeEventListener('keydown', key)
   }, [close])
 
-  const key = [f, role, era, shape, nearOn && `${nearOn.kind} ${nearOn.slug}`, sortOn].join('|')
+  const key = [f, role, sort].join('|')
   const n = shown.key === key ? shown.n : PAGE
   const color = CHANNELS[target]
   const onChart = new Map(slots.map((slug, i) => [slug, CHANNELS[i]]))
-  const charted = slots.map((slug, i) => ({ pl: store.bySlug.get(slug), color: CHANNELS[i] })).filter(c => c.pl)
   const swapping = target < slots.length ? store.bySlug.get(slots[target]) : null
-  const lensed = role || era !== null || shape || nearOn
-  const clearAll = () => { setRole(null); setEra(null); setShape(null); setNear(null) }
   const pickFirst = () => { const s = view.list.find(o => !onChart.has(o.pl.slug)); if (s) choose(s.pl.slug) }
-  const sorts = [...(order ? [['near', nearOn.kind === 'alike' ? 'Most alike' : 'Most together']] : []), ['prime', `Best 3 ${y}`], ['peak', 'Peak'], ['seasons', 'Seasons'], ['recent', 'Recent']]
+  const sorts = [['prime', 'Best 3 year'], ['peak', '1 year'], ['recent', 'Recent']]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -357,31 +313,17 @@ function Explorer({ store, y, slots, target, choose, drop, setPreview, close, fo
             })}
           </div>
         </Lens>
-        <Lens name="Played in">
-          {eras.map(([a, b], e) => <Chip key={a} on={era === e} n={view.eraN[e]} set={() => setEra(era === e ? null : e)} title={`A season on the boards from ${a - 1}–${String(a).slice(2)} to ${b - 1}–${String(b).slice(2)}`}>{yy(a)}–{yy(b)}</Chip>)}
-        </Lens>
-        <Lens name={`Career shape · in ${y}`}>
-          {SHAPES.map(([id, name, tip], j) => <Chip key={id} on={shape === id} n={view.shapeN[j]} set={() => setShape(shape === id ? null : id)} title={tip}>{name}</Chip>)}
-        </Lens>
-        {charted.length > 0 && (
-          <Lens name="From the chart">
-            {charted.map(c => [['alike', 'Like', 'The careers most like his: the nearest percentiles across every stat'], ['mates', 'With', 'His teammates on the boards, most seasons together first']].map(([kind, word, tip]) => {
-              const on = !!nearOn && nearOn.kind === kind && nearOn.slug === c.pl.slug
-              return <Chip key={kind + c.pl.slug} on={on} color={c.color} title={tip} set={() => { setNear(on ? null : { kind, slug: c.pl.slug }); setSort(on ? 'prime' : 'near') }}>{word} {surname(c.pl.name)}</Chip>
-            }))}
-          </Lens>
-        )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', padding: '10px 12px 8px', marginTop: 4, borderTop: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <span style={{ ...label, fontSize: 8.5, color: INK, fontWeight: 700 }}>{view.list.length.toLocaleString()} {f ? `named “${q.trim()}”` : view.list.length === 1 ? 'career' : 'careers'}</span>
-        {lensed && !f && <button type="button" className="cg-clear" onClick={clearAll} style={{ ...label, fontSize: 8, padding: 0, border: 0, background: 'transparent', color: FAINT, cursor: 'pointer' }}>Clear lenses</button>}
-        {!f && <span style={{ marginLeft: 'auto' }}><ModeSwitch name="Sort" options={sorts} mode={sortOn} setMode={setSort} /></span>}
+        {role && !f && <button type="button" className="cg-clear" onClick={() => setRole(null)} style={{ ...label, fontSize: 8, padding: 0, border: 0, background: 'transparent', color: FAINT, cursor: 'pointer' }}>Clear lenses</button>}
+        {!f && <span style={{ marginLeft: 'auto' }}><ModeSwitch name="Sort" options={sorts} mode={sort} setMode={setSort} /></span>}
       </div>
       {view.list.length
         ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6, padding: '0 12px 12px' }}>
-            {view.list.slice(0, n).map((o, i) => <Card key={o.pl.slug} s={o} k={k} st={st} i={i % PAGE} color={color} on={onChart.get(o.pl.slug)} pick={choose} drop={drop} setPreview={setPreview} peakFirst={sortOn === 'peak'} />)}
+            {view.list.slice(0, n).map((o, i) => <Card key={o.pl.slug} s={o} k={k} st={st} i={i % PAGE} color={color} on={onChart.get(o.pl.slug)} pick={choose} drop={drop} setPreview={setPreview} peakFirst={sort === 'peak'} />)}
           </div>
         )
         : <div style={{ ...label, fontSize: 8, color: FAINT, padding: '12px 12px 20px' }}>No career fits all of these</div>}

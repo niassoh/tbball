@@ -140,69 +140,6 @@ export const peakOf = (store, player, label) => {
   return { peak, run, elite: rows.map(r => (pc(r) === null ? null : pc(r) >= 90)) }
 }
 
-// A career's shape in a stat (`pk`, its peakOf): when he peaked, how high his prime ran, how
-// long he lasted, whether he's still rising. The Careers explorer browses by them. A career
-// begun before the first board (`censored`) may have peaked before it, so is never a late
-// peak; an early one holds (anything before was earlier still).
-export const SHAPES = [
-  ['early', 'Early peak', 'His best season at 24 or younger'],
-  ['late', 'Late peak', 'His best season at 30 or older, in a career begun on the boards'],
-  ['elite', 'Elite prime', 'His best three seasons in a row average the 90th percentile or better'],
-  ['long', 'Longevity', '15 seasons or more on the boards'],
-  ['rising', 'Rising', 'His best season is the latest one']
-]
-export const shapesOf = (store, pl, pk) => {
-  const out = new Set()
-  const rows = pl.rows
-  const top = pk.peak === null ? null : rows[pk.peak]
-  if (top && top.age !== null && top.age <= 24) out.add('early')
-  if (top && top.age !== null && top.age >= 30 && !pl.censored) out.add('late')
-  if (pk.run && pk.run.p >= 90) out.add('elite')
-  if (rows.length >= 15) out.add('long')
-  if (top && rows.length > 1 && pk.peak === rows.length - 1 && top.season === store.seasons[store.seasons.length - 1]) out.add('rising')
-  return out
-}
-
-// Each player's percentile in every stat over his career, by minutes (so his prime counts
-// most), null where he never had it: his game and its level in one line. Built once a store.
-const profiles = new WeakMap()
-const profilesOf = store => {
-  if (!profiles.has(store)) {
-    profiles.set(store, store.players.map(pl => store.labels.map((l, k) => {
-      let s = 0
-      let w = 0
-      for (const r of pl.rows) if (r.mp && r.p[k] !== null && r.p[k] !== undefined) { s += r.p[k] * r.mp; w += r.mp }
-      return w ? s / w : null
-    })))
-  }
-  return profiles.get(store)
-}
-
-// The careers most like his, closest first: the smallest mean gap between profiles, over
-// the stats both have (SHARED at least, so a career from before the tracking stats isn't
-// matched on a handful of numbers).
-const SHARED = 12
-export const alikeOf = (store, pl, n = 24) => {
-  const all = profilesOf(store)
-  const mine = all[pl.i]
-  return store.players.filter(o => o !== pl).map(o => {
-    let gap = 0
-    let m = 0
-    all[o.i].forEach((b, k) => { if (b !== null && mine[k] !== null) { gap += Math.abs(b - mine[k]); m++ } })
-    return [o, m >= SHARED ? gap / m : Infinity]
-  }).filter(([, d]) => d < Infinity).sort((a, b) => a[1] - b[1]).slice(0, n).map(([o]) => o)
-}
-
-// Everyone who shared a team with him in a season on the boards, most seasons together
-// first (a traded season counts each of its teams).
-const stints = r => (r.teams || [r.team]).filter(t => t && !/TM$/.test(t)).map(t => `${r.season} ${t}`)
-export const teammatesOf = (store, pl) => {
-  const his = new Set(pl.rows.flatMap(stints))
-  return store.players.filter(o => o !== pl)
-    .map(o => [o, o.rows.filter(r => stints(r).some(s => his.has(s))).length])
-    .filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([o]) => o)
-}
-
 // A raw axis's values: the league's middle 98%, so a handful of extreme seasons don't
 // squeeze every career into the middle of the frame (they run off its edge instead).
 export const middle98 = vs => {

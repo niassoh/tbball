@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TIME, alikeOf, careersOf, column, domainOf, envelope, headAt, middle98, normalQ, peakOf, pctlPos, shapesOf, teammatesOf } from './careers.js'
+import { TIME, careersOf, column, domainOf, envelope, headAt, middle98, normalQ, peakOf, pctlPos } from './careers.js'
 
 const STATS = { BPM: { dec: 1 }, 'C&S 3%': { dec: 1 }, 'C&S 3s/36': { dec: 1 }, '1yr C&S 3%': { dec: 1 } }
 const LABELS = ['BPM', 'C&S 3%', 'C&S 3s/36', '1yr C&S 3%']
@@ -138,39 +138,6 @@ describe('the explorer', () => {
   it('keeps each season’s role and a traded season’s teams', () => {
     const s = careersOf([board('2018-19', [['x', '2 TM', 50, { teams: ['NYK', 'DAL'], role: 'Spacer' }]])])
     expect(s.players[0].rows[0]).toMatchObject({ team: '2 TM', teams: ['NYK', 'DAL'], role: 'Spacer' })
-  })
-
-  it('finds teammates by season and team, a traded season under each team, most seasons first', () => {
-    const s = careersOf([
-      board('2017-18', [['me', 'NYK', 50], ['long', 'NYK', 50], ['other', 'BOS', 50], ['moved', '2 TM', 50]]),
-      board('2018-19', [['me', 'NYK', 50], ['long', 'NYK', 50], ['moved', '2 TM', 50, { teams: ['BOS', 'NYK'] }], ['traded', '2 TM', 50, { teams: ['LAL', 'DAL'] }]])
-    ])
-    expect(teammatesOf(s, s.bySlug.get('me')).map(p => p.slug)).toEqual(['long', 'moved'])
-  })
-
-  it('ranks careers by how alike their percentiles run, over enough shared stats', () => {
-    const s = careersOf([
-      board('2017-18', [['thin', 'DAL', 80]], ['s0', 's1', 's2']),
-      board('2018-19', [['me', 'NYK', 80], ['far', 'BOS', 20], ['near', 'LAL', 76]])
-    ])
-    expect(alikeOf(s, s.bySlug.get('me')).map(p => p.slug)).toEqual(['near', 'far'])
-  })
-
-  it('reads a career’s shape in a stat', () => {
-    const rows = (born, pcs, from = 2000) => pcs.map((pc, k) => board(`${from + k}-${String((from + k + 1) % 100).padStart(2, '0')}`, [['p', 'BOS', pc, { born }]], ['BPM']))
-    // An earlier board without him, so his career begins on the boards (not censored).
-    const shape = (docs, begun = true) => {
-      const s = careersOf(begun ? [board('1990-91', [['z', 'BOS', 50]], ['BPM']), ...docs] : docs)
-      const p = s.bySlug.get('p')
-      return [...shapesOf(s, p, peakOf(s, p, 'BPM'))].sort()
-    }
-    // Best at 22, three in a row at 90+; early holds for a career begun before the boards.
-    expect(shape(rows('1979-06-01', [91, 95, 92, 60]))).toEqual(['early', 'elite'])
-    expect(shape(rows('1979-06-01', [91, 95, 92, 60]), false)).toEqual(['early', 'elite'])
-    // Best at 31, in his last season, the latest on the boards; late only if begun on them.
-    expect(shape(rows('1970-06-01', [40, 50, 70]))).toEqual(['late', 'rising'])
-    expect(shape(rows('1970-06-01', [40, 50, 70]), false)).toEqual(['rising'])
-    expect(shape(rows(null, Array.from({ length: 15 }, () => 50)))).toEqual(['long'])
   })
 })
 

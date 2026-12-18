@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { headCrop } from '../api.js'
 import { MONO, fmt, ord } from '../lib/format.js'
 import { TIME, domainOf, envelope, headAt, middle98, pctlPos } from '../lib/careers.js'
 import { axisOf, median } from '../lib/leaderboard.js'
+import { initials } from '../lib/teams.js'
 
 // Careers' chart, time across (a season, his age or his year of career): every career on
 // the boards a faint line painted on one canvas, the league's 10th–90th percentile band
@@ -30,6 +32,9 @@ const CARD_W = 236
 const PER_YEAR = 800
 // How far past the frame a career's marks may run (a dot on its edge whole) before they're cut.
 const CLIP = 6
+// Each line ends in his face, the Leaderboard chart's mark (LeaderScatter's Mark), smaller.
+const FACE = 24
+const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
 // Below this width the readout sits under the chart rather than over it.
 const DOCK = 520
 const X_NAMES = { season: 'Season', age: 'Age', career: 'Year of career' }
@@ -170,8 +175,7 @@ export default function CareerChart({ store, x, y, scale, ys, channels, frame = 
   }, [tracks, axes, domain, w, h, focus]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py and leadOf are these
 
   // Each line's tip: its last point, or while playing where it's drawn to (none before his
-  // first year), on the segment it's crossing. A playing tip carries a head; his surname sits
-  // beside it in his colour, the names nudged apart.
+  // first year), on the segment it's crossing. It carries his face, ringed in his colour.
   const tips = tracks.map(tr => {
     const hd = headAt(tr.pts.map(p => p[0]), upTo ?? Infinity)
     if (!hd) return null
@@ -180,8 +184,6 @@ export default function CareerChart({ store, x, y, scale, ys, channels, frame = 
     const q = py(tr.pts[hd.j - 1][1])
     return { tr, X: px(upTo), Y: q + (py(b) - q) * hd.f }
   }).filter(g => g && g.X >= X0 - 1 && g.X <= X1 + 1 && g.Y >= Y0 - CLIP && g.Y <= Y1 + CLIP).sort((a, b) => leadOf(a.tr) - leadOf(b.tr))
-  const tags = [...tips].sort((a, b) => a.Y - b.Y).map(g => ({ ...g, tagY: g.Y }))
-  tags.forEach((g, j) => { if (j && g.tagY - tags[j - 1].tagY < 13) g.tagY = tags[j - 1].tagY + 13 })
 
   const band = field.band.filter(b => b.x >= domain[0] && b.x <= domain[1])
   const xTicks = ticksOf(Math.ceil(domain[0]), Math.floor(domain[1]), X1 - X0)
@@ -251,11 +253,15 @@ export default function CareerChart({ store, x, y, scale, ys, channels, frame = 
               {tips.map(g => <circle key={g.tr.letter} cx={g.X} cy={g.Y} r={3.5} fill={g.tr.color} fillOpacity={leadOf(g.tr) ? 1 : focus ? 0.25 : 0.7} stroke={leadOf(g.tr) ? INK : 'none'} strokeWidth={1.5} />)}
             </g>
           )}
-          {tags.map(g => (
-            <text key={`${g.tr.letter}tag`} opacity={leadOf(g.tr) ? 1 : focus ? 0.3 : 0.75} x={g.X + 8} y={g.tagY + 3.5} textAnchor={g.X + 8 + 70 > w ? 'end' : 'start'} dx={g.X + 8 + 70 > w ? -16 : 0}
-              style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', fill: g.tr.color, paintOrder: 'stroke', stroke: BG, strokeWidth: 3 }}>{surname(g.tr.pl.name)}</text>
-          ))}
         </svg>
+        {tips.map(({ tr, X, Y }) => (
+          <span key={`${tr.letter}face`} aria-hidden="true"
+            style={{ position: 'absolute', left: X - FACE / 2, top: Y - FACE / 2, width: FACE, height: FACE, borderRadius: '50%', pointerEvents: 'none', opacity: leadOf(tr) || !focus ? 1 : 0.3,
+              background: tr.pl.headshot ? `${headCrop(tr.pl)}, ${PORTRAIT_BG}` : PORTRAIT_BG, boxShadow: `0 0 0 1.5px ${tr.color}, 0 0 0 3px ${BG}, 0 2px 8px 1px rgba(0, 0, 0, .5)`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 8, fontWeight: 700, color: INK }}>
+            {tr.pl.headshot ? null : initials(tr.pl.name).toUpperCase()}
+          </span>
+        ))}
         {card && !docked && (
           <div style={{ position: 'absolute', top: 8, left: cardLeft > w * 0.6 ? cardLeft - 14 - CARD_W : cardLeft + 14, width: CARD_W, pointerEvents: 'none', zIndex: 5 }}>{card}</div>
         )}

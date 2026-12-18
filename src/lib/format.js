@@ -16,6 +16,14 @@ export const COLORS = {
 
 export const MONO = "'IBM Plex Mono',monospace"
 
+// The headline stats, Ben's sheet's "Percentile Displays": [group, tab it links to, stats].
+// The profile's percentile card shows them by group; the Leaderboard's player card, all in order.
+export const PERCENTILES = [
+  ['Impact', 'impact', ['LIFT', 'DP RAPM', 'AuPM / g', 'BPM', 'Net On', 'Net On/Off']],
+  ['Offense', 'offense', ['Off LIFT', 'OBPM', 'Pts / 75', 'rTS%', 'Load', 'Time of Poss %', 'Passer Rating', 'Outside+']],
+  ['Defense', 'defense', ['Def LIFT', 'Rim Protection Footprint', 'DRTG On', 'DRTG On/Off', 'Forced TOV', 'Def FGA <6ft /36', 'Def FGA Diff%']]
+]
+
 const BLUE = [89, 126, 193]
 const ORANGE = [250, 150, 42]
 const GREY = [122, 117, 112]

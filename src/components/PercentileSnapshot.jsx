@@ -1,16 +1,9 @@
-import { MONO, col, fmt } from '../lib/format.js'
+import { MONO, PERCENTILES, col, fmt } from '../lib/format.js'
 import WindowTag from './WindowTag.jsx'
 import Gloss from './Gloss.jsx'
 import { emptyNote } from '../lib/seasons.js'
 
-// [group name, tab it links to, stat labels] as in the design's SNAPG.
-const GROUPS = [
-  ['Impact', 'impact', ['BPM', 'AuPM / g', 'Net On', 'Net On/Off']],
-  // Offense-tab stats first, then Load & Creation's, each in its tab's order.
-  ['Offense', 'offense', ['Pts / 75', 'rTS%', 'OBPM', 'ScoreVal', 'PlayVal', 'Load', 'Box Creation', 'Passer Rating', 'Time of Poss %', 'cTOV%']],
-  ['Defense', 'defense', ['Def FGA <6ft /36', 'Def FGA Diff%', 'Forced TOV', 'DRTG On', 'Team Def']]
-]
-const rowGrid = { display: 'grid', gridTemplateColumns: '100px minmax(0,1fr) 38px', gap: 8 }
+const rowGrid = { display: 'grid', gridTemplateColumns: '150px minmax(0,1fr) 38px', gap: 8 }
 // Bars and dots slide to the new season's percentile (rows are keyed by stat, so
 // they persist across seasons and players); skipped when the viewer asks for reduced motion.
 const EASE = '.45s cubic-bezier(.2,.8,.2,1)'
@@ -29,7 +22,7 @@ export default function PercentileSnapshot({ profile: p, season: kp, onPickGroup
       <div style={{ position: 'relative', padding: '8px 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {/* A season without values of this type says why, over its empty rows. */}
         {p.seasons[kp].empty && <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', zIndex: 1, fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: '#b3ada6', background: '#2c2a28', border: '1px solid #544f4b', padding: '4px 8px', whiteSpace: 'nowrap' }}>{emptyNote(p.seasons[kp], p.seasonType)}</span>}
-        {GROUPS.map(([name, tab, labels]) => {
+        {PERCENTILES.map(([name, tab, labels]) => {
           // Every stat keeps its row (empty without a value this season), so the card, and
           // the row of cards with it, keeps one height across seasons and season types.
           const rows = labels.map(l => [l, p.stats[l]]).filter(([, s]) => s)

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { fetchFootprint, fetchLonestar, fetchPlayers, fetchProfile, headshotUrl } from '../api.js'
 import { litOf, swingText, toneOf, topPlaceOf, unitOf, worstText } from '../lib/footprint.js'
 import { rowAge } from '../lib/age.js'
-import { MONO, col, fmt } from '../lib/format.js'
+import { MONO, PERCENTILES, col, fmt } from '../lib/format.js'
 import { pctlOf, valueOf } from '../lib/leaderboard.js'
 import { rollingStat } from '../lib/span.js'
 import { starsText } from '../lib/lonestar.js'
@@ -21,7 +21,7 @@ import SplitJersey from './SplitJersey.jsx'
 // name, team, position, age, games and minutes; his footprint as a line of the Footprint
 // tab's icons (those whose swing clears the noise, in its colour, with the tab's place
 // ribbon; hover one for its swing); and three numbers (the stat the table is sorted by,
-// then BPM, Load and rTS% as room allows) with their percentiles. Then his percentiles across the
+// then LIFT, Load and rTS% as room allows) with their percentiles. Then his percentiles across the
 // profile's headline stats; two charts, his career (the stat the table is sorted by, else
 // BPM, as a moving average against the league's, as his profile charts it) and Lonestar's that season (Load and Net with both
 // his stars on and off); and his best and most-used two- and three-man units that
@@ -42,8 +42,7 @@ const SILVER = '#c3c9cf'
 const WORST = '#ef5b30'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
-// The headline stats, as on his profile's percentile card: impact, offense, defense.
-const CARD_STATS = ['BPM', 'Net On/Off', 'Load', 'Box Creation', 'Pts / 75', 'rTS%', 'Passer Rating', 'cTOV%', 'DRTG On', 'Def FGA Diff%']
+const CARD_STATS = PERCENTILES.flatMap(g => g[2])
 // Lonestar's small chart: its frame (a viewBox; it scales to the card's half-width) and
 // its tab's axes (Load 0–80 split at 40, Net −25 to +25 split at 0). The career chart is
 // the profile's season chart's (lib/chart.js).
@@ -371,7 +370,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
   const against = pl.against && (pl.against[0] === pl.against[1] ? pl.against[0].replace('-', '–') : `’${pl.against[0].slice(5)}–’${pl.against[1].slice(5)}`)
   const careerN = profile && (span ? 1 : careerWindow(profile, charted))
   const at = profile ? profile.seasons.findIndex(s => s.season === season) : -1
-  const heroes = [...new Set([sortLabel, 'BPM', 'Load', 'rTS%'])].filter(l => doc.labels.includes(l)).slice(0, 3)
+  const heroes = [...new Set([sortLabel, 'LIFT', 'Load', 'rTS%'])].filter(l => doc.labels.includes(l)).slice(0, 3)
   const rows = CARD_STATS.filter(l => doc.labels.includes(l))
   // The Footprint tab is the regular season's, over whole seasons (not the last 30 days).
   // His jerseys that season or over the span, in the order he wore them (his profile's).

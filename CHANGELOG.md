@@ -4,6 +4,11 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Glossary: new page (GLOSSARY in the nav). Every stat with Ben's note, searchable by name or meaning. Open a stat for this season's league average, the top 10% line and the record, plus its five best 3-, 5- or 7-year runs with headshots. Each category links to the Leaderboard opened on it
+- Ben's reworked DEV sheet: Fit is retired and Transition and Half-court are new categories (20 stats), with DP RAPM, Off-ball gravity, rim footprints and the absolute and relative Shooting+, Outside+ and Midrange+. AuPM, MESH, the Fit and Star Fit stats, assisted shares and Little Things are gone. Every past season comes from his backfill in the new layout
+- Stats round the way Ben's sheet says (Adv Shooting's + stats are whole numbers)
+- Glossary notes keep their % signs (11 notes lost one, e.g. Time of Poss)
+- Leaderboard chart: the » hide button and the minutes/median legend are gone; axis names are easier to read
 - Leaderboard: mark players on the chart. Click a player's headshot in the table and his face replaces his dot on the chart (ringed in his dot's color, no name labels; hover for the name). Click again to unmark, or clear them all from the chip in the chart's corner
 - Leaderboard: a small ‹ › tab on the chart's left edge. ‹ widens the chart to two-thirds of the board, › narrows it back, then folds it away. Hidden on narrow screens, where the chart sits under the table
 - Teams: new UNITS view (TEAMS | UNITS switch). Every team's best 2- to 5-man units, sortable by net, ORTG, DRTG and the four factors, with a MIN filter
@@ -18,10 +23,10 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Leaderboard: opens filtered to the top 50% by minutes (one playoff season stays at 75%)
 - Salaries: Leaderboard chart can plot Salary or Salary % Cap (Player group in the axis picker, chart only)
 - Salaries: 2026-27 now has this summer's signings and rookies (LeBron, John Collins, AJ Dybantsa and about 130 more). Two-way contracts still show none
-- Leaderboard chart: new TREND button (off by default) draws a straight least-squares line, with its r by the legend (the axes go linear while it's on), and colors every player by how far above or below it he sits, naming the 5 best and 5 worst, with the best and worst under the chart. Works for any two stats; with Salary or Salary % Cap on an axis it shows the best and worst value contracts (salary counts as a cost)
+- Leaderboard chart: TREND (off by default) draws one straight least-squares line over the chart, drawing in left to right, with its r at the line's end. Nothing else moves. TEAMS and TREND are toggles with icons and work together
 - Data: past seasons (2000-01 to 2025-26) re-pulled to include low-minute players; on/off and AuPM re-pulled; 2013-14 BPM and rTS% filled in
 - Ben's new metrics: every season 1996-97 to 2026-27 from his Format tab, 43 new stats including LIFT (overall, offense, defense, lineup), Fit, and ScoreVal and PlayVal 2.0. 1996-97 to 1999-00 are now full seasons with every stat
-- Leaderboard and profile: Ben's ten stat categories (Impact, Fit, Load & Creation, Offense, Rim, Shooting, Adv Shooting, Defense, Man Defense, Team) as one row of tabs, lined up with the table. On a narrower screen they fold into one CATEGORY box
+- Leaderboard and profile: Ben's stat categories (Impact, Load & Creation, Offense, Rim, Shooting, Adv Shooting, Defense, Man Defense, Team, Transition, Half-court) as a compact row of tabs. When they don't fit, one CATEGORY box sits in the controls row
 - Offensive role: hover a player's position on the Leaderboard to see it, or filter by it with ROLE (a player with several parts to his role shows under each). The profile header hover shows the season's role where the salary was
 - LIFT is the headline number: the Leaderboard opens sorted by LIFT with its chart on Off LIFT vs Def LIFT, and the Players page ranks everyone by his peak LIFT season (CURRENT by this season's LIFT, team pages too)
 - Leaderboard: top row controls say what they do (Minutes Top 50% with the minutes cutoff, All teams, All roles, player name search). On a phone the filters fold behind a FILTERS button

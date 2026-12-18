@@ -63,11 +63,6 @@ describe('leaderboard', () => {
     expect(drives.pos(25)).toBeGreaterThan(0.95)
     // Lower is better: reversed.
     expect(axisOf(evenVals, true).pos(5)).toBeLessThan(0.5)
-    // Linear: the middle of the range at the centre, one scale, no square root.
-    const flat = axisOf(drivesVals, false, true)
-    expect(flat.root).toBe(false)
-    expect(flat.pos(13)).toBeCloseTo(0.5)
-    expect(flat.pos(7) - flat.pos(1)).toBeCloseTo(flat.pos(25) - flat.pos(19))
   })
 
   test('dots grow by area with minutes', () => {

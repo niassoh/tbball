@@ -73,12 +73,11 @@ export const quantile = (values, q) => {
 // percentiles) goes on a square-root scale first, which evens its two sides, so neither
 // half is stretched much past the other. `pos(v)` is where a value sits, 0–1, better up
 // and right (a lower-is-better stat reversed); `lo` and `hi` are its ends, in the stat's
-// own units. `linear` centres it on the middle of the range instead, no square root: one
-// scale end to end, so a straight line (the chart's TREND) draws straight.
-export const axisOf = (values, lowerBetter = false, linear = false) => {
+// own units.
+export const axisOf = (values, lowerBetter = false) => {
   const vs = values.filter(v => v !== null)
-  const mid = linear ? (Math.min(...vs) + Math.max(...vs)) / 2 : median(vs)
-  const root = !linear && Math.min(...vs) >= 0 && quantile(vs, 0.95) - mid >= 2 * (mid - quantile(vs, 0.05))
+  const mid = median(vs)
+  const root = Math.min(...vs) >= 0 && quantile(vs, 0.95) - mid >= 2 * (mid - quantile(vs, 0.05))
   const f = v => (root ? Math.sqrt(Math.max(0, v)) : v)
   const back = t => (root ? Math.max(0, t) ** 2 : t)
   const m = f(mid)

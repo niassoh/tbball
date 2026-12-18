@@ -5,8 +5,11 @@
 const GLOSSARY = {
   // Impact
   'BPM': 'Backpicks Box Plus-Minus: Ben Taylor’s box-score estimate of a player’s impact, in points per 100 possessions above an average player.',
-  'AuPM': 'Augmented Plus-Minus: an estimate of adjusted plus-minus (RAPM) built from his box score, his on/off numbers and his teammates’ on/off, in points per 100 possessions above average.',
   'AuPM / g': 'AuPM scaled by his minutes into points per game above average, so heavy minutes count for more.',
+  // The sheet's notes have Off and Def swapped (2026-12); its values don't.
+  'DP RAPM': 'Thinking Basketball’s adjusted plus-minus, from the scoreboard only: each season anchored to a decaying prior of up to three seasons back, older ones weighing less.',
+  'Off DP RAPM': 'The offensive half of DP RAPM: adjusted plus-minus on offense, from the scoreboard only, anchored to a decaying prior of up to three seasons back.',
+  'Def DP RAPM': 'The defensive half of DP RAPM: adjusted plus-minus on defense, from the scoreboard only, anchored to a decaying prior of up to three seasons back; above zero is better.',
   'Net On': 'His team’s point differential per 100 possessions while he’s on the floor.',
   'Net On/Off': 'His team’s point differential per 100 possessions with him on the floor, minus with him off it.',
 
@@ -17,8 +20,6 @@ const GLOSSARY = {
   'Time of Poss %': 'The share of his team’s offensive time on the floor that the ball is in his hands (player tracking).',
   'cTOV%': 'Creation-adjusted turnovers: his turnovers as a share of his Load, so a player who handles more of the offense isn’t penalised for simply having the ball more.',
   'Layup Ast%': 'The share of his assists that set up layups, above or below the league’s.',
-  '% of 2s Assisted': 'The share of his made twos that were assisted.',
-  '% of 3s Assisted': 'The share of his made threes that were assisted.',
 
   // Offense
   'Pts / 75': 'Points per 75 possessions, about a starter’s game, so fast and slow teams compare fairly.',

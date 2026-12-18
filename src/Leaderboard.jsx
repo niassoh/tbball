@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
@@ -53,7 +54,8 @@ const AXES = {
   shooting: ['C&S 3s/36', 'C&S 3%'],
   defense: ['Def FGA <6ft /36', 'Def FGA Diff%'],
   team: ['Team Off', 'Team Def'],
-  fit: ['Contender Fit', 'Lottery Fit'],
+  transition: ['Trans pts/75', 'rTrans TS%'],
+  'half-court': ['HC pts/75', 'rHC TS%'],
   'adv-shooting': ['eSQ', 'Shot making'],
   'man-defense': ['Opp Load', 'Adj Matchup Scoring'],
   footprint: ['Rim scoring', 'Rim protection'],
@@ -71,18 +73,19 @@ const NA = 'Unavailable for the last 30 days'
 
 // The stat groups, a tab each, on a row of their own over the board: every one in view and a
 // click away, in the backend's families (value; offense; defense; team), each family's tabs on
-// a rail of its own (index.css .lb-cats). Where the table has the room the row runs its width,
-// edge to edge, the families spread over it; where it hasn't (`room`: the table's width,
+// a rail of its own (index.css .lb-cats), CAT_GAP apart from the left. Where the board has the
+// room they run on one row; where it hasn't (`room`: the board's width,
 // against the tabs' own, side by side, CAT_GAP apart) the row folds into one box, the
-// category on show, that opens every one in its family. A group with a stat filtered
+// category on show, that opens every one in its family: in the controls' row (`slot`), so
+// a lone box doesn't take a row of its own. A group with a stat filtered
 // (`filtered`: labels) carries the filter's mark beside its name; one with nothing to show
 // (`na`: Footprint in the playoffs, Man Defense before 2013-14) is greyed and says why on hover.
 // The picked tab with other views (`views`: [id, name, the tab's note while on], Lonestar's)
 // opens a menu of them from itself, fixed to the page (folded, they're in the box's panel);
 // `view` is the one on show.
 const FAMILY_STARTS = new Set(['creation', 'defense', 'team'])
-const CAT_GAP = 10
-function Groups({ groups, active, pick, filtered, views = [], view, room }) {
+const CAT_GAP = 20
+function Groups({ groups, active, pick, filtered, views = [], view, room, slot }) {
   const [menu, setMenu] = useState(null)
   useEffect(() => {
     if (!menu) return
@@ -123,7 +126,7 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, background: EDGE, border: `1px solid ${EDGE}` }
   return (
     <>
-      <nav ref={nav} aria-label="Stat categories" className={`lb-cats${folded ? ' lb-cats-folded' : ''}`} style={room !== null && !folded ? { width: room } : undefined}>
+      <nav ref={nav} aria-label="Stat categories" className={`lb-cats${folded ? ' lb-cats-folded' : ''}`} >
         {families.map(family => (
           <span key={family[0].id} className="lb-family">
             {family.map(g => {
@@ -147,9 +150,8 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
           </span>
         ))}
       </nav>
-      {folded && (
-        <div className="lb-cats">
-          <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
+      {folded && slot && createPortal(
+        <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
             {close => (
               <>
                 {families.map(family => (
@@ -171,8 +173,8 @@ function Groups({ groups, active, pick, filtered, views = [], view, room }) {
                 )}
               </>
             )}
-          </Popover>
-        </div>
+          </Popover>,
+        slot
       )}
       {menu && !folded && (
         <div role="menu" data-views style={{ position: 'fixed', left: menu.left, top: menu.top, zIndex: 20, display: 'flex', flexDirection: 'column', background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 8px 24px rgba(0,0,0,.5)' }}>
@@ -368,6 +370,7 @@ export default function Leaderboard() {
   const [chart, setChart] = useState(true)
   // The chart at twice the table's width instead of two-thirds of it (its rail's ‹ and ›).
   const [big, setBig] = useState(false)
+  const [catSlot, setCatSlot] = useState(null)
   const [touring, setTouring] = useState(false)
   // The seasons panel held open by the tour.
   const [panelHeld, holdPanel] = useState(false)
@@ -538,14 +541,15 @@ export default function Leaderboard() {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
   }, [doc, top])
-  // The table's width, for the category row to run (Groups); measured here, after the table's
-  // box is in, as the board comes up and whenever it resizes.
-  const [tableW, setTableW] = useState(null)
+  // The board's width (the table and the chart), for the category row to run (Groups): a
+  // category sets the chart's axes as well as the table's columns. Measured here, after the
+  // board's box is in, as it comes up and whenever it resizes.
+  const [boardW, setBoardW] = useState(null)
   const boardUp = !!doc
   useLayoutEffect(() => {
-    const box = wrap.current
+    const box = wrap.current && wrap.current.parentElement
     if (!box) return undefined
-    const measure = () => setTableW(box.offsetWidth)
+    const measure = () => setBoardW(box.offsetWidth)
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(box)
@@ -719,6 +723,8 @@ export default function Leaderboard() {
         <span className="lb-fold" style={{ display: 'contents' }}>
           {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
         </span>
+        {/* The category box, when its tabs haven't the room for a row (Groups). */}
+        <span ref={setCatSlot} style={{ display: 'contents' }}>{doc === null && <Skel w={150} h={30} />}</span>
         <span className="lb-fold" style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
             <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
@@ -731,7 +737,7 @@ export default function Leaderboard() {
           {doc && <TourButton onClick={() => setTouring(true)} />}
         </span>
       </div>
-      {doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} room={tableW} /> : doc === null && <div className="lb-cats"><Skel w={720} h={30} /></div>}
+      {doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} room={boardW} slot={catSlot} /> : null}
 
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc === null && <BoardSkeleton />}

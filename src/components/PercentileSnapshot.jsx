@@ -3,7 +3,9 @@ import WindowTag from './WindowTag.jsx'
 import Gloss from './Gloss.jsx'
 import { emptyNote } from '../lib/seasons.js'
 
-const rowGrid = { display: 'grid', gridTemplateColumns: '150px minmax(0,1fr) 38px', gap: 8 }
+// Long names cut short on this card, so the bars keep their width; hover shows the full name.
+const SHORT = { 'Rim Protection Footprint': 'Rim Protection', 'Def FGA <6ft /36': 'Def FGA <6ft' }
+const rowGrid = { display: 'grid', gridTemplateColumns: '108px minmax(0,1fr) 38px', gap: 8 }
 // Bars and dots slide to the new season's percentile (rows are keyed by stat, so
 // they persist across seasons and players); skipped when the viewer asks for reduced motion.
 const EASE = '.45s cubic-bezier(.2,.8,.2,1)'
@@ -40,7 +42,7 @@ export default function PercentileSnapshot({ profile: p, season: kp, onPickGroup
                 return (
                   <div key={label} style={{ ...rowGrid, alignItems: 'center', height: 23, borderBottom: '1px dashed #3d3a37' }}>
                     <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', minWidth: 0 }}>
-                      <Gloss term={label} style={{ fontSize: 11, fontWeight: 500, color: has ? '#d6d1cb' : '#837d76', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Gloss>
+                      <Gloss term={label} style={{ fontSize: 11, fontWeight: 500, color: has ? '#d6d1cb' : '#837d76', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{SHORT[label] || label}</Gloss>
                       <WindowTag stat={s} />
                     </span>
                     <div style={{ position: 'relative', height: 18, display: 'flex', alignItems: 'center' }}>

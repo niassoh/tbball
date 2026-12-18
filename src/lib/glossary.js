@@ -64,6 +64,7 @@ const GLOSSARY = {
   // Defense
   'Def FGA <6ft /36': 'Shots within six feet of the rim he defends as the nearest defender, per 36 minutes (player tracking).',
   'Def FGA Diff%': 'Opponents’ field-goal percentage on those shots minus what they’d be expected to make; below zero, they shoot worse with him there.',
+  'Rim Protection Footprint': 'An estimate of his impact on opponents’ half-court scoring at the rim, including two-shot free throws.',
   'Forced TOV': 'Turnovers he forces (steals, charges and offensive fouls drawn) per 75 possessions.',
   'DRTG On': 'Opponents’ points per 100 possessions while he’s on the floor.',
   'DRTG Off': 'Opponents’ points per 100 possessions while he’s off the floor.',

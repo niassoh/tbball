@@ -42,7 +42,6 @@ const SILVER = '#c3c9cf'
 const WORST = '#ef5b30'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
-const CARD_STATS = PERCENTILES.flatMap(g => g[2])
 // Lonestar's small chart: its frame (a viewBox; it scales to the card's half-width) and
 // its tab's axes (Load 0–80 split at 40, Net −25 to +25 split at 0). The career chart is
 // the profile's season chart's (lib/chart.js).
@@ -371,7 +370,9 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
   const careerN = profile && (span ? 1 : careerWindow(profile, charted))
   const at = profile ? profile.seasons.findIndex(s => s.season === season) : -1
   const heroes = [...new Set([sortLabel, 'LIFT', 'Load', 'rTS%'])].filter(l => doc.labels.includes(l)).slice(0, 3)
-  const rows = CARD_STATS.filter(l => doc.labels.includes(l))
+  // The profile card's groups, each under its name across both columns (its bars wipe in one after another).
+  const rows = PERCENTILES.map(([name, , labels]) => [name, labels.filter(l => doc.labels.includes(l))]).filter(([, ls]) => ls.length)
+    .flatMap(([name, ls], g) => [{ name, g }, ...ls])
   // The Footprint tab is the regular season's, over whole seasons (not the last 30 days).
   // His jerseys that season or over the span, in the order he wore them (his profile's).
   const layers = profile && profile.jerseys ? profile.jerseys[pl.slug] : null
@@ -466,6 +467,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
       <Section title={doc.type === 'delta' ? 'Δ percentiles' : 'Percentiles'} right={doc.type === 'delta' ? (against ? 'among players in both' : 'among playoff players') : doc.type === 'recent' ? 'last 30 days' : span ? `${spanText || spanYy} ${doc.eras ? `· among ${doc.eras}-yr runs` : 'combined'}` : season.replace('-', '–')}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 16, rowGap: 5 }}>
           {rows.map((l, i) => {
+            if (l.name) return <span key={l.name} style={{ gridColumn: '1 / -1', marginTop: l.g ? 5 : 0, paddingBottom: 2, borderBottom: `1px solid ${RULE}`, ...label, fontSize: 7.5, letterSpacing: '.14em', color: FAINT }}>{l.name}</span>
             const pc = pctlOf(doc, pl, l)
             return (
               <div key={l} style={{ display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr) 26px', gap: 6, alignItems: 'center' }}>

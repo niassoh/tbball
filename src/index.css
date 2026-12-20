@@ -474,7 +474,15 @@ a:hover > .lineup-tile > * { filter: none; }
 @media (max-width: 760px) {
   .gl-body { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; }
   .gl-nav { position: static !important; flex-direction: row !important; overflow-x: auto; gap: 14px !important; scrollbar-width: none; }
+  .gl-sub { display: none !important; }
 }
+/* An entry's bullets: the bold label over its text on a phone; a strip's names narrower. */
+@media (max-width: 560px) {
+  .gl-leads { grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  .gl-leads dd { margin-bottom: 10px !important; }
+  .gl-strip { grid-template-columns: 96px minmax(0, 1fr) 30px !important; gap: 6px 10px !important; }
+}
+.gl-named:hover { text-decoration: underline; text-underline-offset: 3px; }
 @keyframes lb-draw { from { transform: scaleX(0); } }
 .lb-trend-in { transform-box: fill-box; transform-origin: left; animation: lb-draw .45s steps(12, end); }
 /* The trend's r, in the accent as its line lands, easing back to ink. */

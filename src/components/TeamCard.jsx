@@ -126,7 +126,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
 // Its percentiles, as a player's card's but untitled: offense beside defense, each headed, each stat a bar to its
 // percentile (the league's median marked) and its value.
 const SIDES = [
-  ['Offense', [['Adj rORTG', 'Opp-adjusted'], ['Half-Court PPP', 'Half court'], ['3p', '3P%'], ['Rim/FTA Share', 'Rim + FT'], ['LayupAst', 'Layup ast']]],
+  ['Offense', [['Adj rORTG', 'Opp-adjusted'], ['Trans ORTG', 'Transition'], ['3p', '3P%'], ['Rim/FTA Share', 'Rim + FT'], ['LayupAst', 'Layup ast']]],
   ['Defense', [['Adj rDRTG', 'Opp-adjusted'], ['Opp 3p', 'Opp 3P%'], ['Opp Corner3 share', 'Corner 3s'], ['Opp Wide Open 3s/g', 'Open 3s / g'], ['Opp Rim Share', 'Rim share'], ['Opp Rim FG', 'Rim FG%']]]
 ]
 function Percentiles({ x, change }) {
@@ -191,7 +191,7 @@ function Rows({ x, heads, rows, delay }) {
 }
 
 // Its play types: each half-court type's share of the offense as a bar (the league's share
-// marked) and its points a play, coloured by percentile; the rest (transition and the
+// marked) and its points a play (the sheet's PPC), coloured by percentile; the rest (transition and the
 // like) its share alone. Without any of them (the sheet's play types not loaded), no
 // section: the rest would read as 100% transition.
 const TYPES = [['Off-Ball', 'Off-ball'], ['PnR Game', 'PnR'], ['Iso-Post', 'Iso / post']]
@@ -199,14 +199,14 @@ const TYPE_COLS = { display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) 3
 function Playtypes({ x }) {
   const shown = TYPES.filter(([k]) => x.v(`${k} Share`) !== null)
   const rest = Math.max(0, 100 - shown.reduce((s, [k]) => s + x.v(`${k} Share`), 0))
-  const rows = [...shown.map(([k, name]) => ({ name, share: x.v(`${k} Share`), lg: x.lg(`${k} Share`), l: `${k} PPP` })), { name: 'Transition', share: rest, lg: null, l: null, title: 'Transition and the rest' }]
+  const rows = [...shown.map(([k, name]) => ({ name, share: x.v(`${k} Share`), lg: x.lg(`${k} Share`), l: `${k} PPC` })), { name: 'Transition', share: rest, lg: null, l: null, title: 'Transition and the rest' }]
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={TYPE_COLS}>
         <span />
         <span style={{ ...label, fontSize: 8, color: FAINT }}>Share</span>
         <span />
-        <span style={{ ...label, fontSize: 8, color: FAINT, textAlign: 'right' }}>PPP</span>
+        <span style={{ ...label, fontSize: 8, color: FAINT, textAlign: 'right' }}>PPC</span>
       </div>
       {rows.map((r, i) => (
         <div key={r.name} title={r.title || titleOf(x, r.l)} style={TYPE_COLS}>

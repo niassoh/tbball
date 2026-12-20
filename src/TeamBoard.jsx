@@ -26,8 +26,8 @@ import { useLeagueUnits } from './useLeagueUnits.js'
 // every team's runs of 3, 5 or 7 seasons (lib/teamboard.js boardOver). One screen like the
 // Leaderboard (index.css .lb): ORTG against DRTG on
 // the left, each team its logo, and a table on the right of the picked group's stats (the
-// sheet's own categories: Overview, Playtype, Offense, Defense, Home-Away, v Good/Bad, O
-// after D, D after O), a head sorting by its stat, best first, again for worst, each cell
+// sheet's own categories: Overview, Offense, Defense, Off Playtype, Def Playtype, Home-Away,
+// v Good/Bad, O after D, D after O, Poss Game, Health, Last Month), a head sorting by its stat, best first, again for worst, each cell
 // shaded by its percentile among the 30 (blue above the middle, orange below, a style stat
 // in grey), RAW its value or RANK its place among the 30, the league's average along the foot. The team under the pointer in either is lit
 // in the other. A row or a logo opens the team's card in the chart's place (TeamCard).

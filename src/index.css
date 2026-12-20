@@ -65,6 +65,10 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
    would wrap the row folds into its box, on every page at the same width. */
 .site-nav a:hover { color: #ece8e3 !important; }
 .site-nav-menu { display: none; }
+.site-nav-panel { display: none; }
+.site-nav-drop:hover > .site-nav-panel, .site-nav-drop:has(:focus-visible) > .site-nav-panel { display: block; }
+.site-nav-drop.shut > .site-nav-panel { display: none; }
+.site-nav-panel a:hover { background: #2c2a28; }
 @media (max-width: 1000px) { .site-nav-row { display: none !important; } .site-nav-menu { display: inline-flex; } }
 /* The Leaderboard's Δ toggle reads Δ alone on a phone, where its header has no width to spare. */
 @media (max-width: 560px) { .lb-vs { display: none; } }
@@ -727,7 +731,6 @@ a:hover > .lineup-tile > * { filter: none; }
    lights as it passes. */
 .lb-select:focus-visible { outline: 1px solid #a09a93; outline-offset: -1px; }
 .uf-sub td { background-color: #23211f !important; }
-.tb-view[aria-pressed="false"]:hover { color: #ece8e3 !important; }
 
 .lb-find::placeholder { color: #7a746e; }
 

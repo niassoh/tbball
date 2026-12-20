@@ -7,8 +7,9 @@ import BrandMark from './components/BrandMark.jsx'
 import SiteNav from './components/SiteNav.jsx'
 
 // The Glossary: Ben's stats glossary, word for word (lib/glossaryDoc.json, made from his doc
-// by scripts/glossary-doc.mjs): the LIFT essay, every category's entries with their
-// stability strips, and the Stability section. A player his text names wears his face. An
+// by scripts/glossary-doc.mjs): every category's entries with their stability strips, and
+// the Stability section. His LIFT essay is its own page (Lift, at /lift, beside this one
+// under ABOUT). A player his text names wears his face. An
 // entry with Leaderboard stats opens onto who's best at them (thinking-bball
 // lib/glossary.js, off the Leaderboard's own season documents): the five best runs of 3, 5
 // or 7 seasons, face first, and this season's league average, the line into its top 10%
@@ -241,24 +242,69 @@ function Entry({ e, labels, data, stability, open, toggle }) {
   )
 }
 
-export default function Glossary() {
+const LIFT = 'lift-how-it-works'
+
+// Ben's doc with the board's stats, and the players index for the faces.
+function useDoc() {
   const [doc, setDoc] = useState(null)
   const [failed, setFailed] = useState(false)
   const [players, setPlayers] = useState(null)
-  const [find, setFind] = useState('')
-  const [open, setOpen] = useState(() => new Set())
-  const [active, setActive] = useState(null)
-  const sections = useRef({})
   useEffect(() => {
     Promise.all([import('./lib/glossaryDoc.json'), fetchGlossary()]).then(([text, data]) => setDoc({ ...text.default, data }), () => setFailed(true))
     fetchPlayers().then(list => setPlayers(new Map((list || []).map(p => [p.slug, p]))), () => {})
   }, [])
+  return { doc, failed, players }
+}
+
+function Head({ at }) {
+  return (
+    <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
+      <BrandMark />
+      <SiteNav at={at} />
+    </header>
+  )
+}
+
+const h1 = { margin: 0, fontFamily: SANS, fontSize: 44, fontWeight: 800, letterSpacing: '-.02em', color: INK }
+
+// Ben's LIFT essay, as an article, its + opening onto who's best at the four LIFTs.
+export function Lift() {
+  const { doc, failed, players } = useDoc()
+  const [open, setOpen] = useState(false)
+  const s = doc?.sections.find(x => x.id === LIFT)
+  const labels = s ? s.stats.filter(l => doc.data.stats[l]) : []
+  return (
+    <main style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
+      <Head at="lift" />
+      <article style={{ maxWidth: 720, margin: '0 auto', padding: '44px 0 120px' }}>
+        {failed && <p style={label}>LIFT didn’t load. Try again in a moment.</p>}
+        {s && (
+          <Players.Provider value={players}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+              <h1 style={h1}>{s.name}</h1>
+              {labels.length > 0 && <Toggle open={open} onClick={() => setOpen(o => !o)} name={s.name} />}
+            </div>
+            {open && <div style={{ marginBottom: 28 }}><Best labels={labels} data={doc.data} /></div>}
+            <Blocks blocks={s.blocks} stability={doc.stability} />
+          </Players.Provider>
+        )}
+      </article>
+    </main>
+  )
+}
+
+export default function Glossary() {
+  const { doc, failed, players } = useDoc()
+  const [find, setFind] = useState('')
+  const [open, setOpen] = useState(() => new Set())
+  const [active, setActive] = useState(null)
+  const sections = useRef({})
   // Each section with the entries the search leaves; the long sections stay while their text has it.
   const shown = useMemo(() => {
     if (!doc) return []
     const q = fold(find.trim())
     const has = (name, blocks) => !q || fold(name).includes(q) || fold(blocks.map(blockText).join(' ')).includes(q)
-    return doc.sections.map(s => ({ ...s, hits: s.entries.filter(e => has(e.name, e.blocks)), whole: !s.entries.length && has(s.name, s.blocks) }))
+    return doc.sections.filter(s => s.id !== LIFT).map(s => ({ ...s, hits: s.entries.filter(e => has(e.name, e.blocks)), whole: !s.entries.length && has(s.name, s.blocks) }))
   }, [doc, find])
   const visible = shown.filter(s => s.whole || s.hits.length)
   // The section whose top is under the top third of the window is lit on the left.
@@ -282,12 +328,9 @@ export default function Glossary() {
   const statsOf = ids => (ids || []).filter(l => doc.data.stats[l])
   return (
     <main style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
-      <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
-        <BrandMark />
-        <SiteNav at="glossary" />
-      </header>
+      <Head at="glossary" />
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '44px 0 120px' }}>
-        <h1 style={{ margin: 0, fontFamily: SANS, fontSize: 44, fontWeight: 800, letterSpacing: '-.02em', color: INK }}>Glossary</h1>
+        <h1 style={h1}>Glossary</h1>
         <label style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 10, maxWidth: 520, height: 40, padding: '0 12px', border: `1px solid ${EDGE}` }}>
           <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
           <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Search stats" placeholder="a stat, or what it measures" spellCheck={false}

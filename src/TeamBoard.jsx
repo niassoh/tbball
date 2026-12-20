@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchTeamboard, fetchTeamboardSeasons } from './api.js'
 import { MONO, fmt, heat, ord } from './lib/format.js'
 import { ranked } from './lib/leaderboard.js'
@@ -34,11 +34,11 @@ import { useLeagueUnits } from './useLeagueUnits.js'
 // Δ VS PREV (the Leaderboard's switch) sets each season against the one before, or a
 // combined span against as many seasons before it (lib/teamboard.js teamChange); none for
 // runs or the first season. /teams?season=2018-19&team=PHI opens on that season with
-// that team's card open (a player page's team name links here). UNITS turns the board to
-// the teams' units (UnitsBoard: a table of the 30 by their units of one size beside the
-// unit field) over the same seasons; a team there (or a card's ALL UNITS) opens its units
-// (UnitsView) as a card over the field. &view=units in the address (with &team= for a team's),
-// so a player page's lineups can link to it.
+// that team's card open (a player page's team name links here). /units, its own page in
+// the nav, is the teams' units (UnitsBoard: a table of the 30 by their units of one size
+// beside the unit field) over the same seasons; a team there (or a card's ALL UNITS) opens
+// its units (UnitsView) as a card over the field, ?team= in the address, so a player
+// page's lineups can link to it.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -72,29 +72,6 @@ const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, te
 const RECORD = ['Wins', 'Losses']
 // A head's name where the sheet's is cryptic.
 const NAMES = { 'LA Bayes Win-pace': 'Luck Adjusted\nBayes Win-pace' }
-// The board's two views, the page's main switch: larger and brighter than the board's
-// keys, the lit one underlined in the accent, each with a mark (a team's crest; a unit's
-// grid of players).
-const VIEWS = [['teams', 'Teams'], ['units', 'Units']]
-const ViewMark = ({ v }) => (
-  <svg aria-hidden="true" width="9" height="9" viewBox="0 0 11 11" fill="currentColor">
-    {v === 'teams'
-      ? <path d="M1 1h9v5.5L5.5 10 1 6.5z" />
-      : [0, 4, 8].flatMap(x => [0, 4, 8].map(y => <rect key={`${x}${y}`} x={x} y={y} width="3" height="3" />))}
-  </svg>
-)
-function ViewSwitch({ view, set }) {
-  return (
-    <div role="group" aria-label="Board" style={{ display: 'flex', border: `1px solid ${EDGE}`, flex: 'none' }}>
-      {VIEWS.map(([v, name]) => (
-        <button key={v} type="button" aria-pressed={view === v} onClick={() => set(v)} className="tb-view"
-          style={{ height: 22, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, background: view === v ? '#3a3734' : 'transparent', boxShadow: view === v ? 'inset 0 -2px 0 var(--accent)' : 'none', color: view === v ? INK : DIM, fontFamily: MONO, fontSize: 10, fontWeight: view === v ? 800 : 600, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer' }}>
-          <ViewMark v={v} />{name}
-        </button>
-      ))}
-    </div>
-  )
-}
 const UNIT_SIZES = [2, 3, 4, 5]
 // UNITS' minutes qualifier, as the Leaderboard's MIN: all the league's units in the pool
 // (lib/unitsView.js minutesCut), or the top half, quarter or tenth of them by minutes
@@ -226,29 +203,22 @@ export default function TeamBoard() {
   const [hot, setHot] = useState(null)
   const [picked, setPicked] = useState(() => params.get('team'))
   const close = useCallback(() => setPicked(null), [])
-  // UNITS mode, its unit size, and the team whose units are open in it, if any (a card
-  // open under it stays open).
-  const [unitsMode, setUnitsMode] = useState(() => params.get('view') === 'units')
+  // The Units page (the same board: going between the two keeps its seasons and an open
+  // card), its unit size, and the team whose units are open in it, if any.
+  const unitsMode = !!useMatch('/units')
+  const navigate = useNavigate()
   const [unitK, setUnitK] = useState(3)
   const [unitGroup, setUnitGroup] = useState('overview')
   const [unitTop, setUnitTop] = useState(UNIT_TOP)
-  const [unitsOf, setUnitsOf] = useState(() => (params.get('view') === 'units' ? params.get('team') : null))
-  const closeUnits = useCallback(() => setUnitsOf(null), [])
-  const openUnits = useCallback(team => { setUnitsMode(true); setUnitsOf(team) }, [])
-  useEffect(() => {
-    setParams(p => {
-      const next = new URLSearchParams(p)
-      if (unitsMode) {
-        next.set('view', 'units')
-        if (unitsOf) next.set('team', unitsOf)
-        else next.delete('team')
-      } else if (next.get('view')) {
-        next.delete('view')
-        next.delete('team')
-      }
-      return next
-    }, { replace: true })
-  }, [unitsMode, unitsOf, setParams])
+  const unitsOf = unitsMode ? params.get('team') : null
+  const setUnitsOf = useCallback(team => setParams(p => {
+    const next = new URLSearchParams(p)
+    if (team) next.set('team', team)
+    else next.delete('team')
+    return next
+  }, { replace: true }), [setParams])
+  const closeUnits = useCallback(() => setUnitsOf(null), [setUnitsOf])
+  const openUnits = useCallback(team => navigate(`/units?team=${team}`), [navigate])
   // A row opens its card, or closes it when it's the one open.
   const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
   const [seasons, setSeasons] = useState(null)
@@ -324,11 +294,12 @@ export default function TeamBoard() {
     <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
       <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
         <BrandMark />
-        <SiteNav at="teams" />
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <ViewSwitch view={unitsMode ? 'units' : 'teams'} set={m => { setUnitsMode(m === 'units'); setUnitsOf(null) }} />
-          <DeltaToggle on={changing && !unitsMode} set={setDelta} disabled={unitsMode || !prior.length} who="team" />
-        </span>
+        <SiteNav at={unitsMode ? 'units' : 'teams'} />
+        {!unitsMode && (
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <DeltaToggle on={changing} set={setDelta} disabled={!prior.length} who="team" />
+          </span>
+        )}
       </header>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
         {seasons && span

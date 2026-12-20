@@ -4,16 +4,19 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Nav: TEAMS and ABOUT open a small menu on hover. TEAMS holds Team stats and Units, each its own page; ABOUT (was GLOSSARY) holds LIFT and Glossary
+- LIFT page (ABOUT › LIFT): Ben's LIFT essay as an article. Under its stability claim, a chart of every player's LIFT one season against the next, with the correlation worked out live for LIFT, offense, defense and BPM. Filter by minutes and seasons; hover a dot for the player, click for his profile at that season
+- About pages: a player named in the text links to the season it means (Steph Curry's 2016 opens his 2015-16)
 - Careers (unlisted, at /careers): an explorer in the side panel to browse every career by offensive role, each with its count, sorted by best 3 year (his best three seasons in a row), 1 year or recent. Hovering a card previews it on the chart without moving the axes; clicking a charted player's card takes him off. The chart opens on LIFT, smoothed over three years. Each line ends in the player's face (the Leaderboard chart's round headshot, smaller) instead of his name
 - Percentiles: the profile's card and the Leaderboard's player card show Ben's Percentile Displays, 21 stats: Impact (LIFT, DP RAPM, AuPM / g, BPM, Net On, Net On/Off), Offense (Off LIFT, OBPM, Pts / 75, rTS%, Load, Time of Poss %, Passer Rating, Outside+) and Defense (Def LIFT, Rim Protection Footprint, DRTG On, DRTG On/Off, Forced TOV, Def FGA <6ft /36, Def FGA Diff%). The player card lists them under small Impact, Offense and Defense headings, and its three top numbers lead with LIFT instead of BPM. On the profile's card, Rim Protection Footprint and Def FGA <6ft /36 read Rim Protection and Def FGA <6ft so the bars keep their width; hover for the full name and its definition
-- Glossary: new page (GLOSSARY in the nav). Every stat with Ben's note, searchable by name or meaning. Open a stat for this season's league average, the top 10% line and the record, plus its five best 3-, 5- or 7-year runs with headshots. Each category links to the Leaderboard opened on it
+- Glossary (ABOUT › GLOSSARY): every stat from Ben's stats glossary with its one-line definition, searchable. Open a stat for his "How to use it", this season's league average, the top 10% line and the record, plus its five best 3-, 5- or 7-year runs with headshots. Each category links to the Leaderboard opened on it
 - Ben's reworked DEV sheet: Fit is retired and Transition and Half-court are new categories (20 stats), with DP RAPM, Off-ball gravity, rim footprints and the absolute and relative Shooting+, Outside+ and Midrange+. AuPM, MESH, the Fit and Star Fit stats, assisted shares and Little Things are gone. Every past season comes from his backfill in the new layout
 - Stats round the way Ben's sheet says (Adv Shooting's + stats are whole numbers)
 - Glossary notes keep their % signs (11 notes lost one, e.g. Time of Poss)
 - Leaderboard chart: the » hide button and the minutes/median legend are gone; axis names are easier to read
 - Leaderboard: mark players on the chart. Click a player's headshot in the table and his face replaces his dot on the chart (ringed in his dot's color, no name labels; hover for the name). Click again to unmark, or clear them all from the chip in the chart's corner
 - Leaderboard: a small ‹ › tab on the chart's left edge. ‹ widens the chart to two-thirds of the board, › narrows it back, then folds it away. Hidden on narrow screens, where the chart sits under the table
-- Teams: new UNITS view (TEAMS | UNITS switch). Every team's best 2- to 5-man units, sortable by net, ORTG, DRTG and the four factors, with a MIN filter
+- Teams: new Units page (TEAMS › UNITS). Every team's best 2- to 5-man units, sortable by net, ORTG, DRTG and the four factors, with a MIN filter
 - Units: net is now ORTG minus DRTG, matching pbpstats and Lonestar
 - Units card: players run guards to centers in Guards / Forwards / Centers lanes (from the sheet's position estimate that season), so each row's dots show the lineup's shape. New SIZE column (average position, 1 PG to 5 C) sorts small-ball to big
 - Units card: click a player's face for only the units with him, again for units without him, again to clear. Picks stack and stay when you switch between 2- and 5-man

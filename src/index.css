@@ -479,6 +479,7 @@ a:hover > .lineup-tile > * { filter: none; }
   .gl-body { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; }
   .gl-nav { position: static !important; flex-direction: row !important; overflow-x: auto; gap: 14px !important; scrollbar-width: none; }
   .gl-sub { display: none !important; }
+  .gl-carry { grid-template-columns: minmax(0, 1fr) !important; }
 }
 /* A strip's names narrower on a phone. */
 @media (max-width: 560px) {

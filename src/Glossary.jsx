@@ -5,6 +5,7 @@ import { MONO, fmt } from './lib/format.js'
 import { initials } from './lib/teams.js'
 import BrandMark from './components/BrandMark.jsx'
 import SiteNav from './components/SiteNav.jsx'
+import Carryover from './components/Carryover.jsx'
 
 // The Glossary, from Ben's stats glossary (lib/glossaryDoc.json, made from his doc by
 // scripts/glossary-doc.mjs): each category's stats, each by its name and his one-line
@@ -276,12 +277,16 @@ const lede = nodes => (typeof nodes[0] === 'string' && nodes[0].startsWith(SPELL
 const h1 = { margin: 0, fontFamily: SANS, fontSize: 44, fontWeight: 800, letterSpacing: '-.02em', color: INK }
 
 // Ben's LIFT essay, as an article (his heading's "how it works" dropped, his opening
-// paragraph its lede), its + opening onto who's best at the four LIFTs.
+// paragraph its lede, his stability strip the carryover chart), its + opening onto who's
+// best at the four LIFTs.
 export function Lift() {
   const { doc, failed, players } = useDoc()
   const [open, setOpen] = useState(false)
   const s = doc?.sections.find(x => x.id === LIFT)
   const labels = s ? s.stats.filter(l => doc.data.stats[l]) : []
+  // His stability strip gives way to the carryover chart, which works the numbers out.
+  const strip = s ? s.blocks.findIndex(b => b[0] === 'strip') : -1
+  const cut = strip < 0 ? s?.blocks.length : strip
   return (
     <main style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
       <Head at="lift" />
@@ -295,7 +300,9 @@ export function Lift() {
             </div>
             {open && <div style={{ marginBottom: 28 }}><Best labels={labels} data={doc.data} /></div>}
             <p style={{ ...prose, margin: '0 0 20px', fontSize: 18, lineHeight: 1.55, color: INK }}>{lede(s.blocks[0].slice(1))}</p>
-            <Blocks blocks={s.blocks.slice(1)} stability={doc.stability} />
+            <Blocks blocks={s.blocks.slice(1, cut)} stability={doc.stability} />
+            <Carryover players={players} />
+            <Blocks blocks={s.blocks.slice(cut + 1)} stability={doc.stability} />
           </Players.Provider>
         )}
       </article>

@@ -55,6 +55,8 @@ export const fetchLeaderboard = (season, playoffs = false, delta = false) => {
 }
 // The last 30 days of the latest regular season, in a season's shape.
 export const fetchGlossary = () => getJson(api('glossary', 'glossary.json'))
+// Each player's LIFT and BPM one season against the next (the LIFT page's chart).
+export const fetchCarryover = () => getJson(api('carryover', 'carryover.json'))
 export const fetchLeaderboardRecent = () => getJson(api('leaderboard/recent', 'leaderboard/recent.json'))
 // The Team board: its seasons, and every team's season from the team sheet (thinking-bball
 // lib/teamboard.js).

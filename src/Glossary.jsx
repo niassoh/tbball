@@ -6,15 +6,16 @@ import { initials } from './lib/teams.js'
 import BrandMark from './components/BrandMark.jsx'
 import SiteNav from './components/SiteNav.jsx'
 
-// The Glossary: Ben's stats glossary, word for word (lib/glossaryDoc.json, made from his doc
-// by scripts/glossary-doc.mjs): every category's entries with their stability strips, and
-// the Stability section. His LIFT essay is its own page (Lift, at /lift, beside this one
-// under ABOUT). A player his text names wears his face. An
-// entry with Leaderboard stats opens onto who's best at them (thinking-bball
-// lib/glossary.js, off the Leaderboard's own season documents): the five best runs of 3, 5
-// or 7 seasons, face first, and this season's league average, the line into its top 10%
-// and the best season on record. The sections down the left follow the reading, the lit
-// one listing its entries; the search narrows to the entries whose name or text has it.
+// The Glossary, from Ben's stats glossary (lib/glossaryDoc.json, made from his doc by
+// scripts/glossary-doc.mjs): each category's stats, each by its name and his one-line
+// definition, and the Stability section. His LIFT essay is its own page (Lift, at /lift,
+// beside this one under ABOUT). A stat opens onto his "How to use it", unlabeled, and,
+// for Leaderboard stats, who's best at them (thinking-bball lib/glossary.js, off the
+// Leaderboard's own season documents): the five best runs of 3, 5 or 7 seasons, face first,
+// and this season's league average, the line into its top 10% and the best season on
+// record. His other notes and examples, and each stat's stability strip, stay in the doc.
+// A player his text names wears his face. The sections down the left follow the reading,
+// the lit one listing its entries; the search narrows to the stats whose name or text has it.
 const INK = '#ece8e3'
 const SOFT = '#c9c3bc'
 const DIM = '#b3ada6'
@@ -35,6 +36,9 @@ const blockText = b => (b[0] === 'ul' ? b[1].map(li => li.map(flat).join('')).jo
     : b[0] === 'strip' ? '' : b.slice(1).map(flat).join(''))
 // The strips' scale, as on Ben's: .1 to 1.
 const stripX = v => `${((v - 0.1) / 0.9) * 100}%`
+// An entry's one-line definition, and his "How to use it", if it has one, without its label.
+const defOf = e => e.blocks[0].slice(1)
+const howTo = e => e.blocks.find(b => b[0] === 'ul')?.[1].find(li => Array.isArray(li[0]) && li[0][0] === 'b' && flat(li[0]).trim() === 'How to use it:')?.slice(1)
 
 // Players by slug (the players index), for the faces in the text.
 const Players = createContext(null)
@@ -68,9 +72,9 @@ function Rich({ n }) {
 const rich = items => items.map((k, i) => <Rich key={i} n={k} />)
 
 // Year-to-year stability, Ben's strip: every stat in the glossary a gray dot (drawn once, as
-// the track's background), the line he marks, and these stats in blue. In an entry its names
-// sit in the bullets' label column; elsewhere it carries his images' caption.
-function Strip({ title, rows, entry, stability }) {
+// the track's background), the line he marks, and these stats in blue, under his images'
+// caption.
+function Strip({ title, rows, stability }) {
   const track = useMemo(() => {
     const dots = stability.all.map(v => `<circle cx='${stripX(v)}' cy='8' r='2.6' fill='${FAINT}' fill-opacity='.4'/>`).join('')
     const mark = stripX(stability.mark)
@@ -80,7 +84,7 @@ function Strip({ title, rows, entry, stability }) {
   return (
     <figure style={{ margin: '14px 0 4px' }}>
       {title && <figcaption style={{ ...label, fontSize: 10, color: INK, marginBottom: 8 }}>{title}</figcaption>}
-      <div className="gl-strip" style={{ display: 'grid', gridTemplateColumns: `${entry ? '136px' : 'minmax(0, 210px)'} minmax(0, 1fr) 34px`, alignItems: 'center', gap: entry ? '6px 16px' : '6px 14px' }}>
+      <div className="gl-strip" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 210px) minmax(0, 1fr) 34px', alignItems: 'center', gap: '6px 14px' }}>
         {rows.map(([name, v]) => [
           <span key={`${name}n`} style={{ fontFamily: SANS, fontSize: 12, lineHeight: 1.3, color: DIM }}>{name}</span>,
           <span key={`${name}t`} style={{ position: 'relative', height: 16, background: track }}>
@@ -89,7 +93,7 @@ function Strip({ title, rows, entry, stability }) {
           <span key={`${name}v`} style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: BLUE, textAlign: 'right' }}>{v.toFixed(2).replace(/^0/, '')}</span>
         ])}
       </div>
-      {!entry && <figcaption style={{ ...label, fontSize: 9.5, letterSpacing: '.06em', textTransform: 'none', color: FAINT, marginTop: 8 }}>Year-to-year stability · gray dots: every stat in this glossary · line: average (.81)</figcaption>}
+      <figcaption style={{ ...label, fontSize: 9.5, letterSpacing: '.06em', textTransform: 'none', color: FAINT, marginTop: 8 }}>Year-to-year stability · gray dots: every stat in this glossary · line: average (.81)</figcaption>
     </figure>
   )
 }
@@ -112,29 +116,17 @@ function Table({ head, rows }) {
   )
 }
 
-// A run of Ben's blocks. An entry's bullets lead with a bold label ("What it measures:"),
-// set to the left of their text; elsewhere a list is a plain list.
-function Blocks({ blocks, entry = false, stability }) {
+// A run of Ben's blocks. His headings read as an article's subheads, but one over a table
+// (Overall, Offense, Defense) is the table's caption.
+function Blocks({ blocks, stability }) {
   return blocks.map((b, i) => {
     const [kind, ...rest] = b
     if (kind === 'p') return <p key={i} style={prose}>{rich(rest)}</p>
-    if (kind === 'h4') return <h4 key={i} style={{ ...label, fontSize: 12, color: INK, margin: '28px 0 10px' }}>{rich(rest)}</h4>
+    if (kind === 'h4' && blocks[i + 1]?.[0] === 'table') return <h4 key={i} style={{ ...label, fontSize: 12, color: INK, margin: '28px 0 10px' }}>{rich(rest)}</h4>
+    if (kind === 'h4') return <h4 key={i} style={{ margin: '40px 0 12px', fontFamily: SANS, fontSize: 20, fontWeight: 700, letterSpacing: '-.01em', color: INK }}>{rich(rest)}</h4>
     if (kind === 'h5') return <h5 key={i} style={{ margin: '22px 0 8px', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: DIM }}>{rich(rest)}</h5>
     if (kind === 'table') return <Table key={i} head={rest[0]} rows={rest[1]} />
-    if (kind === 'strip') return <Strip key={i} {...rest[0]} entry={entry} stability={stability} />
-    if (entry) {
-      return (
-        <dl key={i} className="gl-leads" style={{ margin: '4px 0 6px', display: 'grid', gridTemplateColumns: '136px minmax(0, 1fr)', gap: '8px 16px' }}>
-          {rest[0].map((li, j) => {
-            const lead = Array.isArray(li[0]) && li[0][0] === 'b'
-            return [
-              <dt key={`${j}l`} style={{ ...label, fontSize: 10, color: FAINT, paddingTop: 4 }}>{lead ? flat(li[0]) : ''}</dt>,
-              <dd key={`${j}t`} style={{ ...prose, margin: 0, fontSize: 14.5 }}>{rich(lead ? li.slice(1) : li)}</dd>
-            ]
-          })}
-        </dl>
-      )
-    }
+    if (kind === 'strip') return <Strip key={i} {...rest[0]} stability={stability} />
     return (
       <ul key={i} style={{ margin: '0 0 14px', padding: 0, listStyle: 'none' }}>
         {rest[0].map((li, j) => (
@@ -218,26 +210,26 @@ function Best({ labels, data }) {
 
 function Toggle({ open, onClick, name }) {
   return (
-    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} who's best at ${name}`}
+    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} more on ${name}`}
       style={{ marginLeft: 'auto', width: 24, height: 24, flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: `1px solid ${open ? INK : EDGE}`, background: 'transparent', color: open ? INK : DIM, cursor: 'pointer', fontFamily: MONO, fontSize: 13, lineHeight: 1 }}>
       {open ? '−' : '+'}
     </button>
   )
 }
 
-function Entry({ e, labels, data, stability, open, toggle }) {
+function Entry({ e, labels, data, open, toggle }) {
+  const use = howTo(e)
   return (
     <article id={e.id} style={{ borderTop: `1px solid ${RULE}`, scrollMarginTop: 'calc(var(--head-h) + 20px)' }}>
-      <div style={{ padding: '20px 16px 14px', background: open ? '#2a2826' : 'transparent' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+      <div style={{ padding: '18px 16px', background: open ? '#2a2826' : 'transparent' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
           <h3 style={{ margin: 0, fontFamily: MONO, fontSize: 15, fontWeight: 700, letterSpacing: '.02em', color: INK }}>{e.name}</h3>
-          {labels.length > 0 && <Toggle open={open} onClick={toggle} name={e.name} />}
+          {(use || labels.length > 0) && <Toggle open={open} onClick={toggle} name={e.name} />}
         </div>
-        <div style={{ maxWidth: 720 }}>
-          <Blocks blocks={e.blocks} entry stability={stability} />
-        </div>
+        <p style={{ ...prose, margin: 0, maxWidth: 720 }}>{rich(defOf(e))}</p>
+        {open && use && <p style={{ ...prose, margin: '12px 0 0', maxWidth: 720 }}>{rich(use)}</p>}
       </div>
-      {open && <Best labels={labels} data={data} />}
+      {open && labels.length > 0 && <Best labels={labels} data={data} />}
     </article>
   )
 }
@@ -267,7 +259,8 @@ function Head({ at }) {
 
 const h1 = { margin: 0, fontFamily: SANS, fontSize: 44, fontWeight: 800, letterSpacing: '-.02em', color: INK }
 
-// Ben's LIFT essay, as an article, its + opening onto who's best at the four LIFTs.
+// Ben's LIFT essay, as an article (his heading's "how it works" dropped, his opening
+// paragraph its lede), its + opening onto who's best at the four LIFTs.
 export function Lift() {
   const { doc, failed, players } = useDoc()
   const [open, setOpen] = useState(false)
@@ -281,11 +274,12 @@ export function Lift() {
         {s && (
           <Players.Provider value={players}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
-              <h1 style={h1}>{s.name}</h1>
-              {labels.length > 0 && <Toggle open={open} onClick={() => setOpen(o => !o)} name={s.name} />}
+              <h1 style={h1}>LIFT</h1>
+              {labels.length > 0 && <Toggle open={open} onClick={() => setOpen(o => !o)} name="LIFT" />}
             </div>
             {open && <div style={{ marginBottom: 28 }}><Best labels={labels} data={doc.data} /></div>}
-            <Blocks blocks={s.blocks} stability={doc.stability} />
+            <p style={{ ...prose, margin: '0 0 20px', fontSize: 18, lineHeight: 1.55, color: INK }}>{rich(s.blocks[0].slice(1))}</p>
+            <Blocks blocks={s.blocks.slice(1)} stability={doc.stability} />
           </Players.Provider>
         )}
       </article>
@@ -304,7 +298,7 @@ export default function Glossary() {
     if (!doc) return []
     const q = fold(find.trim())
     const has = (name, blocks) => !q || fold(name).includes(q) || fold(blocks.map(blockText).join(' ')).includes(q)
-    return doc.sections.filter(s => s.id !== LIFT).map(s => ({ ...s, hits: s.entries.filter(e => has(e.name, e.blocks)), whole: !s.entries.length && has(s.name, s.blocks) }))
+    return doc.sections.filter(s => s.id !== LIFT).map(s => ({ ...s, hits: s.entries.filter(e => has(e.name, [['p', ...defOf(e), ' ', ...(howTo(e) || [])]])), whole: !s.entries.length && has(s.name, s.blocks) }))
   }, [doc, find])
   const visible = shown.filter(s => s.whole || s.hits.length)
   // The section whose top is under the top third of the window is lit on the left.
@@ -366,11 +360,6 @@ export default function Glossary() {
                 })}
               </nav>
               <div>
-                {!find.trim() && (
-                  <div style={{ marginBottom: 44, padding: '18px 20px 6px', border: `1px solid ${RULE}`, maxWidth: 760 }}>
-                    {doc.intro.map((b, i) => <p key={i} style={{ ...prose, fontSize: 14, color: DIM }}>{rich(b.slice(1))}</p>)}
-                  </div>
-                )}
                 {!visible.length && <p style={{ ...label, margin: 0 }}>No stat matches “{find}”</p>}
                 {visible.map(s => {
                   const group = doc.data.groups.find(g => g.name === s.name)
@@ -390,7 +379,7 @@ export default function Glossary() {
                       )}
                       {s.hits.length > 0 && (
                         <div style={{ borderBottom: `1px solid ${RULE}` }}>
-                          {s.hits.map(e => <Entry key={e.id} e={e} labels={statsOf(e.stats)} data={doc.data} stability={doc.stability} open={open.has(e.id)} toggle={() => toggle(e.id)} />)}
+                          {s.hits.map(e => <Entry key={e.id} e={e} labels={statsOf(e.stats)} data={doc.data} open={open.has(e.id)} toggle={() => toggle(e.id)} />)}
                         </div>
                       )}
                     </section>

@@ -480,10 +480,8 @@ a:hover > .lineup-tile > * { filter: none; }
   .gl-nav { position: static !important; flex-direction: row !important; overflow-x: auto; gap: 14px !important; scrollbar-width: none; }
   .gl-sub { display: none !important; }
 }
-/* An entry's bullets: the bold label over its text on a phone; a strip's names narrower. */
+/* A strip's names narrower on a phone. */
 @media (max-width: 560px) {
-  .gl-leads { grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
-  .gl-leads dd { margin-bottom: 10px !important; }
   .gl-strip { grid-template-columns: 96px minmax(0, 1fr) 30px !important; gap: 6px 10px !important; }
 }
 .gl-named:hover { text-decoration: underline; text-underline-offset: 3px; }

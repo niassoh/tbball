@@ -4,6 +4,10 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Player stats are now exactly the columns in Ben's sheet, in his order. Impact runs Off LIFT, Def LIFT, LIFT, LIFT on Tm (Lineup LIFT is gone). Rim Scoring Footprint is now Rim Impact. On-Ball D, Help D, D On-ball vs pos, D Help vs pos, rRim2FT and Rim2FT are gone. The shooting splits run Pullup, C&S, Wide Open
+- Every past player season (1996-97 to 2025-26) is reloaded from Ben's reworked export, so LIFT and other values changed (Jokić's 2025-26 LIFT is now 8.9, was 11.1). The LIFT page's carryover chart now matches his text: LIFT .86, offense .87, defense .88
+- Team stats: Ben's new team sheet. Categories are Overview, Offense, Defense, Off Playtype, Def Playtype, Home-Away, v Good/Bad, O after D, D after O, Poss Game, Health and Last Month, adding transition, first-chance offense, defensive play types, rebounding and turnover margins, and health. Every season from 2013-14 is in his new layout, and the season being played is pulled from his sheet each day. The league average row is the average of the 30 teams
+- Team card: play types show points per play as PPC (Ben's name), and Transition replaces Half court in the Offense list
 - Nav: TEAMS and ABOUT open a small menu on hover. TEAMS holds Team stats and Units, each its own page; ABOUT (was GLOSSARY) holds LIFT and Glossary
 - LIFT page (ABOUT › LIFT): Ben's LIFT essay as an article. Under its stability claim, a chart of every player's LIFT one season against the next, with the correlation worked out live for LIFT, offense, defense and BPM. Filter by minutes and seasons; hover a dot for the player, click for his profile at that season
 - About pages: a player named in the text links to the season it means (Steph Curry's 2016 opens his 2015-16)

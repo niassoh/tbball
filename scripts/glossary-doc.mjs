@@ -2,8 +2,8 @@
 // src/lib/glossaryDoc.json, its words kept exactly:
 //   node scripts/glossary-doc.mjs "<path to TBNet Stats Glossary.html>"
 // What the export can't carry is kept here: the Leaderboard stats each entry opens onto,
-// the year-to-year stability values (read off his strip images) and the players his
-// examples name, who get a face.
+// the year-to-year stability values (read off his strip images), the players his
+// examples name, who get a face, and the season each mention means.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 // Each entry's (and the LIFT section's) stats, by Ben's anchor, as glossary.json names them.
@@ -73,6 +73,20 @@ const PLAYERS = {
   Clingan: 'donovan-clingan', 'Jalen Duren': 'jalen-duren', Duren: 'jalen-duren', 'Daniss Jenkins': 'daniss-jenkins',
   'Dyson Daniels': 'dyson-daniels', 'Stephon Castle': 'stephon-castle', 'Josh Okogie': 'josh-okogie'
 }
+// The season a mention means, as profiles name seasons, so its link opens on it. Ben dates
+// a season by the year it ends ("Steph Curry's 2016" is 2015-16); a pair he names as
+// teammates, the season they won with that (the Lakers' title; the 73-win Warriors).
+// Every number in the entries is from DATA_SEASON, as his opening note says.
+const SEASONS = [
+  [/Steph Curry’s 2016/, 'stephen-curry', '2015-16'],
+  [/2009 to 2010 Kevin Durant/, 'kevin-durant', '2009-10'],
+  [/2027 Cooper Flagg/, 'cooper-flagg', '2026-27'],
+  [/LeBron James feeding Anthony Davis/, 'lebron-james', '2019-20'],
+  [/LeBron James feeding Anthony Davis/, 'anthony-davis', '2019-20'],
+  [/Draymond Green finding Steph Curry/, 'draymond-green', '2015-16'],
+  [/Draymond Green finding Steph Curry/, 'stephen-curry', '2015-16']
+]
+const DATA_SEASON = '2025-26'
 const NAMED = new RegExp(`(?<!\\p{L})(${Object.keys(PLAYERS).sort((a, b) => b.length - a.length).join('|')})(?!\\p{L})`, 'gu')
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
@@ -124,7 +138,8 @@ const trim = items => {
   return out.filter(x => x !== '')
 }
 
-// A player's name becomes ['player', slug, name] wherever the text has it.
+// A player's name becomes ['player', slug, name] wherever the text has it (and gets the
+// season it means below).
 const name = items => items.flatMap(it => {
   if (Array.isArray(it)) return [[it[0], ...name(it.slice(1))]]
   const out = []
@@ -210,6 +225,35 @@ const sections = [
 ]
 const left = [...entries.keys()].filter(id => !used.has(id))
 if (left.length) throw new Error(`Entries the contents don't list: ${left.join(', ')}`)
+
+// Each mention gets its season: a rule's, matched in the paragraph, list item or cell it
+// sits in, else `fallback`.
+const flat = n => (typeof n === 'string' ? n : n[0] === 'player' ? n[2] : n.slice(1).map(flat).join(''))
+const ruled = new Set()
+const dateUnit = (items, fallback) => {
+  const text = items.map(flat).join('')
+  const walk = n => {
+    if (!Array.isArray(n)) return
+    if (n[0] !== 'player') return n.slice(1).forEach(walk)
+    const rule = SEASONS.find(([re, who]) => who === n[1] && re.test(text))
+    if (rule) ruled.add(rule)
+    const season = rule ? rule[2] : fallback
+    if (season) n.push(season)
+  }
+  items.forEach(walk)
+}
+const date = (blocks, fallback) => blocks.forEach(b => {
+  if (b[0] === 'ul') b[1].forEach(li => dateUnit(li, fallback))
+  else if (b[0] === 'table') [b[1], ...b[2]].flat().forEach(c => dateUnit(c, fallback))
+  else if (b[0] !== 'strip') dateUnit(b.slice(1), fallback)
+})
+if (!intro.some(b => flat(b).includes(`in ${DATA_SEASON}`))) throw new Error(`The opening note no longer dates the examples to ${DATA_SEASON}: update DATA_SEASON`)
+for (const s of sections) {
+  date(s.blocks, null)
+  for (const e of s.entries) date(e.blocks, DATA_SEASON)
+}
+const unused = SEASONS.filter(r => !ruled.has(r))
+if (unused.length) throw new Error(`Season rules that match no mention: ${unused.map(r => `${r[0]} ${r[1]}`).join(', ')}`)
 
 const doc = { intro, sections, stability: { mark: MARK, all: [...rows.values()] } }
 writeFileSync(new URL('../src/lib/glossaryDoc.json', import.meta.url), `${JSON.stringify(doc)}\n`)

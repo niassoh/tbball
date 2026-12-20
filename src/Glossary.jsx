@@ -52,11 +52,12 @@ function Face({ p, size, ring = EDGE }) {
   )
 }
 
-// A player Ben names: his face before the name, both a link to his profile.
-function Named({ slug, text }) {
+// A player Ben names: his face before the name, both a link to his profile, opening on the
+// season the text means (scripts/glossary-doc.mjs dates each mention).
+function Named({ slug, text, season }) {
   const p = useContext(Players)?.get(slug)
   return (
-    <Link to={`/player/${slug}`} className="gl-named" style={{ color: INK, whiteSpace: 'nowrap' }}>
+    <Link to={`/player/${slug}`} state={season && { season }} className="gl-named" style={{ color: INK, whiteSpace: 'nowrap' }}>
       <span aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 18, marginRight: 5, verticalAlign: -4, borderRadius: '50%', background: p?.headshot ? `${headCrop(p)}, ${PORTRAIT_BG}` : PORTRAIT_BG, boxShadow: `0 0 0 1px ${EDGE}` }} />
       {text}
     </Link>
@@ -65,7 +66,7 @@ function Named({ slug, text }) {
 
 function Rich({ n }) {
   if (typeof n === 'string') return n
-  if (n[0] === 'player') return <Named slug={n[1]} text={n[2]} />
+  if (n[0] === 'player') return <Named slug={n[1]} text={n[2]} season={n[3]} />
   const kids = n.slice(1).map((k, i) => <Rich key={i} n={k} />)
   return n[0] === 'b' ? <strong style={{ fontWeight: 700, color: INK }}>{kids}</strong> : <em>{kids}</em>
 }
@@ -161,7 +162,7 @@ function Runs({ runs, stat, peaks }) {
       <ol key={n} style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
         {rows.map((r, i) => (
           <li key={r.slug} className="gl-run" style={{ '--i': i, padding: i ? '0 14px' : '0 14px 0 0', borderLeft: i ? `1px solid ${RULE}` : 0 }}>
-            <Link to={`/player/${r.slug}`} title={r.name} style={{ display: 'block', color: INK }}>
+            <Link to={`/player/${r.slug}`} state={{ season: r.from }} title={r.name} style={{ display: 'block', color: INK }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <Face p={r} size={68} ring={i ? EDGE : BLUE} />
                 <span style={{ ...label, fontSize: 10, color: FAINT }}>{String(i + 1).padStart(2, '0')}</span>
@@ -196,7 +197,7 @@ function Best({ labels, data }) {
         {!scaled && s.avg !== null && <span>League avg <span style={value}>{fmt(s, s.avg)}</span></span>}
         {!scaled && s.top10 !== null && <span>Top 10% <span style={{ ...value, color: BLUE }}>{fmt(s, s.top10)}</span></span>}
         {s.record && (
-          <Link to={`/player/${s.record.slug}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: DIM }}>
+          <Link to={`/player/${s.record.slug}`} state={{ season: s.record.season }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: DIM }}>
             Record <Face p={s.record} size={20} />
             <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, letterSpacing: 0, textTransform: 'none', color: INK }}>{s.record.name}</span>
             <span style={value}>{fmt(s, s.record.v)}</span> · {seasonText(s.record.season)}

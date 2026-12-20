@@ -263,6 +263,16 @@ function Head({ at }) {
   )
 }
 
+// The lede opens by spelling LIFT out: the name bold, and in the words, the letter each gives it.
+const SPELLED = 'LIFT (Lineup Impact from Fit+Talent)'
+function Spelled() {
+  const b = { fontWeight: 700 }
+  return <><b style={b}>LIFT</b> (<b style={b}>L</b>ineup <b style={b}>I</b>mpact from <b style={b}>F</b>it+<b style={b}>T</b>alent)</>
+}
+const lede = nodes => (typeof nodes[0] === 'string' && nodes[0].startsWith(SPELLED)
+  ? <><Spelled />{rich([nodes[0].slice(SPELLED.length), ...nodes.slice(1)])}</>
+  : rich(nodes))
+
 const h1 = { margin: 0, fontFamily: SANS, fontSize: 44, fontWeight: 800, letterSpacing: '-.02em', color: INK }
 
 // Ben's LIFT essay, as an article (his heading's "how it works" dropped, his opening
@@ -284,7 +294,7 @@ export function Lift() {
               {labels.length > 0 && <Toggle open={open} onClick={() => setOpen(o => !o)} name="LIFT" />}
             </div>
             {open && <div style={{ marginBottom: 28 }}><Best labels={labels} data={doc.data} /></div>}
-            <p style={{ ...prose, margin: '0 0 20px', fontSize: 18, lineHeight: 1.55, color: INK }}>{rich(s.blocks[0].slice(1))}</p>
+            <p style={{ ...prose, margin: '0 0 20px', fontSize: 18, lineHeight: 1.55, color: INK }}>{lede(s.blocks[0].slice(1))}</p>
             <Blocks blocks={s.blocks.slice(1)} stability={doc.stability} />
           </Players.Provider>
         )}

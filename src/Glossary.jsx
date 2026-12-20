@@ -227,7 +227,12 @@ function Entry({ e, labels, data, open, toggle }) {
           {(use || labels.length > 0) && <Toggle open={open} onClick={toggle} name={e.name} />}
         </div>
         <p style={{ ...prose, margin: 0, maxWidth: 720 }}>{rich(defOf(e))}</p>
-        {open && use && <p style={{ ...prose, margin: '12px 0 0', maxWidth: 720 }}>{rich(use)}</p>}
+        {open && use && (
+          <p style={{ ...prose, position: 'relative', margin: '10px 0 0', paddingLeft: 24, maxWidth: 696 }}>
+            <span aria-hidden="true" style={{ position: 'absolute', left: 5, top: -6, width: 11, height: 18, borderLeft: `1px solid ${FAINT}`, borderBottom: `1px solid ${FAINT}` }} />
+            {rich(use)}
+          </p>
+        )}
       </div>
       {open && labels.length > 0 && <Best labels={labels} data={data} />}
     </article>

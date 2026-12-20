@@ -6,9 +6,11 @@
 // examples name, who get a face, and the season each mention means.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-// Each entry's (and the LIFT section's) stats, by Ben's anchor, as glossary.json names them.
+// Each entry's (and the LIFT section's) stats, by Ben's anchor, as glossary.json names them:
+// his sheet has since renamed Rim Scoring Footprint Rim Impact and dropped On-Ball D, Help D
+// and their vs pos columns (2026-12-20), so those entries open onto Rim Impact and nothing.
 const STATS = {
-  'lift-how-it-works': ['LIFT', 'Off LIFT', 'Def LIFT', 'Lineup LIFT'],
+  'lift-how-it-works': ['LIFT', 'Off LIFT', 'Def LIFT'],
   'net-on': ['Net On'], 'net-onoff': ['Net On/Off'], bpm: ['BPM'], aupmg: ['AuPM / g'],
   'dp-rapm': ['DP RAPM', 'Off DP RAPM', 'Def DP RAPM'], 'off-ball-gravity': ['Off-ball gravity'],
   load: ['Load'], 'load-capacity': ['Load capacity'], 'time-of-poss': ['Time of Poss %'], 'box-creation': ['Box Creation'],
@@ -19,7 +21,7 @@ const STATS = {
   'non-pass-tov': ['Non-Pass TOV%'], 'goodbad-pass-ratio': ['Good:Bad Pass'],
   drives36: ['Drives / 36'], 'drives-ts': ['Drives TS%'], 'rim-fga-rim-fg': ['Rim FGA', 'Rim FG%'], 'rimft-tsa': ['Rim+FT TSA%'],
   fd: ['Fouls Drawn'], ftarimfga: ['FTA : Rim FGA'], 'fta-75': ['FTA / 75'], 'astd-layup': ['Rim Assisted%'],
-  'rim-scoring-footprint': ['Rim Scoring Footprint'],
+  'rim-scoring-footprint': ['Rim Impact'],
   ft: ['FT%'], '3p': ['3P%'], 'corner-3-share': ['Corner 3 Share'], 'midrange-fga-midrange-fg-midrange-rfg': ['Midrange FGA', 'Midrange FG%', 'rMidrange FG%'],
   'wide-open-3s36-and-wide-open-3': ['Wide Open 3s/36', 'Wide Open 3%'], 'pullup-3s36-and-pullup-3': ['Pullup 3s/36', 'Pullup 3%'],
   'cs-3s36-and-cs-3': ['C&S 3s/36', 'C&S 3%'],
@@ -27,8 +29,8 @@ const STATS = {
   esq: ['eSQ'], 'shot-making': ['Shot making'], 'late-clock-share': ['Late-clock share'], 'late-clock-shot-making': ['Late-clock shot making'],
   '2yr-def-fga-6-per36': ['Def FGA <6ft /36'], '2yr-def-fga-diff': ['Def FGA Diff%'],
   'pos-2yr-dfga-6-per36-pos-2yr-dfga-diff': ['Def FGA <6ft rPos', 'Def FGA Diff rPos'], ftov: ['Forced TOV'],
-  'drtg-on-drtg-off-drtg-onoff': ['DRTG On', 'DRTG Off', 'DRTG On/Off'], 'on-ball-d-d-on-ball-vs-pos': ['On-Ball D', 'D On-ball vs pos'],
-  'help-d-d-help-vs-pos': ['Help D', 'D Help vs pos'], 'drb-val': ['DRB Val'], 'rim-protection-footprint': ['Rim Protection Footprint'],
+  'drtg-on-drtg-off-drtg-onoff': ['DRTG On', 'DRTG Off', 'DRTG On/Off'], 'on-ball-d-d-on-ball-vs-pos': [],
+  'help-d-d-help-vs-pos': [], 'drb-val': ['DRB Val'], 'rim-protection-footprint': ['Rim Protection Footprint'],
   'primary-matchup': ['Primary Matchup'], 'positions-guarded': ['Positions Guarded'], 'opp-load': ['Opp Load'],
   'matchup-bpm': ['Matchup BPM'], 'matchup-scoring-adjusted-matchup-scoring': ['Matchup Scoring', 'Adj Matchup Scoring'],
   'team-net-team-off-team-def': ['Team Net', 'Team Off', 'Team Def'], age: [], 'mates-spacing': ['Mates Spacing'],

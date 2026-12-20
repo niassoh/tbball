@@ -80,8 +80,6 @@ const GLOSSARY = {
   'Goaltend%': 'The share of his blocks that are goaltends.',
   'Pass Steals': 'Steals off opponents’ passes per 75 possessions.',
   'Strip Steals': 'Steals off strips and recovered lost balls per 75 possessions.',
-  'Rim2FT': 'Opponents’ points on shots under 5 feet, with their free throws, per 100 possessions while he’s on the floor (runouts left out).',
-  'rRim2FT': 'Rim2FT against the league’s that season: below zero, opponents score less at the rim and the line with him on the floor.',
 
   // Team
   'Team Net': 'His team’s point differential per 100 possessions against the league, adjusted for opponent quality and blending the regular season with the playoffs.',

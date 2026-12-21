@@ -277,7 +277,7 @@ const UNITS_H = 40
 function Units({ team, season, doc, n, pick, intro }) {
   const u = doc && doc.teams[team] && doc.teams[team][n] && doc.teams[team][n][pick]
   if (!u) {
-    const why = doc === null ? '' : !(doc && doc.teams[team]) ? 'No lineups yet' : pick === 'best' ? `No ${n}-man unit at ${doc.floors[n]}+ min yet` : '—'
+    const why = doc === null ? '' : doc === false ? 'No units for this season' : !doc.teams[team] ? 'No lineups yet' : pick === 'best' ? `No ${n}-man unit at ${doc.floors[n]}+ min yet` : '—'
     return <div style={{ ...label, color: FAINT, flex: 1, height: UNITS_H, display: 'flex', alignItems: 'center' }}>{why}</div>
   }
   return (
@@ -367,10 +367,11 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
           <Depth team={t.team} season={season} doc={units} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 5, borderTop: `1px solid ${RULE}` }}>
-            <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {/* A season without units (the Units page's start from 2013-14) has nothing to pick or open. */}
+            {units !== false && <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><button type="button" className="tc-units-all" onClick={onUnits} title="All of the team's units" style={{ ...label, padding: 0, border: 0, background: 'transparent', color: '#b8b2ab', cursor: 'pointer' }}>All units →</button><Pick label="Unit size" options={SIZES} value={n} set={setN} /></span>
               <Pick label="Unit shown" options={PICKS} value={pick} set={setPick} />
-            </span>
+            </span>}
             <Units team={t.team} season={season} doc={units} n={n} pick={pick} intro={intro} />
           </div>
         </div>

@@ -20,8 +20,9 @@ import Popover from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
 import { useLeagueUnits } from './useLeagueUnits.js'
 
-// The Team board: the 30 teams' season from the team sheet (thinking-bball
-// lib/teamboard.js), 2013-14 on, the latest to begin with; the Leaderboard's season picker
+// The Team board: each team's season from the team sheet (thinking-bball
+// lib/teamboard.js), 1996-97 on (the Units page 2013-14 on, the seasons with units), the
+// latest to begin with; the Leaderboard's season picker
 // for the rest: a season, a span (a row per team-season, or one per team combined), or
 // every team's runs of 3, 5 or 7 seasons (lib/teamboard.js boardOver). One screen like the
 // Leaderboard (index.css .lb): ORTG against DRTG on
@@ -221,7 +222,9 @@ export default function TeamBoard() {
   const openUnits = useCallback(team => navigate(`/units?team=${team}`), [navigate])
   // A row opens its card, or closes it when it's the one open.
   const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
-  const [seasons, setSeasons] = useState(null)
+  // The board's seasons and those with units (`units`), the Units page's.
+  const [index, setIndex] = useState(null)
+  const seasons = !index ? null : unitsMode && index.units ? index.units : index.seasons
   // The span on show; over many seasons a row per team-season (`each`) or one per team;
   // runs' length (3, 5 or 7), or null for the span.
   const [span, setSpan] = useState(null)
@@ -232,11 +235,13 @@ export default function TeamBoard() {
   const [docs, setDocs] = useState({})
   useEffect(() => {
     fetchTeamboardSeasons().then(d => {
-      setSeasons(d.seasons)
+      setIndex(d)
       const start = d.seasons.includes(opening) ? opening : d.seasons[d.seasons.length - 1]
       setSpan({ from: start, to: start })
     }, () => setDoc(false))
   }, [opening])
+  // Onto the Units page, a span from before its seasons starts at its first.
+  if (seasons && span && span.from < seasons[0]) setSpan({ from: seasons[0], to: span.to < seasons[0] ? seasons[0] : span.to })
   const wanted = !seasons || !span ? [] : era ? seasons : seasonsBetween(span.from, span.to).filter(s => seasons.includes(s))
   // Δ's seasons before: the one before each season, or as many as a combined span has
   // (`need`), none while the board doesn't have them all.

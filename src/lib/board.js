@@ -260,11 +260,12 @@ export const combinedDelta = (playoffDocs, regularDocs) => {
   return { ...meta, type: 'delta', combined: true, stats, players: ranked(meta.labels, stats, players) }
 }
 
-// The `n` seasons on file (`seasons`, in order) before `first`: fewer at the start of the
-// years, and none before the first season, which a regular season's Δ has nothing to set against.
+// The `n` seasons on file (`seasons`, in order) before `first`, or none while there aren't
+// `n` of them: a span's Δ sets it against a run as long as itself, never a shorter one
+// (Ben, 2026-12-20: a 10-season span first has one in 2006-07).
 export const seasonsBefore = (seasons, first, n) => {
-  const at = Math.max(0, seasons.indexOf(first))
-  return seasons.slice(Math.max(0, at - n), at)
+  const at = seasons.indexOf(first)
+  return at < n ? [] : seasons.slice(at - n, at)
 }
 
 // A regular season (or a combined span) against the one before it (`prev`): each player

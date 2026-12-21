@@ -152,11 +152,11 @@ describe('board', () => {
     expect(d.combined).toBe(true)
   })
 
-  test('seasons before: n of them, fewer at the start, none before the first', () => {
+  test('seasons before: n of them, none while there are fewer, none before the first', () => {
     const list = ['2021-22', '2022-23', '2023-24', '2024-25']
     expect(seasonsBefore(list, '2024-25', 1)).toEqual(['2023-24'])
     expect(seasonsBefore(list, '2023-24', 2)).toEqual(['2021-22', '2022-23'])
-    expect(seasonsBefore(list, '2022-23', 3)).toEqual(['2021-22'])
+    expect(seasonsBefore(list, '2022-23', 3)).toEqual([])
     expect(seasonsBefore(list, '2021-22', 1)).toEqual([])
   })
 

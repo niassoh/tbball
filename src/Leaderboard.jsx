@@ -442,9 +442,11 @@ export default function Leaderboard() {
   const top = chosenTop ?? (playoffs && !eraOn && !ageOn && !many ? 0.75 : 0.5)
   const kinds = windowed ? ['recent'] : !playoffs ? ['regular'] : !delta || eraOn || ageOn ? ['playoffs'] : many && !each ? ['playoffs', 'regular'] : ['delta']
   // The regular season's Δ sets the span against the seasons before it: the one before each
-  // of its seasons, or for a combined span as many as it has; none for runs, ages or the
-  // last 30 days.
-  const prior = playoffs || windowed || eraOn || ageOn || !inSpan.length ? [] : seasonsBefore(seasons, inSpan[0], many && !each ? inSpan.length : 1)
+  // of its seasons, or for a combined span as many as it has (`need`), off while the site
+  // doesn't have them all; none for runs, ages or the last 30 days.
+  const counted = !playoffs && !windowed && !eraOn && !ageOn && inSpan.length > 0
+  const need = many && !each ? inSpan.length : 1
+  const prior = counted ? seasonsBefore(seasons, inSpan[0], need) : []
   const before = delta ? prior.length : 0
   const changeTop = before ? top : null
   const wantedKey = windowed ? 'recent|window' : kinds.flatMap(kind => [...(before ? prior : []), ...inSpan].map(x => `${kind}|${x}`)).join()
@@ -692,7 +694,8 @@ export default function Leaderboard() {
         <span data-tour="header-filters" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <RecentButton on={recent && !playoffs} set={setRecent} disabled={playoffs} />
           <SeasonToggle regularLit={!recent} onRegular={() => setRecent(false)} />
-          <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs} />
+          <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs}
+            n={counted ? need : 1} lacking={counted && !prior.length ? { first: inSpan[0], earliest: seasons[0] } : null} />
         </span>
       </header>
 

@@ -238,9 +238,11 @@ export default function TeamBoard() {
     }, () => setDoc(false))
   }, [opening])
   const wanted = !seasons || !span ? [] : era ? seasons : seasonsBetween(span.from, span.to).filter(s => seasons.includes(s))
-  // Δ's seasons before: the one before each season, or as many as a combined span has.
+  // Δ's seasons before: the one before each season, or as many as a combined span has
+  // (`need`), none while the board doesn't have them all.
   const apart = each || wanted.length === 1
-  const prior = !wanted.length || era ? [] : seasonsBefore(seasons, wanted[0], apart ? 1 : wanted.length)
+  const need = apart ? 1 : wanted.length
+  const prior = !wanted.length || era ? [] : seasonsBefore(seasons, wanted[0], need)
   const changing = delta && prior.length > 0
   const needed = changing ? [...prior, ...wanted] : wanted
   const wantedKey = needed.join()
@@ -297,7 +299,8 @@ export default function TeamBoard() {
         <SiteNav at={unitsMode ? 'units' : 'teams'} />
         {!unitsMode && (
           <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <DeltaToggle on={changing} set={setDelta} disabled={!prior.length} who="team" />
+            <DeltaToggle on={changing} set={setDelta} disabled={!prior.length} who="team"
+              n={need} lacking={wanted.length > 0 && !era && !prior.length ? { first: wanted[0], earliest: seasons[0] } : null} />
           </span>
         )}
       </header>

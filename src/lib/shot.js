@@ -79,6 +79,18 @@ export function shotModel({ zones, poss = {} }, mode, gold = false) {
   return bands.map(g => ({ ...g, fill: zoneFill(g.delta, mode, span, gold) }))
 }
 
+// His shots against the rest of the league's that season (the map's `league`, every player's,
+// his own taken out), in the map's shape: `recent` his, the window or with `whole` the window
+// and the rest of the season; `rest` the league's. No possessions, so no PTS / 75 (MODES
+// less value): against a league of players' it would read how much he shoots, not where.
+export const versusLeague = ({ zones, league, shots = [] }, whole) => ({
+  zones: Object.fromEntries(Object.entries(zones).map(([id, z]) => {
+    const his = whole ? { fga: z.recent.fga + z.rest.fga, fgm: z.recent.fgm + z.rest.fgm } : z.recent
+    return [id, { recent: his, rest: { fga: league[id].fga - his.fga, fgm: league[id].fgm - his.fgm } }]
+  })),
+  shots: whole ? shots.map(([x, y, made, , band]) => [x, y, made, 1, band]) : shots.filter(s => s[3])
+})
+
 // A season's shots as the career view's data packs them (analysis/footprint/shot_bands.py
 // pack): three base64url characters a shot, 18 bits: x and y in half feet from the basket
 // (offset by 64 and 10), made, band index. Back to the map's [x, y, made, band] in tenths.

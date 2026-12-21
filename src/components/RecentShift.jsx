@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchShots } from '../api.js'
 import { MONO, fmt } from '../lib/format.js'
-import { BANDS, MODES, mix, rgb, shotModel, unpackDots } from '../lib/shot.js'
+import { BANDS, MODES, mix, rgb, shotModel, unpackDots, versusLeague } from '../lib/shot.js'
 import { BAND_EDGES, BASKET, COURT_H, INSIDE_THREE, KEY_HASHES, KEY_LINES, THREE_LINE } from '../lib/court.js'
 import { emptyNote } from '../lib/seasons.js'
 import Gloss from './Gloss.jsx'
@@ -62,10 +62,10 @@ function ShotHeader({ divided, base, mode, say, children }) {
   )
 }
 
-function ModeToggle({ mode, onPick, hidden }) {
+function ModeToggle({ mode, onPick, hidden, options = MODES }) {
   return (
     <div aria-hidden={hidden || undefined} style={{ display: 'flex', border: '1px solid #544f4b', visibility: hidden ? 'hidden' : 'visible' }}>
-      {Object.entries(MODES).map(([id, m]) => {
+      {Object.entries(options).map(([id, m]) => {
         const on = id === mode
         return (
           <button key={id} onClick={() => onPick(id)} style={{ background: on ? '#ece8e3' : 'transparent', color: on ? '#1f1d1c' : '#b3ada6', border: 'none', padding: '3px 7px', fontFamily: MONO, fontSize: 9, letterSpacing: '.06em', fontWeight: on ? 700 : 400, cursor: 'pointer' }}>{m.label}</button>
@@ -111,16 +111,25 @@ function CourtKey({ opacity }) {
   )
 }
 
-function ShotMap({ shotShift, divided, po = false, labels = WINDOWS[po ? 'playoffs' : 'regular'] }) {
+// `against`: the league view, Ben's (2026-12-20) second comparison beside the card's own:
+// his season (`window`, `say`; the whole of it with `whole`) against the rest of the league.
+const { value: _value, ...LEAGUE_MODES } = MODES
+function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'playoffs' : 'regular'], against = null }) {
   const [mode, setMode] = useState('value')
   const [hover, setHover] = useState(null)
   const [season, setSeason] = useState(false)
-  const zones = shotModel(shotShift, mode, po)
+  const [vs, setVs] = useState('own')
+  const league = vs === 'league' && against && shotShift.league
+  const shown = league && mode === 'value' ? 'freq' : mode
+  const labels = league ? { base: 'LEAGUE', window: against.window, short: 'LEAGUE', say: [against.say, 'rest of league'] } : own
+  const whole = !!(against && against.whole)
+  const data = useMemo(() => (league ? versusLeague(shotShift, whole) : shotShift), [league, shotShift, whole])
+  const zones = shotModel(data, shown, po)
   const band = zones.find(z => z.id === hover)
   const index = BANDS.findIndex(b => b.id === hover)
   // One set at a time, rippling out from the rim. Numbered before the set filter so
   // the two sets never share keys and a switch animates the new set in.
-  const shots = (hover === null ? [] : (shotShift.shots || []).filter(s => s[4] === index))
+  const shots = (hover === null ? [] : (data.shots || []).filter(s => s[4] === index))
     .map((s, i) => ({ s, i, r: Math.hypot(s[0], s[1]) }))
     .filter(x => !x.s[3] === season)
     .sort((a, b) => a.r - b.r)
@@ -141,7 +150,12 @@ function ShotMap({ shotShift, divided, po = false, labels = WINDOWS[po ? 'playof
   }
   return (
     <>
-      <ShotHeader divided={divided} base={labels.base} mode={mode} say={labels.say}><ModeToggle mode={mode} onPick={setMode} /></ShotHeader>
+      <ShotHeader divided={divided} base={labels.base} mode={shown} say={labels.say}>
+        <span style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
+          {against && shotShift.league && <ModeToggle mode={vs} onPick={setVs} options={{ own: { label: own.base }, league: { label: 'LEAGUE' } }} />}
+          <ModeToggle mode={shown} onPick={setMode} options={league ? LEAGUE_MODES : MODES} />
+        </span>
+      </ShotHeader>
       {/* Takes up the card's slack, the court centred in it: the card spans the season
           rail's row too, so it runs taller than its rows whenever its neighbours do. */}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, padding: '8px 14px 12px' }}>
@@ -155,7 +169,7 @@ function ShotMap({ shotShift, divided, po = false, labels = WINDOWS[po ? 'playof
           <g clipPath="url(#courtClip)">
             {zones.map(z => (
               <path key={z.id} d={z.d} fill={hover === z.id ? '#121110' : z.fill} fillRule="evenodd" clipPath={z.clip ? 'url(#insideThree)' : undefined}
-                onMouseEnter={() => enter(z.id)} onClick={() => toggle(z.id)}
+                onMouseEnter={() => enter(z.id)} onClick={() => (league ? enter(z.id) : toggle(z.id))}
                 style={{ cursor: 'pointer', opacity: hover && hover !== z.id ? 0.3 : 1, transition: 'opacity .15s, fill .45s' }} />
             ))}
           </g>
@@ -415,7 +429,7 @@ function CareerShift({ profile: p, season: k, active = false }) {
         </div>
       </div>
       {c && c.stats.length ? <CoreStats profile={p} shift={c} labels={labels} /> : <EmptyStats reason={reason} />}
-      {c && c.shots ? <ShotMap shotShift={{ ...c.shots, shots: dots }} divided labels={labels} /> : <EmptyShotMap reason={c ? 'NO SHOT DATA' : reason} divided />}
+      {c && c.shots ? <ShotMap shotShift={{ ...c.shots, shots: dots }} divided labels={labels} against={{ window: yy(s.season), say: s.season.replace('-', '–') }} /> : <EmptyShotMap reason={c ? 'NO SHOT DATA' : reason} divided />}
     </div>
   )
 }
@@ -460,7 +474,7 @@ export default function RecentShift({ profile: p, season }) {
         ? <CoreStats profile={p} shift={p.recentShift} labels={labels} />
         : <EmptyStats reason={reason} />}
       {games !== 0 && p.shotShift
-        ? <ShotMap shotShift={p.shotShift} divided labels={labels} />
+        ? <ShotMap shotShift={p.shotShift} divided labels={labels} against={young ? { window: yy(p.recentShift.season), say: 'This season' } : { whole: true, window: 'SEASON', say: 'This season' }} />
         : <EmptyShotMap reason={young ? reason : games === 0 ? 'NO RECENT SHOTS' : 'NOT QUALIFIED'} divided />}
     </div>
   )

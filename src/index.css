@@ -406,8 +406,10 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-cat[aria-disabled='true'] { color: #7a746e; cursor: not-allowed; }
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another
    board's last one stays up, dimmed under a line along its top (filling as many seasons
-   come in, running for one), and the new one fades up in its place. */
-.lb-enter { animation: lb-pop .35s ease both; }
+   come in, running for one), and the new one fades up in its place. Backwards, not both:
+   an opacity animation held at its end keeps a stacking context, which trapped the
+   phone's full-screen card (.lb-carded) under the page header, its × and Full profile with it. */
+.lb-enter { animation: lb-pop .35s ease backwards; }
 .lb-body > .lb-table-wrap, .lb-body > .lb-side { transition: opacity .25s ease; }
 .lb-loading > .lb-table-wrap, .lb-loading > .lb-side { opacity: .4; }
 .lb-progress { position: absolute; left: 0; right: 0; top: -7px; height: 2px; overflow: hidden; pointer-events: none; }

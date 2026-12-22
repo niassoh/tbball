@@ -399,7 +399,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
         <span style={{ ...label, minWidth: 62, color: active ? INK : DIM }}>{active === null ? '' : active ? 'Active' : 'Inactive'}</span>
         <span style={{ ...label, color: DIM }}>{doc.type === 'recent' ? 'last 30 days' : doc.combined && spanText ? `${spanText} combined` : season.replace('-', '–')}{doc.type === 'delta' ? (against ? ` − ${against}` : ' playoffs − reg') : playoffs ? ' playoffs' : ''}</span>
         <Link to={playerPath(pl.slug)} state={{ season }} style={{ ...label, marginLeft: 'auto', color: INK, border: `1px solid ${EDGE}`, padding: '5px 8px' }}>Full profile →</Link>
-        <button type="button" aria-label="Close the card" onClick={onClose} style={{ width: 26, height: 26, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 13, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        <button type="button" aria-label="Close the card" onClick={onClose} style={{ width: 23, height: 23, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 11, cursor: 'pointer', lineHeight: 1 }}>×</button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '104px minmax(0, 1fr)', columnGap: 14, padding: '2px 14px 14px' }}>

@@ -152,7 +152,7 @@ function Groups({ groups, active, pick, filtered, views = [], view, room, slot }
         ))}
       </nav>
       {folded && slot && createPortal(
-        <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
+        <Popover name={`Category: ${on ? on.name : ''}`} minWidth={300} trigger={<><span className="pick-word" style={{ ...label, fontWeight: 400 }}>Category</span>{on && on.name}{note && <span style={{ color: DIM, fontWeight: 400 }}>· {note}</span>}{groups.some(sievedIn) && mark}</>}>
             {close => (
               <>
                 {families.map(family => (
@@ -731,7 +731,7 @@ export default function Leaderboard() {
           {doc ? <Minutes top={top} cut={cut} set={setTop} playoffs={playoffs} /> : <Skel w={MIN_W} h={30} />}
         </span>
         {/* The category box, when its tabs haven't the room for a row (Groups). */}
-        <span ref={setCatSlot} style={{ display: 'contents' }}>{doc === null && <Skel w={150} h={30} />}</span>
+        <span ref={setCatSlot} className="lb-cat-slot" style={{ display: 'contents' }}>{doc === null && <Skel w={150} h={30} />}</span>
         <span className="lb-fold" style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
             <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>

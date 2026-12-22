@@ -753,13 +753,19 @@ a:hover > .lineup-tile > * { filter: none; }
 @media (max-width: 1560px) {
   .lb-group { padding: 0 7px !important; letter-spacing: .05em !important; }
 }
-/* A phone's: the controls past the seasons fold behind FILTERS (Leaderboard.jsx), at the row's
-   end, and open under it, each on the line it fits. */
+/* A phone's: the seasons, the category and FILTERS (Leaderboard.jsx) on one line, the category
+   filling the middle, the first two without their words (their values say it); the other
+   controls fold behind FILTERS and open under the line, each on the line it fits. */
 .lb-more { display: none; }
 @media (max-width: 600px) {
-  .lb-more { display: inline-flex; margin-left: auto; }
+  .lb-controls { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px !important; }
+  .lb-controls .pick-word { display: none; }
+  .lb-cat-slot > * { order: 1; width: auto !important; min-width: 0 !important; }
+  .lb-cat-slot > * > button { width: 100%; }
+  .lb-controls > span:not(.lb-fold) > button, .lb-cat-slot > * > button, .lb-more { padding: 0 8px !important; gap: 6px !important; }
+  .lb-more { display: inline-flex; order: 2; }
+  .lb-fold { display: flex !important; order: 3; grid-column: 1 / -1; margin-left: 0 !important; }
   .lb-controls:not(.lb-open) .lb-fold { display: none !important; }
-  .lb-fold { margin-left: 0 !important; }
 }
 @media (max-width: 560px) { .st-long { display: none; } }
 /* A tablet's width: Find narrows so the controls keep to two lines. */

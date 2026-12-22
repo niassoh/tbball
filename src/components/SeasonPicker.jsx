@@ -250,7 +250,7 @@ export default function SeasonPicker({ seasons, from, to, n, pick, extra = null,
   return (
     <Popover name={`${title}: ${byAge ? ageSpan : readout || spanText(from, to)}`} disabled={disabled || seasons.length < 2} width={width} held={held}
       trigger={<>
-        <span style={{ ...label, fontWeight: 400 }}>{byAge ? ageSpan.split(' ')[0] : title}</span>
+        <span className={byAge ? undefined : 'pick-word'} style={{ ...label, fontWeight: 400 }}>{byAge ? ageSpan.split(' ')[0] : title}</span>
         {shown}
       </>}>
       {() => (

@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard on a phone: the season, category and Filters buttons share one line (Category sat on a second)
 - Player profile and Leaderboard: every stat column now shows its definition on hover (or a tap on the profile). LIFT, Adv Shooting, Transition, Half-court and a few others had none on the profile
 - Player profile on a phone: the sections (Footprint, Impact, Offense …) are one box naming the open one; tap it for the full list. They took up several lines at the top of the screen
 - Shot zones vs SEASON: PTS / 75 no longer goes blank for every current player when the nightly lineup pull fails; it's a close estimate until the next good pull

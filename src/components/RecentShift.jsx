@@ -113,18 +113,16 @@ function CourtKey({ opacity }) {
 
 // `against`: the league view, Ben's (2026-12-20) second comparison beside the card's own:
 // his season (`window`, `say`; the whole of it with `whole`) against the rest of the league.
-const { value: _value, ...LEAGUE_MODES } = MODES
 function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'playoffs' : 'regular'], against = null }) {
   const [mode, setMode] = useState('value')
   const [hover, setHover] = useState(null)
   const [season, setSeason] = useState(false)
   const [vs, setVs] = useState('own')
   const league = vs === 'league' && against && shotShift.league
-  const shown = league && mode === 'value' ? 'freq' : mode
   const labels = league ? { base: 'LEAGUE', window: against.window, short: 'LEAGUE', say: [against.say, 'rest of league'] } : own
   const whole = !!(against && against.whole)
   const data = useMemo(() => (league ? versusLeague(shotShift, whole) : shotShift), [league, shotShift, whole])
-  const zones = shotModel(data, shown, po)
+  const zones = shotModel(data, mode, po)
   const band = zones.find(z => z.id === hover)
   const index = BANDS.findIndex(b => b.id === hover)
   // One set at a time, rippling out from the rim. Numbered before the set filter so
@@ -150,10 +148,10 @@ function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'p
   }
   return (
     <>
-      <ShotHeader divided={divided} base={labels.base} mode={shown} say={labels.say}>
+      <ShotHeader divided={divided} base={labels.base} mode={mode} say={labels.say}>
         <span style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
           {against && shotShift.league && <ModeToggle mode={vs} onPick={setVs} options={{ own: { label: own.base }, league: { label: 'LEAGUE' } }} />}
-          <ModeToggle mode={shown} onPick={setMode} options={league ? LEAGUE_MODES : MODES} />
+          <ModeToggle mode={mode} onPick={setMode} />
         </span>
       </ShotHeader>
       {/* Takes up the card's slack, the court centred in it: the card spans the season

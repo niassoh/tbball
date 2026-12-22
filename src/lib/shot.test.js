@@ -13,14 +13,21 @@ describe('versusLeague', () => {
   const zones = { rim: { recent: { fga: 10, fgm: 6 }, rest: { fga: 30, fgm: 20 } } }
   const league = { rim: { fga: 1000, fgm: 600 } }
   const shots = [[0, 5, 1, 1, 0], [3, 2, 0, 0, 0]]
+  const poss = { recent: 300, rest: 900, season: 1200, league: 50000 }
   test('the whole season, his window and the rest of it, against the league without him', () => {
-    const d = versusLeague({ zones, league, shots }, true)
+    const d = versusLeague({ zones, league, poss, shots }, true)
     expect(d.zones.rim).toEqual({ recent: { fga: 40, fgm: 26 }, rest: { fga: 960, fgm: 574 } })
+    expect(d.poss).toEqual({ recent: 1200, rest: 48800 })
     expect(d.shots.map(s => s[3])).toEqual([1, 1])
   })
   test('the season alone (a career view\'s), its own shots only', () => {
-    const d = versusLeague({ zones, league, shots }, false)
+    const d = versusLeague({ zones, league, poss, shots }, false)
     expect(d.zones.rim).toEqual({ recent: { fga: 10, fgm: 6 }, rest: { fga: 990, fgm: 594 } })
+    expect(d.poss).toEqual({ recent: 300, rest: 49700 })
     expect(d.shots).toEqual([[0, 5, 1, 1, 0]])
+  })
+  test('no PTS / 75 without the league\'s possessions or his', () => {
+    expect(versusLeague({ zones, league, poss: { season: 1200 } }, true).poss.rest).toBe(null)
+    expect(versusLeague({ zones, league, poss: { league: 50000, season: null } }, true).poss).toEqual({ recent: null, rest: null })
   })
 })

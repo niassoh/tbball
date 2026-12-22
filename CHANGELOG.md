@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Shot zones vs SEASON: PTS / 75 no longer goes blank for every current player when the nightly lineup pull fails; it's a close estimate until the next good pull
 - Shot zones open on the LEAGUE view (was SEASON); playoff maps, which have no league view, still open on their own
 - Player profile in playoffs: no more gap between the season rail and the cards when the side card runs taller
 - Leaderboard: the player card's × is the same height as Full profile beside it (it read oversized), and the chart's widen/narrow arrows on its left edge are taller and brighter

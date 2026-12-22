@@ -769,10 +769,10 @@ export default function Leaderboard() {
             {!player && (
               <div className="lb-size">
                 <button type="button" onClick={() => setBig(true)} disabled={big} aria-label="Widen the chart" title="Widen the chart">
-                  <svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M5 1L1 5l4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+                  <svg width="7" height="12" viewBox="0 0 6 10" aria-hidden="true"><path d="M5 1L1 5l4 4" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
                 </button>
                 <button type="button" onClick={() => (big ? setBig(false) : setChart(false))} aria-label={big ? 'Narrow the chart' : 'Hide the chart'} title={big ? 'Narrow the chart' : 'Hide the chart'}>
-                  <svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+                  <svg width="7" height="12" viewBox="0 0 6 10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
                 </button>
               </div>
             )}

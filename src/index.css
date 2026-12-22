@@ -515,9 +515,9 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The chart widened (Leaderboard.jsx big): two-thirds of the board, the table a third. Its
    ‹ › tab sits in the gap at its left edge. */
 .lb-body.lb-big { grid-template-columns: minmax(0, 1fr) minmax(400px, 2fr); }
-.lb-size { position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 11px; display: flex; flex-direction: column; border: 1px solid #3d3a37; border-right: 0; background: #262422; }
-.lb-size button { height: 26px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #a09a93; cursor: pointer; }
-.lb-size button + button { border-top: 1px solid #3d3a37; }
+.lb-size { position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 11px; display: flex; flex-direction: column; border: 1px solid #544f4b; border-right: 0; background: #2e2b29; }
+.lb-size button { height: 48px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #c9c3bc; cursor: pointer; }
+.lb-size button + button { border-top: 1px solid #544f4b; }
 .lb-size button:hover:not(:disabled) { color: #ece8e3; }
 .lb-size button:disabled { color: #544f4b; cursor: default; }
 .lb-rail-show { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; border: 1px solid #3d3a37; background: #262422; color: #a09a93; cursor: pointer; }

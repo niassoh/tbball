@@ -112,12 +112,13 @@ function CourtKey({ opacity }) {
 }
 
 // `against`: the league view, Ben's (2026-12-20) second comparison beside the card's own:
-// his season (`window`, `say`; the whole of it with `whole`) against the rest of the league.
+// his season (`window`, `say`; the whole of it with `whole`) against the rest of the league,
+// which the map opens on where it has one (2026-12-21).
 function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'playoffs' : 'regular'], against = null }) {
   const [mode, setMode] = useState('value')
   const [hover, setHover] = useState(null)
   const [season, setSeason] = useState(false)
-  const [vs, setVs] = useState('own')
+  const [vs, setVs] = useState('league')
   const league = vs === 'league' && against && shotShift.league
   const labels = league ? { base: 'LEAGUE', window: against.window, short: 'LEAGUE', say: [against.say, 'rest of league'] } : own
   const whole = !!(against && against.whole)

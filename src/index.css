@@ -116,7 +116,9 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .profile-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; align-items: stretch; }
 .season-rail-cell { grid-column: 1 / -1; min-width: 0; }
 @container (min-width: 834px) {
-  .profile-cards.with-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* The rail's row only as tall as the rail: when the side card runs taller than the two
+     beside it (Playoffs vs Season over the shot map), the extra goes to their row. */
+  .profile-cards.with-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
   .season-rail-cell { grid-column: 1 / span 2; }
   .profile-cards.with-rail > :last-child { grid-column: 3; grid-row: 1 / span 2; }
 }

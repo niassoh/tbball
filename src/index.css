@@ -31,6 +31,18 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .search-box { transition: border-color .15s; }
 .search-box:hover, .search-box:focus-within { border-color: #ece8e3 !important; }
 .tab-btn:hover { color: #ece8e3 !important; background: #2f2c2a !important; }
+/* The profile's sections (TabNav): a row of tabs, or on a phone one box as wide as the page,
+   its panel every section in its family, two to a line, each big enough for a thumb. */
+.tab-row { display: inline-flex; }
+.tab-menu { display: none; flex: 1; min-width: 0; padding: 8px 0; }
+.tab-menu > span { display: block; }
+.tab-menu [aria-haspopup] { width: 100%; height: 44px !important; font-size: 12px !important; box-shadow: inset 0 -3px 0 var(--accent); }
+.tab-menu [role='dialog'] { left: 0 !important; width: 100% !important; max-width: none !important; max-height: calc(100dvh - var(--topbar-h, 0px) - 76px); overflow-y: auto; }
+.tab-menu-family { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #544f4b; border: 1px solid #544f4b; }
+.tab-menu-family button { height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 0; background: #1f1d1c; color: #b3ada6; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.tab-menu-family button:last-child:nth-child(odd) { grid-column: span 2; }
+.tab-menu-family button[aria-current] { background: #3a3734; color: #ece8e3; font-weight: 700; }
+@media (max-width: 760px) { .tab-row { display: none; } .tab-menu { display: block; } }
 /* The bio, percentile and recent-shift cards. The season rail sits over the first two
    (the cards it drives); when all three fit side by side, the third runs the full height
    beside the rail and its two cards. */

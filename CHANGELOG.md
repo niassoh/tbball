@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Player profile on a phone: the sections (Footprint, Impact, Offense …) are one box naming the open one; tap it for the full list. They took up several lines at the top of the screen
 - Shot zones vs SEASON: PTS / 75 no longer goes blank for every current player when the nightly lineup pull fails; it's a close estimate until the next good pull
 - Shot zones open on the LEAGUE view (was SEASON); playoff maps, which have no league view, still open on their own
 - Player profile in playoffs: no more gap between the season rail and the cards when the side card runs taller

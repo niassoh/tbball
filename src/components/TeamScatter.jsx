@@ -177,8 +177,8 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
             <>
               <text x={w - M.r - 8} y={M.t + 14} textAnchor="end" style={{ ...label, fontSize: 8.5, fill: BLUE }}>GOOD O · GOOD D</text>
               <text x={M.l + 8} y={h - M.b - 8} style={{ ...label, fontSize: 8.5, fill: ORANGE }}>BAD O · BAD D</text>
-              <text x={M.l + 8} y={M.t + 14} style={{ ...label, fontSize: 8, fill: FAINT }}>BAD O · GOOD D</text>
-              <text x={w - M.r - 8} y={h - M.b - 8} textAnchor="end" style={{ ...label, fontSize: 8, fill: FAINT }}>GOOD O · BAD D</text>
+              <text x={M.l + 8} y={M.t + 14} style={{ ...label, fontSize: 8 }}><tspan style={{ fill: ORANGE }}>BAD O</tspan><tspan style={{ fill: FAINT }}> · </tspan><tspan style={{ fill: BLUE }}>GOOD D</tspan></text>
+              <text x={w - M.r - 8} y={h - M.b - 8} textAnchor="end" style={{ ...label, fontSize: 8 }}><tspan style={{ fill: BLUE }}>GOOD O</tspan><tspan style={{ fill: FAINT }}> · </tspan><tspan style={{ fill: ORANGE }}>BAD D</tspan></text>
             </>
           )}
           {/* The axes: their ends and the league's average. */}

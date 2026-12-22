@@ -4,6 +4,10 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Shot zones open on the LEAGUE view (was SEASON); playoff maps, which have no league view, still open on their own
+- Player profile in playoffs: no more gap between the season rail and the cards when the side card runs taller
+- Leaderboard: the player card's × is the same height as Full profile beside it (it read oversized), and the chart's widen/narrow arrows on its left edge are taller and brighter
+- Team chart: the mixed corners' labels are colored by half, GOOD in blue and BAD in orange (BAD O · GOOD D, GOOD O · BAD D)
 - Team stats go back to 1996-97 (were 2013-14 on), from Ben's team export. Moved franchises show under their names then: SuperSonics, Vancouver Grizzlies, New Jersey Nets, the 1996-2002 Hornets, the New Orleans/Oklahoma City Hornets; Charlotte is the Bobcats before 2014-15 and Washington the Bullets in 1996-97. Team units (the card's units and the Units page) stay 2013-14 on; an older card says "No units for this season". 1996-97 to 1999-00, 2004-05, 2005-06 and 2012-13 have no Home-Away, v Good/Bad or Adj rORTG/rDRTG columns, as Ben's export has none there
 - Δ VS PREV over a combined span sets it against as many seasons before it, and only when all of them are on the site (a 10-season span first gets it starting 2006-07). Greyed, its hover says why (with 1996-97 picked: no season before it). Same on the Leaderboard and Team stats
 - Shot zones on a player's Last 30 Days card can switch to LEAGUE: this season against the rest of the league (on a past season's card, that season against the rest of the league). PTS / 75 there sets his against the average player's, so it shows who scores the most from a zone, volume included

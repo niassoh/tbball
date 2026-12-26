@@ -12,6 +12,7 @@ import { asset } from '../lib/static.js'
 import { initials } from '../lib/teams.js'
 import { useSeasonType } from '../useSeasonType.js'
 import FootprintGlyph from './FootprintGlyph.jsx'
+import RoleGlyph from './RoleGlyph.jsx'
 import Gloss from './Gloss.jsx'
 import JerseyOverlay from './JerseyOverlay.jsx'
 import SplitJersey from './SplitJersey.jsx'
@@ -426,7 +427,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
           </div>
           <span className="pc-name" style={{ marginTop: 3, fontFamily: 'Montserrat, sans-serif', fontSize: 22, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.01em', lineHeight: 1, color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pl.name}</span>
           {/* His offensive role that season (a span's: the one he played most), in full. */}
-          {pl.role && <span title={`Offensive role: ${pl.role}`} style={{ ...small, marginTop: 6, color: '#c9c3bc' }}>{pl.role}</span>}
+          {pl.role && <span title={`Offensive role: ${pl.role}`} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, color: '#c9c3bc' }}><RoleGlyph role={pl.role} size={15} /><span style={{ ...small, color: 'inherit' }}>{pl.role}</span></span>}
           {/* The line is held while the footprint loads (and when it has none), so nothing moves. */}
           {doc.type === 'regular' && (
             <div style={{ position: 'relative', marginTop: 11, minHeight: ICON_MAX }}>

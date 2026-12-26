@@ -7,6 +7,7 @@ import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonC
 import { MONO } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
+import RoleGlyph from './components/RoleGlyph.jsx'
 import { seasonsBetween, spanYears } from './lib/seasons.js'
 import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
@@ -287,14 +288,14 @@ function Roles({ role, set, players }) {
   const count = r => players.filter(p => hasRole(p.role, r)).length
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', border: `1px solid ${EDGE}` }
   return (
-    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={340} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All roles'}</span></>}>
+    <Popover name={`Role: ${role || 'all'}`} align="right" minWidth={390} width={ROLE_W} trigger={<><span style={{ ...label, fontWeight: 400 }}>Role</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{role ? shortRole(role) : 'All roles'}</span></>}>
       {close => {
         const choice = (r, right, top) => {
           const n = r ? count(r) : null
           return (
             <button key={r || 'all'} type="button" className="lb-group" disabled={n === 0} onClick={() => { set(r); close() }}
               style={{ gridColumn: r ? 'auto' : 'span 2', height: 28, padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: 0, borderTop: top ? `1px solid ${EDGE}` : 0, borderLeft: right ? `1px solid ${EDGE}` : 0, background: r === role ? '#3a3734' : 'transparent', color: r === role ? INK : n === 0 ? FAINT : DIM, fontFamily: MONO, fontSize: 9.5, fontWeight: r === role ? 700 : 400, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: n === 0 ? 'default' : 'pointer' }}>
-              {r || 'All roles'}{r && <span style={{ color: FAINT, fontWeight: 400 }}>{n}</span>}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{r && <RoleGlyph role={r} size={17} />}{r || 'All roles'}</span>{r && <span style={{ color: FAINT, fontWeight: 400 }}>{n}</span>}
             </button>
           )
         }

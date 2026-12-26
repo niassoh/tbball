@@ -1,3 +1,4 @@
+import RoleGlyph from './RoleGlyph.jsx'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { headshotUrl, jerseyUrl, loadTeams } from '../api.js'
@@ -230,8 +231,9 @@ export default function BioCard({ profile: p, season, loading = false, playing =
           playoffs): its base role in ink, its tags after it quieter. Held while a season has
           none, so the card doesn't jump as the rail moves. */}
       {p.seasons.some(s => s.role) && (
-        <div key={`role-${p.slug}-${season}`} className="swap-in" title="Offensive role that season" style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0, padding: '8px 14px', borderBottom: '1px solid #3d3a37', fontFamily: MONO, fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a09a93', whiteSpace: 'nowrap' }}>
+        <div key={`role-${p.slug}-${season}`} className="swap-in" title="Offensive role that season" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '8px 14px', borderBottom: '1px solid #3d3a37', fontFamily: MONO, fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', color: '#a09a93', whiteSpace: 'nowrap' }}>
           <span style={{ flex: 'none', fontSize: 8.5, letterSpacing: '.12em', color: '#7a746e' }}>Role</span>
+          {sp && sp.role && <span style={{ flex: 'none', margin: '-4px 0', color: '#ece8e3' }}><RoleGlyph role={sp.role} size={18} /></span>}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {sp && sp.role
               ? sp.role.split(' + ').map((part, i) => <span key={part} style={i ? undefined : { color: '#ece8e3', fontWeight: 600 }}>{i ? ` + ${part}` : part}</span>)

@@ -5,6 +5,7 @@ import { TIME, careersOf, column, domainOf, middle98, peakOf, pctlPos } from './
 import { axisOf } from './lib/leaderboard.js'
 import { MONO, fmt } from './lib/format.js'
 import { ROLES, hasRole, mainRole, shortRole } from './lib/role.js'
+import RoleGlyph from './components/RoleGlyph.jsx'
 import { fold } from './lib/search.js'
 import { initials } from './lib/teams.js'
 import { useSeasonType } from './useSeasonType.js'
@@ -302,7 +303,7 @@ function Explorer({ store, y, slots, target, choose, drop, setPreview, close, fo
                 <button key={r} type="button" className="cx-tile" aria-pressed={on} disabled={none} onClick={() => setRole(on ? null : r)} title={r}
                   style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, padding: '7px 8px', border: `1px solid ${on ? INK : RULE}`, background: on ? '#3a3734' : 'transparent', boxShadow: on ? 'inset 0 -2px 0 var(--accent)' : 'none', textAlign: 'left', cursor: none ? 'not-allowed' : 'pointer', opacity: none ? 0.35 : 1 }}>
                   <span style={{ display: 'flex', justifyContent: 'space-between', gap: 6, width: '100%' }}>
-                    <span style={{ ...label, fontSize: 8.5, color: on ? INK : '#b8b2ab', fontWeight: on ? 700 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortRole(r)}</span>
+                    <span style={{ ...label, display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, fontSize: 8.5, color: on ? INK : '#b8b2ab', fontWeight: on ? 700 : 500, whiteSpace: 'nowrap' }}><RoleGlyph role={r} size={15} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{shortRole(r)}</span></span>
                     <span style={{ ...label, fontSize: 8, color: FAINT }}>{count.toLocaleString()}</span>
                   </span>
                   <span style={{ display: 'flex', height: 20 }}>

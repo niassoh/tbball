@@ -2,7 +2,10 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { headshotUrl } from '../api.js'
 import { MONO, heat, signed } from '../lib/format.js'
 import { asset } from '../lib/static.js'
+import RoleMakeup, { RoleMakeupHead } from './RoleMakeup.jsx'
+import RoleCombos from './RoleCombos.jsx'
 import UnitsView from './UnitsView.jsx'
+import { comboName } from '../lib/roleCombos.js'
 import { initials } from '../lib/teams.js'
 import { UNIT_GROUPS, axisOf, bestBy, fieldUnits, teamRow, unitRow } from '../lib/unitsView.js'
 
@@ -45,7 +48,9 @@ const percentiles = (rows, col, value) => {
   }
 }
 
+// A unit by role shows its makeup.
 function Faces({ ids, view, size = 20 }) {
+  if (view.byRole) return <RoleMakeup ids={ids} />
   return (
     <span style={{ display: 'inline-flex' }}>
       {ids.map((id, j) => {
@@ -99,6 +104,7 @@ const PICKS = (() => {
 const UNIT_STATS = PICKS.flatMap(g => g.cols)
 const pickName = c => (c.id === 'min' ? 'Most used' : c.name)
 const surname = name => (name || '?').split(' ').slice(1).join(' ') || name || '?'
+const unitName = (view, ids) => (view.byRole ? comboName(ids) : ids.map(id => surname((view.players.find(p => p.id === id) || {}).name)).join(' · '))
 function UnitRows({ r, chosen, cols, col, dir, sortId, lit, setLit }) {
   const none = u => col.v(u) === null || col.v(u) === undefined
   const units = r.units.map(u => ({ u, row: unitRow(r.view, u, r.team) })).sort((a, b) => none(a.row) - none(b.row) || (col.v(b.row) - col.v(a.row)) * dir)
@@ -110,7 +116,7 @@ function UnitRows({ r, chosen, cols, col, dir, sortId, lit, setLit }) {
         <td style={{ ...td, height: 26, padding: 0 }} />
         <td style={{ ...td, height: 26, textAlign: 'left', borderRight: `1px solid ${RULE}`, paddingLeft: 24, maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 10.5, color: on || u.key === chosen ? INK : '#c9c3bc', fontWeight: u.key === chosen ? 700 : 400 }}>
           <span aria-hidden="true" style={{ display: 'inline-block', width: 14, color: INK }}>{u.key === chosen ? '▸' : ''}</span>
-          {u.ids.map(id => surname((r.view.players.find(p => p.id === id) || {}).name)).join(' · ')}
+          {unitName(r.view, u.ids)}
         </td>
         <td style={{ ...td, height: 26, textAlign: 'left' }}><Faces ids={u.ids} view={r.view} /></td>
         {cols.map(c => {
@@ -230,10 +236,10 @@ function Field({ rows, col, ringOf, k, hot, setHot, onPick, lit, setLit, onUnit 
       {tip && (
         <div style={{ position: 'absolute', left: Math.min(tip.x + 10, w - 230), top: tip.y + 10, width: 220, padding: '8px 10px', background: 'rgba(28,27,26,.94)', border: `1px solid ${EDGE}`, pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Faces ids={tip.u.ids} view={tip.r.view} size={28} />
+            {!tip.r.view.byRole && <Faces ids={tip.u.ids} view={tip.r.view} size={28} />}
             <span style={{ ...label, color: INK }}>{tip.r.code} · {k}-man</span>
           </span>
-          <span style={{ fontFamily: MONO, fontSize: 11, color: INK, lineHeight: 1.35 }}>{tip.u.ids.map(id => ((tip.r.view.players.find(p => p.id === id) || {}).name || '?').split(' ').slice(1).join(' ')).join(' · ')}</span>
+          <span style={{ fontFamily: MONO, fontSize: 11, color: INK, lineHeight: 1.35 }}>{unitName(tip.r.view, tip.u.ids)}</span>
           <span style={{ ...label, display: 'flex', gap: 10 }}>
             <span>{Math.round(tip.s.minutes)} min</span>
             <span style={{ color: tone(tip.s.net) }}>{signed(tip.s.net)}</span>
@@ -250,8 +256,8 @@ const NO_PICKS = {}
 // `teams`: [{ team, name }]; `seasons`: the board's; `k`: the unit size.
 // `views`, `loading`: every team's units over `seasons` (useLeagueUnits); `min`: the
 // minutes a unit needs to be on the board (MIN, lib/unitsView.js minutesCut); `card`: the team whose units (UnitsView) cover the field, if any;
-// `onClose` closes it.
-export default function UnitsBoard({ teams, seasons, views, loading, k, min, group: groupId, card, onPick, onClose }) {
+// `onClose` closes it. `byRole`: `views` are role combos (lib/roleCombos.js), and so is the card.
+export default function UnitsBoard({ teams, seasons, views, loading, k, min, group: groupId, card, byRole = false, onPick, onClose }) {
   const [sort, setSort] = useState({ id: 'net', reverse: false })
   const [bestStat, setBestStat] = useState('net')
   const [hot, setHot] = useState(null)
@@ -309,14 +315,16 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
       {loading && <div className="lb-progress"><span style={{ transform: `scaleX(${rows.length / Math.max(1, teams.length)})` }} /></div>}
       {card && (
         <div className="lb-side lb-carded">
-          <UnitsView key={k} size={k} team={card} seasons={seasons} teams={teams} onClose={onClose} picks={picks.team === card ? picks.on : NO_PICKS} setPicks={on => setPicks({ team: card, on })} />
+          {byRole
+            ? <RoleCombos key={`${card}|${k}`} k={k} view={views.get(card)} views={[...views.values()]} name={(teams.find(t => t.team === card) || {}).name || card} onClose={onClose} />
+            : <UnitsView key={k} size={k} team={card} seasons={seasons} teams={teams} onClose={onClose} picks={picks.team === card ? picks.on : NO_PICKS} setPicks={on => setPicks({ team: card, on })} />}
         </div>
       )}
       <div className="lb-side" style={{ padding: '10px 12px 6px', display: card ? 'none' : undefined }}>
         <div style={{ paddingBottom: 2 }}>
           <span style={{ ...label, color: INK }}>{col.team ? `Sorted by ${col.name} · dots on Net` : col.id === statCol.id ? `Sorted by best ${col.name}` : `Best ${statCol.name} unit · sorted by its ${col.name}`}</span>
         </div>
-        {rows.length > 0 && <Field key={`${seasons.join()}|${k}`} rows={sorted} col={col} ringOf={unitOf} k={k} hot={hot} setHot={setHot} onPick={onPick} lit={litUnit || held} setLit={setLitUnit} onUnit={holdUnit} />}
+        {rows.length > 0 && <Field key={`${seasons.join()}|${k}|${byRole}`} rows={sorted} col={col} ringOf={unitOf} k={k} hot={hot} setHot={setHot} onPick={onPick} lit={litUnit || held} setLit={setLitUnit} onUnit={holdUnit} />}
       </div>
       <div className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
         <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
@@ -325,7 +333,7 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
               <th style={{ ...head, width: 30, textAlign: 'center', padding: '15px 0 6px' }}><span style={label}>#</span></th>
               <th style={{ ...head, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
               <th style={{ ...head, textAlign: 'left', whiteSpace: 'nowrap', padding: '6px 8px 6px' }}>
-                <label title="Each team’s row is one unit: its best by this stat, of those listed under it (by Min, its most-used)" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <label title="Each team’s row is one unit: its best by this stat, of those listed under it (by Min, its most-used)" style={{ display: 'flex', flexDirection: byRole ? 'row' : 'column', alignItems: byRole ? 'center' : undefined, gap: byRole ? 6 : 3 }}>
                   <span style={{ ...label, fontSize: 8 }}>Best by</span>
                   <span style={{ position: 'relative', display: 'flex' }}>
                     <select aria-label="Best by" value={bestStat} onChange={e => setBestStat(e.target.value)} className="lb-select"
@@ -339,6 +347,7 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
                     <span aria-hidden="true" style={{ position: 'absolute', right: 4, top: 3, color: DIM, fontSize: 8, pointerEvents: 'none' }}>▾</span>
                   </span>
                 </label>
+                {byRole && <RoleMakeupHead />}
               </th>
               {cols.map(c => {
                 const on = by.id === c.id

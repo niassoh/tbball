@@ -19,6 +19,7 @@ import TeamCard from './components/TeamCard.jsx'
 import Popover from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
 import { useLeagueUnits } from './useLeagueUnits.js'
+import { useRoleViews } from './useRoleViews.js'
 
 // The Team board: each team's season from the team sheet (thinking-bball
 // lib/teamboard.js), 1996-97 on (the Units page 2013-14 on, the seasons with units), the
@@ -110,6 +111,8 @@ function SizeSelect({ k, set }) {
   )
 }
 // RAW | RANK: a cell's value, or its place among the 30 ("1st", "4th", a shared one "T-6th").
+// UNITS by PLAYERS (who was on the floor) or ROLES (which offensive roles were).
+const UNIT_BY = [['players', 'Players'], ['roles', 'Roles']]
 const MODES = [['raw', 'Raw'], ['rank', 'Rank']]
 // A row of the table; memoized, so a hover redraws only the rows it lights and unlights
 // (hundreds over a span or runs).
@@ -208,7 +211,7 @@ export default function TeamBoard() {
   // card), its unit size, and the team whose units are open in it, if any.
   const unitsMode = !!useMatch('/units')
   const navigate = useNavigate()
-  const [unitK, setUnitK] = useState(3)
+  const [unitK, setUnitK] = useState(() => (params.get('by') === 'roles' ? 5 : 3))
   const [unitGroup, setUnitGroup] = useState('overview')
   const [unitTop, setUnitTop] = useState(UNIT_TOP)
   const unitsOf = unitsMode ? params.get('team') : null
@@ -218,6 +221,16 @@ export default function TeamBoard() {
     else next.delete('team')
     return next
   }, { replace: true }), [setParams])
+  // Into roles at five-man, the size whose combos open to their players.
+  const setUnitBy = by => {
+    if (by === 'roles') setUnitK(5)
+    setParams(p => {
+      const next = new URLSearchParams(p)
+      if (by === 'roles') next.set('by', by)
+      else next.delete('by')
+      return next
+    }, { replace: true })
+  }
   const closeUnits = useCallback(() => setUnitsOf(null), [setUnitsOf])
   const openUnits = useCallback(team => navigate(`/units?team=${team}`), [navigate])
   // A row opens its card, or closes it when it's the one open.
@@ -291,7 +304,13 @@ export default function TeamBoard() {
   const boardTeams = doc ? [...new Map(doc.teams.map(t => [t.team, { team: t.team, name: t.name }])).values()].sort((a, b) => a.name.localeCompare(b.name)) : []
   // Every team's units over them, fetched only in UNITS, and the minutes MIN asks.
   const { views: unitViews, loading: unitsLoading } = useLeagueUnits(unitsMode ? unitSeasons : [], boardTeams.map(t => t.team))
-  const unitCut = useMemo(() => minutesCut([...unitViews.values()], unitK, unitTop), [unitViews, unitK, unitTop])
+  // Role combos: one season at a time, as a player's role is a season's.
+  const rolesReady = unitSeasons.length === 1
+  const byRole = unitsMode && rolesReady && params.get('by') === 'roles'
+  const { views: roleViews, loading: rolesLoading } = useRoleViews(byRole && !unitsLoading ? unitSeasons[0] : null, unitViews)
+  const boardViews = byRole ? roleViews : unitViews
+  const boardLoading = unitsLoading || (byRole && rolesLoading)
+  const unitCut = useMemo(() => minutesCut([...boardViews.values()], unitK, unitTop), [boardViews, unitK, unitTop])
   const choose = id => {
     const next = doc.groups.find(x => x.id === id)
     setGroup(id)
@@ -323,11 +342,12 @@ export default function TeamBoard() {
           ? <><Groups groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /><UnitMinutes top={unitTop} set={setUnitTop} cut={unitCut} /></>
           : doc ? <Groups groups={doc.groups} active={g.id} pick={choose} /> : <span className="lb-skel" style={{ width: 560, height: 30 }} />}
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          {unitsMode && <ModeSwitch name="Units by" options={UNIT_BY} mode={byRole ? 'roles' : 'players'} setMode={setUnitBy} disabled={!rolesReady} title={rolesReady ? 'Units by who played, or by the mix of offensive roles' : 'Pick one season: a player’s role can change from year to year'} />}
           {unitsMode ? <SizeSelect k={unitK} set={setUnitK} /> : <ModeSwitch name="Cells read in" options={MODES} mode={mode} setMode={setMode} />}
         </span>
       </div>
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
-      {doc && unitsMode && unitSeasons.length > 0 && <UnitsBoard teams={boardTeams} seasons={unitSeasons} views={unitViews} loading={unitsLoading} k={unitK} min={unitCut} group={unitGroup} card={unitsOf} onPick={setUnitsOf} onClose={closeUnits} />}
+      {doc && unitsMode && unitSeasons.length > 0 && <UnitsBoard teams={boardTeams} seasons={unitSeasons} views={boardViews} loading={boardLoading} byRole={byRole} k={unitK} min={unitCut} group={unitGroup} card={unitsOf} onPick={setUnitsOf} onClose={closeUnits} />}
       {doc && !unitsMode && (
         <div className="lb-body tb-body lb-enter">
           <div className={`lb-side${row ? ' lb-carded' : ''}`}>

@@ -55,6 +55,20 @@ describe('board', () => {
     expect(withPlayer(d).labels.length).toBe(d.labels.length)
   })
 
+  test('withPlayer: a board with Age among its own stats keeps that one', () => {
+    const d = withPlayer({ season: '2024-25', type: 'regular', labels: ['Age'], stats: { Age: { dec: 1 } }, groups: [{ id: 'team', name: 'Team', stats: ['Age'] }], players: [{ slug: 'a', mp: 1, v: [25], p: [50], age: 25.1, ht: 80 }] })
+    expect(d.labels).toEqual(['Age', 'Height', 'Salary', 'Salary % Cap'])
+    expect(d.groups.at(-1).stats).toEqual(['Height', 'Salary', 'Salary % Cap'])
+    expect(d.players[0].v).toEqual([25, 80, null, null])
+  })
+
+  test('CORP adds up over seasons, in a span and in runs', () => {
+    const at = (season, v, mp) => ({ season, type: 'regular', labels: ['CORP'], stats: { CORP: { dec: 1, sum: true } }, groups: [], players: [{ slug: 'a', name: 'A', team: 'BOS', mp, v: [v], p: [50] }] })
+    const docs = [at('2023-24', 10, 1000), at('2024-25', 20, 3000), at('2025-26', null, 400)]
+    expect(combined(docs).players[0].v[0]).toBe(30)
+    expect(eras(docs, 2).players.map(p => p.v[0])).toEqual([30, 20])
+  })
+
   test('each season: a row per player-season, ids telling them apart', () => {
     const b = eachSeason([s1, s2])
     expect(b.players.map(p => p.id)).toEqual(['a|2023-24', 'b|2023-24', 'a|2024-25', 'c|2024-25'])

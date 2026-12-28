@@ -32,9 +32,10 @@ const pctlText = n => (n === null ? '—' : ord(n))
 const count = n => (n === null || n === undefined ? '—' : Math.round(n).toLocaleString())
 const total = (seasons, key, from, to) => seasons.slice(from, to + 1).reduce((a, s) => a + (s[key] || 0), 0)
 // A span value against his career average: blue better, orange worse (flipped for
-// lower-is-better stats), plain when they match at the shown precision.
+// lower-is-better stats), plain when they match at the shown precision, and for a stat that
+// adds up (CORP): part of a total is always under it.
 const vsCareer = (stat, value, career) => {
-  if (value === null || career === null || fmt(stat, value) === fmt(stat, career)) return '#ece8e3'
+  if (stat.sum || value === null || career === null || fmt(stat, value) === fmt(stat, career)) return '#ece8e3'
   return (value > career) !== !!stat.lowerBetter ? '#8fb0e6' : '#fa962a'
 }
 
@@ -274,7 +275,7 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
         <span style={{ fontFamily: MONO, fontSize: 10, color: '#a09a93', letterSpacing: '.06em' }}>
           {spanOn
             ? <>
-                <span style={{ color: '#ece8e3' }}>{spanLen}-{p.seasonType === 'playoffs' ? 'RUN' : 'SEASON'} AVERAGE</span>{' · '}
+                <span style={{ color: '#ece8e3' }}>{spanLen}-{p.seasonType === 'playoffs' ? 'RUN' : 'SEASON'} {p.stats[charted].sum ? 'TOTAL' : 'AVERAGE'}</span>{' · '}
                 {/* Chart the stat as a rolling average over the span's length. */}
                 <button type="button" onClick={() => setSel({ ...sel, rolling: !sel.rolling })} aria-pressed={rollingOn} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.06em', lineHeight: 'inherit', padding: '0 5px', border: '1px solid #837d76', background: rollingOn ? '#ece8e3' : 'transparent', color: rollingOn ? '#1f1d1c' : '#ece8e3', cursor: 'pointer' }}>ROLLING {spanLen}-YR</button>
                 {' · CLEAR OR ESC'}
@@ -287,7 +288,7 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
         {controls}
       </SectionHeader>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, alignItems: 'flex-start' }}>
-        <SeasonChart stat={rollingOn ? rollingStat(p, charted, spanLen) : p.stats[charted]} label={charted} lineLabel={rollingOn ? `${spanLen}-YR AVG` : 'PLAYER'} seasons={p.seasons} type={p.seasonType} span={spanOn ? { from, to, mean: spanMean(p, charted, from, to) } : null} />
+        <SeasonChart stat={rollingOn ? rollingStat(p, charted, spanLen) : p.stats[charted]} label={charted} lineLabel={rollingOn ? `${spanLen}-YR ${p.stats[charted].sum ? 'TOTAL' : 'AVG'}` : 'PLAYER'} seasons={p.seasons} type={p.seasonType} span={spanOn ? { from, to, mean: p.stats[charted].sum ? null : spanMean(p, charted, from, to) } : null} />
         <div style={{ flex: '1 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ position: 'relative' }}>
           {/* Clears the span: a slim tab on the frame's left side, outside the scrolling

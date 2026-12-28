@@ -4,6 +4,9 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- New category from Ben's file, Adj Factors: how much a player moves his team's (and opponents') shooting, rebounding, turnovers and shot quality. On the Leaderboard, the player page and the Glossary
+- CORP (Impact): the title odds a season adds to an average team. Over several seasons it adds up instead of averaging: spans, runs, the career row, Careers. Blank until a season ends, so none for 2026-27
+- Player categories now come straight from Ben's file: Transition is named Trans, and Team has Age
 - Traded players: '2 TM' on the Leaderboard (a season or a span) and on the player page opens into a row per team. With a TEAM picked, the Leaderboard shows a player's numbers with that team alone. LIFT, role and a few others aren't worked out by team
 - Playoffs: LIFT, Off LIFT and Def LIFT, for every postseason since 1997. Over several years they're the LIFT model's own run on those years, not the seasons averaged. Time of Poss %, Drives and Drives TS% are gone from the playoffs
 - Team stats: Forecast win pace and Projected final wins take the place of LA Bayes Win-pace, and the Healthy group has each team's pace at full strength and as it is now. This season only; past seasons sort by Net

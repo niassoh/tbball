@@ -67,7 +67,9 @@ export const TIME = { season: r => r.year, age: r => r.age, career: r => r.cy }
 
 // Rows averaged as the profile averages a span (lib/span.js spanMean): values weighted by
 // minutes, a shooting stat's by minutes times its attempt rate; percentiles by minutes.
-const spanOf = (rows, k, vk, label) => {
+// CORP (`added`) adds up instead.
+const spanOf = (rows, k, vk, label, added) => {
+  let total = 0
   let sv = 0
   let wv = 0
   let sp = 0
@@ -75,6 +77,7 @@ const spanOf = (rows, k, vk, label) => {
   for (const r of rows) {
     const x = r.v[k]
     if (x === null || x === undefined || !r.mp) continue
+    total += x
     const shots = vk < 0 ? 1 : r.v[vk]
     if (shots) {
       sv += x * r.mp * shots
@@ -85,7 +88,7 @@ const spanOf = (rows, k, vk, label) => {
       wp += r.mp
     }
   }
-  return { v: liftOver(label, rows) ?? (wv ? sv / wv : null), p: wp ? Math.round(sp / wp) : null }
+  return { v: liftOver(label, rows) ?? (wv ? (added ? total : sv / wv) : null), p: wp ? Math.round(sp / wp) : null }
 }
 
 // A stat for each player's rows (`players`, every player's by default): `{ v, p }`, lined
@@ -99,7 +102,7 @@ export const column = (store, label, smooth = 1, players = store.players) => {
   return players.map(pl => {
     if (k < 0) return { v: pl.rows.map(() => null), p: pl.rows.map(() => null) }
     if (smooth <= 1) return { v: pl.rows.map(r => r.v[k] ?? null), p: pl.rows.map(r => r.p[k] ?? null) }
-    const out = pl.rows.map(r => (r.v[k] === null || r.v[k] === undefined ? { v: null, p: null } : spanOf(pl.rows.filter(o => Math.abs(o.year - r.year) <= half), k, vk, label)))
+    const out = pl.rows.map(r => (r.v[k] === null || r.v[k] === undefined ? { v: null, p: null } : spanOf(pl.rows.filter(o => Math.abs(o.year - r.year) <= half), k, vk, label, (store.stats[label] || {}).sum)))
     return { v: out.map(o => o.v), p: out.map(o => o.p) }
   })
 }
@@ -134,7 +137,7 @@ export const peakOf = (store, player, label) => {
   const with_ = rows.map((r, i) => i).filter(i => pc(rows[i]) !== null)
   let run = null
   for (let j = 0; j + 3 <= with_.length; j++) {
-    const span = spanOf(with_.slice(j, j + 3).map(i => rows[i]), k, vk, label)
+    const span = spanOf(with_.slice(j, j + 3).map(i => rows[i]), k, vk, label, (store.stats[label] || {}).sum)
     if (span.p !== null && (!run || span.p > run.p)) run = { from: with_[j], to: with_[j + 2], ...span }
   }
   return { peak, run, elite: rows.map(r => (pc(r) === null ? null : pc(r) >= 90)) }

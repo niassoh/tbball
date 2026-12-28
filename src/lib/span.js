@@ -37,11 +37,17 @@ export const spanMean = (profile, label, from, to) => {
   const volume = !stat.minutesOnly && SHOT_VOLUME[label] && profile.stats[SHOT_VOLUME[label]]
   const lift = liftOver(label, profile.seasons.slice(from, to + 1).filter((s, i) => stat.vals[from + i] && s.mp).map(s => ({ year: Number(s.label.slice(0, 4)), liftSpans: s.liftSpans })))
   if (lift !== null) return lift
+  // CORP (`sum`) adds up: each season's title odds are its own.
+  if (stat.sum && !stat.minutesOnly) {
+    const held = stat.vals.slice(from, to + 1).filter(v => v && v.n !== null)
+    return held.length ? held.reduce((a, v) => a + v.n, 0) : null
+  }
   let sum = 0
   let weight = 0
   for (let i = from; i <= to; i++) {
     const v = stat.vals[i]
-    const mp = profile.seasons[i].mp
+    // His age is the plain mean of his seasons', as on the Leaderboard (lib/board.js).
+    const mp = profile.seasons[i].mp && (label === 'Age' ? 1 : profile.seasons[i].mp)
     if (!v || v.n === null || !mp) continue
     // A shooting season with no attempt rate can't be weighted by shots, so it's left out.
     const shots = volume ? volume.vals[i] && volume.vals[i].n : 1
@@ -79,20 +85,23 @@ export const spanLabel = (seasons, from, to) => `${Number(seasons[from].label.sl
 export const rollingStat = (profile, label, n) => {
   const st = profile.stats[label]
   const seasons = profile.seasons
+  // A total ends on a season that has the stat: CORP has none until its season ends, and a
+  // window onto it would add up one season fewer.
+  const open = i => i < n - 1 || (st.sum && !st.vals[i])
   return {
     ...st,
     // No league distribution of a rolling average, so the hover card skips its histogram.
     derived: true,
     vals: seasons.map((_, i) => {
-      if (i < n - 1) return null
+      if (open(i)) return null
       const value = spanMean(profile, label, i - n + 1, i)
       if (value === null) return null
-      return { n: value, p: spanPctl(profile, label, i - n + 1, i) ?? 50, detail: `${n}-YR AVG · ${spanLabel(seasons, i - n + 1, i)}` }
+      return { n: value, p: spanPctl(profile, label, i - n + 1, i) ?? 50, detail: `${n}-YR ${st.sum ? 'TOTAL' : 'AVG'} · ${spanLabel(seasons, i - n + 1, i)}` }
     }),
     lg: seasons.map((_, i) => {
-      if (i < n - 1) return null
+      if (open(i)) return null
       const xs = st.lg.slice(i - n + 1, i + 1).filter(x => x !== null && x !== undefined)
-      return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
+      return xs.length ? xs.reduce((a, b) => a + b, 0) / (st.sum ? 1 : xs.length) : null
     })
   }
 }

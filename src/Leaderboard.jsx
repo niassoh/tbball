@@ -60,6 +60,7 @@ const AXES = {
   'half-court': ['HC pts/75', 'rHC TS%'],
   'adv-shooting': ['eSQ', 'Shot making'],
   'man-defense': ['Opp Load', 'Adj Matchup Scoring'],
+  'adj-factors': ['TS% Impact', 'Opp TS% Impact'],
   footprint: ['Rim scoring', 'Rim protection'],
   lonestar: ['Load Δ', 'Net Δ'],
   'lonestar-duo': ['Duo Load Δ', 'Duo Net Δ']

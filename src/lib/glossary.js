@@ -17,6 +17,7 @@ const GLOSSARY = {
   'Net On': 'His team’s point differential per 100 possessions while he’s on the floor.',
   'Net On/Off': 'His team’s point differential per 100 possessions with him on the floor, minus with him off it.',
   'Off-ball gravity': 'An estimate of the extra shots at the rim his teammates get per 100 possessions because defenders stay with him on the perimeter (needs 1,500 minutes over the last three seasons).',
+  'CORP': 'Championship Odds of a Replacement level Player: the percentage points his season adds to an average team’s chance of winning the title, from his LIFT, the possessions he plays and the games he misses. Over several seasons it adds up. Needs 500 minutes, and appears once a season ends.',
 
   // Load & Creation
   'Load': 'Offensive Load: how many plays per 100 possessions he’s directly involved in: his shots, free-throw trips and turnovers, plus the shots and assists he creates for teammates.',
@@ -110,7 +111,9 @@ const GLOSSARY = {
   'Team Def': 'His team’s defense against the league, per 100 possessions (lower is better), adjusted for opponent quality and blending the regular season with the playoffs.',
   'Mates Spacing': 'An estimate of the quality of his teammates’ outside shooting: the higher, the more room he has.',
 
-  // Transition
+  'Age': 'His age: today’s in the season being played, on February 1 in past seasons.',
+
+  // Trans
   'Trans % of pts': 'The share of his points scored in transition: within 6 seconds of a defensive rebound, a steal or an opponent’s basket, with no stoppage.',
   'Trans pts/75': 'His points in transition (within 6 seconds of winning the ball) per 75 possessions.',
   'Trans TS%': 'His true shooting in transition.',
@@ -132,7 +135,16 @@ const GLOSSARY = {
   'HC rim att/75': 'His shots at the rim in the half court per 75 possessions.',
   'HC 3PA/75': 'His three-point attempts in the half court per 75 possessions.',
   'HC load': 'His Load on half-court possessions only.',
-  'HC passer rating': 'His Passer Rating on half-court possessions only.'
+  'HC passer rating': 'His Passer Rating on half-court possessions only.',
+
+  // Adj Factors
+  'TS% Impact': 'Percentage points he adds to his team’s true shooting, with the other nine players on the floor accounted for and most shooting luck taken out. Three seasons, older ones counting less; 0 is average.',
+  'Opp TS% Impact': 'Percentage points he takes off opponents’ true shooting (above zero is good), with the other nine players accounted for and most shooting luck taken out. Three seasons, older ones counting less; 0 is average.',
+  'OREB% Impact': 'Percentage points he adds to his team’s offensive rebound rate, with the other nine players accounted for. Three seasons, older ones counting less; 0 is average.',
+  'DREB% Impact': 'Percentage points he adds to his team’s defensive rebound rate, with the other nine players accounted for. Three seasons, older ones counting less; 0 is average.',
+  'Tm TOV% impact': 'Turnovers per 100 possessions his team avoids because of him (above zero is fewer turnovers), with the other nine players accounted for. Two seasons, the older one counting less; 0 is average.',
+  'Opp TOV% impact': 'Opponent turnovers per 100 possessions he adds, with the other nine players accounted for. Two seasons, the older one counting less; 0 is average.',
+  'mSQ impact': 'Percentage points he adds to his teammates’ expected effective field-goal percentage: how good their shots are, whether or not they go in. His own shots and all free throws are left out. Three seasons, older ones counting less; 0 is average.'
 }
 
 // The boards' single-season tracking columns ("1yr Wide Open 3s/36") mean what their

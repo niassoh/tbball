@@ -8,6 +8,15 @@ const doc = (season, players, labels = LABELS) => ({
   players: players.map(([slug, born, mp, v, p]) => ({ slug, name: slug.toUpperCase(), team: 'BOS', born, mp, age: 13.2, v, p }))
 })
 
+describe('CORP', () => {
+  it('adds up over the seasons a point covers, and over a best run', () => {
+    const at = (season, v, mp) => ({ season, type: 'regular', labels: ['CORP'], groups: [], stats: { CORP: { dec: 1, sum: true } }, players: [{ slug: 'a', name: 'A', team: 'BOS', born: null, mp, v: [v], p: [90] }] })
+    const s = careersOf([at('2021-22', 5, 1000), at('2022-23', 10, 3000), at('2023-24', 20, 2000)])
+    expect(column(s, 'CORP', 3)[0].v).toEqual([15, 35, 30])
+    expect(peakOf(s, s.players[0], 'CORP').run.v).toBe(35)
+  })
+})
+
 describe('careersOf', () => {
   const docs = [
     doc('2002-03', [['old', '1975-06-23', 2000, [1, 30, 2, 40], [60, 50, 50, 70]], ['kid', '1984-12-30', 1000, [0, null, null, null], [50, null, null, null]]]),

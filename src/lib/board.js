@@ -21,17 +21,26 @@ export const percentileOf = (value, pool, lowerBetter = false) => {
 // salary cap (`capPct`) as stats, for the chart's axes only
 // (`axesOnly`: not one of the table's tabs); their percentiles are a style's (neither end
 // is better).
+const PLAYER = [
+  ['Age', p => p.age, { dec: 1, neutral: true }],
+  ['Height', p => p.ht, { dec: 0, neutral: true, feet: true }],
+  ['Salary', p => p.salary, { dec: 0, neutral: true, money: true, desc: 'His salary that season' }],
+  ['Salary % Cap', p => p.capPct, { dec: 1, neutral: true, pct: true, desc: "His salary as a share of that season's salary cap" }]
+]
 export const withPlayer = doc => {
-  if (doc.labels.includes('Age')) return doc
-  const vals = doc.players.map(p => [p.age ?? null, p.ht ?? null, p.salary ?? null, p.capPct ?? null])
+  if (doc.labels.includes('Height')) return doc
+  // Age is a stat of the file's Team category on the season boards: there once, then.
+  const own = PLAYER.filter(([l]) => !doc.labels.includes(l))
+  const names = own.map(([l]) => l)
+  const vals = doc.players.map(p => own.map(([, get]) => get(p) ?? null))
   // Sorted once and counted by halving (countBelow, as ranked): runs make thousands of rows.
-  const pools = [0, 1, 2, 3].map(k => Float64Array.from(vals.map(v => v[k]).filter(v => v !== null)).sort())
+  const pools = own.map((_, k) => Float64Array.from(vals.map(v => v[k]).filter(v => v !== null)).sort())
   const pct = (v, k) => (v === null || !pools[k].length ? null : Math.round((countBelow(pools[k], v, true) / pools[k].length) * 100))
   return {
     ...doc,
-    labels: [...doc.labels, 'Age', 'Height', 'Salary', 'Salary % Cap'],
-    stats: { ...doc.stats, Age: { dec: 1, neutral: true }, Height: { dec: 0, neutral: true, feet: true }, Salary: { dec: 0, neutral: true, money: true, desc: 'His salary that season' }, 'Salary % Cap': { dec: 1, neutral: true, pct: true, desc: "His salary as a share of that season's salary cap" } },
-    groups: [...doc.groups, { id: 'player', name: 'Player', stats: ['Age', 'Height', 'Salary', 'Salary % Cap'], axesOnly: true }],
+    labels: [...doc.labels, ...names],
+    stats: { ...doc.stats, ...Object.fromEntries(own.map(([l, , st]) => [l, st])) },
+    groups: [...doc.groups, { id: 'player', name: 'Player', stats: names, axesOnly: true }],
     players: doc.players.map((p, i) => ({ ...p, v: [...p.v, ...vals[i]], p: [...p.p, ...vals[i].map(pct)] }))
   }
 }
@@ -257,7 +266,7 @@ export const combinedDelta = (playoffDocs, regularDocs) => {
     if (!regular.length) continue
     const po = combineOne(runs, meta.labels)
     const rs = combineOne(regular, meta.labels)
-    players.push({ ...po, season: meta.season, v: po.v.map((x, k) => (x === null || rs.v[k] === null ? null : x - rs.v[k])), p: [] })
+    players.push({ ...po, season: meta.season, v: po.v.map((x, k) => (meta.labels[k] === 'Age' ? x : x === null || rs.v[k] === null ? null : x - rs.v[k])), p: [] })
   }
   const last = regularDocs[regularDocs.length - 1]
   const stats = Object.fromEntries(meta.labels.map(l => [l, { ...meta.stats[l], relative: true, years: last.stats[l] ? last.stats[l].years : null }]))

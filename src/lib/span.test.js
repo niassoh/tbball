@@ -44,6 +44,21 @@ describe('span averages', () => {
     expect(spanMean(p, 'BPM', 0, 3)).toBe(1)
   })
 
+  test('CORP adds up over a span, a rolling window and its league line', () => {
+    const p = { seasons: seasons([1000, 3000, 2000]), stats: { CORP: { ...stat([5, 20, null]), sum: true, lg: [1, 2, null] } } }
+    expect(spanMean(p, 'CORP', 0, 2)).toBe(25)
+    expect(spanMean(p, 'CORP', 2, 2)).toBe(null)
+    const r = rollingStat(p, 'CORP', 2)
+    expect([r.vals[1].n, r.vals[1].detail, r.lg[1]]).toEqual([25, '2-YR TOTAL · 2017–18', 3])
+    // No total for a season without one yet.
+    expect([r.vals[2], r.lg[2]]).toEqual([null, null])
+  })
+
+  test('his age over a span is the plain mean of his seasons’', () => {
+    const p = { seasons: seasons([1000, 3000]), stats: { Age: stat([25, 26]) } }
+    expect(spanMean(p, 'Age', 0, 1)).toBe(25.5)
+  })
+
   test('label and teams', () => {
     const s = seasons([1, 1, 1], ['BOS', 'BOS', 'PHI'])
     expect(spanLabel(s, 0, 2)).toBe('2017–19')

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { MONO, col, fmt, heat, ord } from '../lib/format.js'
 import { chartModel } from '../lib/chart.js'
 import { histogram } from '../lib/dist.js'
-import { loadDistribution } from '../api.js'
+import { fetchLeaderboard, loadDistribution } from '../api.js'
 import { useSeasonType } from '../useSeasonType.js'
 import WindowTag from './WindowTag.jsx'
 import Gloss from './Gloss.jsx'
@@ -231,6 +231,19 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
     d.moved = true
     setSel({ a: d.start, b: i })
   }
+  // A season he was traded in, opened into a row per team: his `splits` on that season's
+  // Leaderboard, fetched as it's opened (null while they come). Not in Year to Year, whose
+  // cells are changes.
+  const [splits, setSplits] = useState({})
+  const canSplit = s => s.split && !!setPctView
+  const toggleSplit = season => {
+    if (season in splits) return setSplits(o => Object.fromEntries(Object.entries(o).filter(([k]) => k !== season)))
+    setSplits(o => ({ ...o, [season]: null }))
+    fetchLeaderboard(season).catch(() => null).then(d => {
+      const parts = ((d && d.players.find(x => x.slug === p.slug)) || {}).splits || []
+      setSplits(o => (season in o ? { ...o, [season]: parts.map(x => ({ ...x, at: l => { const i = d.labels.indexOf(l); return i < 0 || x.v[i] === null || x.v[i] === undefined ? null : { n: x.v[i], p: x.p[i] } } })) } : o))
+    })
+  }
   // The span's rows, measured for the CLEAR tab on the frame's left side.
   const rows = useRef([])
   const [band, setBand] = useState(null)
@@ -238,7 +251,7 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
     const a = spanOn && rows.current[from]
     const b = spanOn && rows.current[to]
     setBand(a && b ? { top: a.offsetTop, height: b.offsetTop + b.offsetHeight - a.offsetTop } : null)
-  }, [spanOn, from, to])
+  }, [spanOn, from, to, splits])
   const grid = `${SEASON_W}px ${TM_W}px ${G_W}px ${MIN_W}px repeat(${shown.length},minmax(84px,1fr))`
   const minW = SEASON_W + TM_W + G_W + MIN_W + shown.length * 84 + 'px'
   // A fade on the right edge while more stat columns lie off to the right.
@@ -303,15 +316,18 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
               {p.seasons.map((s, i) => {
                 const picked = sel !== null && i >= from && i <= to
                 return (
-                <div key={s.season} ref={el => { rows.current[i] = el }} onPointerDown={e => press(e, i)} onPointerEnter={() => enter(i)} style={{ position: 'relative', display: 'grid', gridTemplateColumns: grid, borderBottom: '1px solid #3d3a37', fontFamily: MONO, fontSize: 13, cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none', opacity: spanOn && !picked ? 0.4 : 1, transition: 'opacity .15s' }}>
+                <div key={s.season} ref={el => { rows.current[i] = el }} onPointerDown={e => press(e, i)} onPointerEnter={() => enter(i)} style={{ position: 'relative', fontFamily: MONO, fontSize: 13, cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none', opacity: spanOn && !picked ? 0.4 : 1, transition: 'opacity .15s' }}>
                   {/* One frame around the whole span: its top and bottom at the span's ends, its left
                       edge on the pinned season cell (so it stays while the stats scroll), and its
                       right edge at the table's far end. */}
                   {picked && <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: i === to ? 0 : -1, zIndex: 2, pointerEvents: 'none', borderRight: SPAN_FRAME, borderTop: i === from ? SPAN_FRAME : 'none', borderBottom: i === to ? SPAN_FRAME : 'none' }} />}
+                  <div style={{ display: 'grid', gridTemplateColumns: grid, borderBottom: '1px solid #3d3a37' }}>
                   <span style={{ padding: '5px 10px', fontWeight: 600, color: picked || i === k ? '#ece8e3' : '#b3ada6', ...pinSeason(PAGE_BG), boxShadow: picked ? 'inset 2px 0 0 #ece8e3' : i === k ? 'inset 3px 0 0 var(--accent)' : 'none' }}>
                     {s.label}
                   </span>
-                  <span style={{ padding: '5px 10px', color: '#b3ada6', ...pinTeam(PAGE_BG) }}>{s.tm}</span>
+                  <span style={{ padding: '5px 10px', color: '#b3ada6', ...pinTeam(PAGE_BG) }}>{canSplit(s)
+                    ? <button type="button" className="st-split" aria-expanded={s.season in splits} aria-label={`${s.season in splits ? 'Hide' : 'Show'} ${s.label} by team`} title={s.season in splits ? 'Hide each team' : s.teams.join(' · ')} onPointerDown={e => e.stopPropagation()} onClick={() => toggleSplit(s.season)}>{s.tm}<span aria-hidden="true" style={{ fontSize: 7 }}>{s.season in splits ? '▲' : '▼'}</span></button>
+                    : s.tm}</span>
                   <span style={{ color: '#a09a93', ...pinGames(PAGE_BG) }}>{count(s.gp)}</span>
                   <span style={{ color: '#a09a93', ...pinMinutes(PAGE_BG) }}>{count(s.mp)}</span>
                   {/* A season without values of this type says why across its row. */}
@@ -324,6 +340,19 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
                       </span>
                     )
                   })}
+                  </div>
+                  {(splits[s.season] || []).map(x => (
+                    <div key={x.team} style={{ display: 'grid', gridTemplateColumns: grid, borderBottom: '1px solid #3d3a37', background: '#211f1e', fontSize: 12 }}>
+                      <span aria-hidden="true" style={{ padding: '5px 10px', textAlign: 'right', color: '#7a746e', ...pinSeason('#211f1e') }}>└</span>
+                      <span style={{ padding: '5px 10px', color: '#b3ada6', ...pinTeam('#211f1e') }}>{x.team}</span>
+                      <span style={{ color: '#a09a93', ...pinGames('#211f1e') }}>{count(x.gp)}</span>
+                      <span style={{ color: '#a09a93', ...pinMinutes('#211f1e') }}>{count(x.mp)}</span>
+                      {shown.map(l => {
+                        const v = x.at(l)
+                        return <span key={l} title={v ? undefined : 'Not worked out by team'} style={{ padding: '5px 10px', textAlign: 'right', background: v ? heat(v.p, 0) : 'transparent', color: v ? '#ece8e3' : '#837d76' }}>{v ? (pctView ? pctlText(v.p) : fmt(p.stats[l], v.n)) : '—'}</span>
+                      })}
+                    </div>
+                  ))}
                 </div>
                 )
               })}

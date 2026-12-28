@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
+import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
@@ -495,7 +495,7 @@ export default function Leaderboard() {
     // By age, a combined row's seasons differ from player to player: each carries its own
     // span (`era`), beside his name as a run's is.
     const players = ageOn && board.combined ? board.players.map(p => ({ ...p, era: [p.seasons[0], p.seasons[p.seasons.length - 1]] })) : board.players
-    return { ...board, players }
+    return { ...board, players, sources: aged }
   }, [cache, wantedKey, each, eraOn, ageOn, before, changeTop])
   // While another board loads (a span, eras, the last 30 days, the playoffs) the last one
   // stays up, dimmed under a progress line, and the new one comes up in its place; before
@@ -544,6 +544,20 @@ export default function Leaderboard() {
     }) : board.players
     return { ...board, players: qualified(rows, top) }
   }, [board, ownMin, top])
+  // A row's numbers with one of its teams alone (lib/board.js rowOn): the rows a traded
+  // player's opens into and, with a team picked, his row. Not for a change or the last 30
+  // days, which don't have his seasons by team.
+  const partOf = useMemo(() => {
+    if (!board || !board.sources) return null
+    const pools = new Map()
+    return (p, t) => {
+      const row = rowOn(board, board.sources, pools, p, t)
+      if (!row || !ownMin) return row
+      const mp = valueOf(board, row, ownMin)
+      return { ...row, mp: mp === null ? null : Math.round(mp) }
+    }
+  }, [board, ownMin])
+  const teamDoc = useMemo(() => (!doc || !team || !partOf ? doc : { ...doc, players: doc.players.map(p => (p.teams || []).includes(team) ? partOf(p, team) || p : p) }), [doc, team, partOf])
   const cut = useMemo(() => {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
@@ -598,16 +612,16 @@ export default function Leaderboard() {
   // Kept between renders so lighting a dot doesn't redraw the table (LeaderTable is memo).
   // Ranked once per board and sort, so typing a name (on thousands of eras) only filters.
   const sorted = useMemo(() => {
-    if (!doc) return null
-    const best = ranked(doc, doc.players, sortLabel)
+    if (!teamDoc) return null
+    const best = ranked(teamDoc, teamDoc.players, sortLabel)
     return {
-      list: sort.reverse ? ranked(doc, doc.players, sortLabel, true) : best,
-      rank: new Map(best.map((p, i) => [p.id, valueOf(doc, p, sortLabel) === null ? null : i + 1]))
+      list: sort.reverse ? ranked(teamDoc, teamDoc.players, sortLabel, true) : best,
+      rank: new Map(best.map((p, i) => [p.id, valueOf(teamDoc, p, sortLabel) === null ? null : i + 1]))
     }
-  }, [doc, sortLabel, sort.reverse])
+  }, [teamDoc, sortLabel, sort.reverse])
   // A stat's filter keeps the rows at or above its share's percentile (the top 25%: the
   // 75th and up); a stat this board lacks (the last 30 days lack some) filters nothing.
-  const sieve = useMemo(() => (!doc ? [] : Object.entries(filters).map(([l, share]) => [doc.labels.indexOf(l), 100 - share * 100]).filter(([k]) => k >= 0)), [doc, filters])
+  const sieve = useMemo(() => (!teamDoc ? [] : Object.entries(filters).map(([l, share]) => [teamDoc.labels.indexOf(l), 100 - share * 100]).filter(([k]) => k >= 0)), [teamDoc, filters])
   const { rank, rows, shown } = useMemo(() => {
     if (!sorted) return { rank: new Map(), rows: [], shown: new Set() }
     const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
@@ -630,24 +644,24 @@ export default function Leaderboard() {
   // at his peak for the chart's two stats (bestEras; a lit player's best among the table's
   // rows), his other rows coming out as his dot is hovered (`runOf`: each row's player's rows).
   const { chartDoc, lit, runOf } = useMemo(() => {
-    if (!doc) return { chartDoc: doc, lit: shown, runOf: null }
-    if ((doc.eras || doc.many) && x && y) {
-      const peaks = bestEras({ ...doc, players: rows }, x, y).players
+    if (!teamDoc) return { chartDoc: teamDoc, lit: shown, runOf: null }
+    if ((teamDoc.eras || teamDoc.many) && x && y) {
+      const peaks = bestEras({ ...teamDoc, players: rows }, x, y).players
       const up = new Set(peaks.map(p => p.slug))
       const runs = new Map()
       for (const p of rows) (runs.get(p.slug) || runs.set(p.slug, []).get(p.slug)).push(p)
       return {
-        chartDoc: { ...doc, players: [...bestEras(doc, x, y).players.filter(p => !up.has(p.slug)), ...peaks] },
+        chartDoc: { ...teamDoc, players: [...bestEras(teamDoc, x, y).players.filter(p => !up.has(p.slug)), ...peaks] },
         lit: new Set(peaks.map(p => p.id)),
         runOf: new Map(rows.map(p => [p.id, runs.get(p.slug)]))
       }
     }
-    if (pages === 1) return { chartDoc: doc, lit: shown, runOf: null }
-    const ids = new Set(doc.players.map(p => p.id))
-    return { chartDoc: { ...doc, players: [...doc.players, ...drawn.filter(p => !ids.has(p.id))] }, lit: new Set(drawn.map(p => p.id)), runOf: null }
-  }, [doc, pages, drawn, rows, shown, x, y])
+    if (pages === 1) return { chartDoc: teamDoc, lit: shown, runOf: null }
+    const ids = new Set(teamDoc.players.map(p => p.id))
+    return { chartDoc: { ...teamDoc, players: [...teamDoc.players, ...drawn.filter(p => !ids.has(p.id))] }, lit: new Set(drawn.map(p => p.id)), runOf: null }
+  }, [teamDoc, pages, drawn, rows, shown, x, y])
   const teams = doc ? [...new Set(doc.players.flatMap(p => p.teams || [p.team]))].filter(t => !/TM$/.test(t)).sort() : []
-  const player = doc && picked ? doc.players.find(p => p.id === picked) : null
+  const player = teamDoc && picked ? teamDoc.players.find(p => p.id === picked) : null
   useEffect(() => { wasOpen.current = !!player })
   // A board with no one on it at all (no player of those ages): no table, nothing to chart.
   const none = doc && !doc.players.length ? (ageOn ? `No players at ${agesText(ageOn.from, ageOn.to).toLowerCase()}` : 'No players') : null
@@ -754,7 +768,7 @@ export default function Leaderboard() {
           {/* Many seasons (a long span, or eras' every one) fill it as they come in. */}
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
-            <LeaderTable doc={doc} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
+            <LeaderTable doc={teamDoc} partOf={team ? null : partOf} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
               picked={picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
             {!rows.length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'No players match'}</div>}
           </div>
@@ -778,7 +792,7 @@ export default function Leaderboard() {
               </div>
             )}
             {player
-              ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={doc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
+              ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={teamDoc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
               : x && y
                 ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} marked={marked} onUnmarkAll={unmarkAll} />
                 : <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'Nothing to chart'}</div>}

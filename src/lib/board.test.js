@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fmt } from './format.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, percentileOf, qualified, seasonChange, seasonsBefore, singleYear, stintsOf, withPlayer } from './board.js'
+import { bestEras, combined, combinedDelta, eachSeason, eras, percentileOf, qualified, rowOn, seasonChange, seasonsBefore, singleYear, stintsOf, withPlayer } from './board.js'
 
 // Two seasons' documents: BPM, and C&S 3% weighted by C&S 3s/36.
 const labels = ['BPM', 'C&S 3%', 'C&S 3s/36']
@@ -11,6 +11,30 @@ const s1 = doc('2023-24', [P('a', 1000, [2, 40, 1]), P('b', 2000, [0, 30, 4])])
 const s2 = doc('2024-25', [P('a', 3000, [6, 30, 3]), P('c', 500, [-1, null, 0])])
 
 describe('board', () => {
+  test('a run’s LIFT is the model’s for its years; without one, averaged by minutes', () => {
+    const L = (season, players) => ({ season, type: 'playoffs', labels: ['LIFT', 'BPM'], stats: { LIFT: { dec: 1 }, BPM: { dec: 1 } }, groups: [], players })
+    const docs = [L('2021-22', [P('a', 100, [2, 2]), P('b', 100, [2, 2])]), L('2023-24', [P('a', 300, [6, 6], { liftSpans: [null, [9, 6, 3]] }), P('b', 300, [6, 6])])]
+    const v = d => Object.fromEntries(d.players.map(p => [p.slug, p.v]))
+    expect(v(combined(docs))).toEqual({ a: [9, 5], b: [5, 5] })
+    expect(v(eras(docs, 2))).toEqual({ a: [9, 5], b: [5, 5] })
+  })
+
+  test('rowOn: a traded player with one team alone, a season or a span', () => {
+    const cut = [{ team: 'BOS', gp: 4, mp: 400, v: [1, 30, 1], p: [10, 20, 30] }, { team: 'LAC', gp: 6, mp: 600, v: [5, 50, 2], p: [90, 80, 70] }]
+    const docs = [doc('2023-24', [P('a', 1000, [3, 40, 2], { team: '2 TM', teams: ['BOS', 'LAC'], splits: cut }), P('b', 900, [2, 30, 2])]), doc('2024-25', [P('a', 1400, [7, 40, 2], { team: 'LAC' }), P('b', 900, [2, 30, 2])])]
+    const one = eachSeason(docs.slice(0, 1))
+    const row = rowOn(one, docs, new Map(), one.players[0], 'BOS')
+    expect([row.team, row.gp, row.mp, row.v, row.p, row.teams]).toEqual(['BOS', 4, 400, [1, 30, 1], [10, 20, 30], undefined])
+    const span = combined(docs)
+    const a = span.players.find(p => p.slug === 'a')
+    // With LAC: its part of the first season, and all of the second.
+    const lac = rowOn(span, docs, new Map(), a, 'LAC')
+    expect([lac.mp, lac.gp, lac.v[0], lac.p[0], lac.seasons]).toEqual([2000, 16, 6.4, 100, ['2023-24', '2024-25']])
+    expect(rowOn(span, docs, new Map(), a, 'BOS').v[0]).toBe(1)
+    expect(rowOn(span, docs, new Map(), a, 'MIA')).toBe(null)
+    expect(stintsOf(docs[0].players[0])).toEqual({ BOS: 400, LAC: 600 })
+  })
+
   test('percentiles count the share strictly worse, as the sheet does', () => {
     expect(percentileOf(3, [1, 2, 3, 4])).toBe(50)
     expect(percentileOf(1, [1, 2, 3, 4], true)).toBe(75)

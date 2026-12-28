@@ -4,6 +4,9 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Traded players: '2 TM' on the Leaderboard (a season or a span) and on the player page opens into a row per team. With a TEAM picked, the Leaderboard shows a player's numbers with that team alone. LIFT, role and a few others aren't worked out by team
+- Playoffs: LIFT, Off LIFT and Def LIFT, for every postseason since 1997. Over several years they're the LIFT model's own run on those years, not the seasons averaged. Time of Poss %, Drives and Drives TS% are gone from the playoffs
+- New numbers from Ben for every season: LIFT and other impact stats have moved, by about 0.3 for LIFT
 - Units: a PLAYERS / ROLES switch (any season 2013-14 on, one at a time). ROLES adds up every lineup with the same mix of offensive roles, so a team's top combo has far more minutes than any one five. Each row's grid shows how many of each role, creators to bigs
 - Units by ROLES: open a team, then a 5-man combo, to see who filled each role (a row for each spot; block width is minutes, color is the team's net with him). Pick a player to see who he played with.
 - Offensive roles have icons, beside the role's name on the player card, the profile, the Leaderboard's ROLE filter and Careers

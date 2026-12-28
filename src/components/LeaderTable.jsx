@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
@@ -228,22 +228,24 @@ const sideRule = (doc, stats, i, color) => {
 
 // A player's row. Its own component, kept while its props hold, so when the drawn rows
 // move (Leaderboard.jsx) only the newly drawn ones are made.
-const Row = memo(function Row({ p, rank, selected, onPick, marked, onMark, doc, group, sortLabel, pct, narrow, lefts, bioCh }) {
+// A traded player's opens into a row per team (`split`: whether it's open; `onSplit`), each
+// (`part`) under his name's place with the team's.
+const Row = memo(function Row({ p, rank, selected, onPick, marked, onMark, doc, group, sortLabel, pct, narrow, lefts, bioCh, split, onSplit, part = false }) {
   const lock = lockOf(lefts, narrow)
   const yr = doc.many ? 1 : 0
   const lit = new Set(p.lit || [])
   return (
-    <tr data-id={p.id} className="lb-row" aria-selected={selected} onClick={() => onPick(p.id)}>
-      <td style={{ ...CELL, ...stick(0), padding: 0, textAlign: 'center', color: DIM, fontSize: 10.5 }}><span style={{ display: 'inline-block', width: RANK_W }}>{rank ?? '—'}</span></td>
+    <tr data-id={p.id} className={`lb-row${part ? ' lb-part' : ''}`} aria-selected={selected} onClick={() => onPick(p.id)}>
+      <td style={{ ...CELL, ...stick(0), padding: 0, textAlign: 'center', color: DIM, fontSize: 10.5 }}><span style={{ display: 'inline-block', width: RANK_W }}>{part ? '' : rank ?? '—'}</span></td>
       <td style={{ ...CELL, ...stick(RANK_W), padding: '0 8px 0 4px', borderRight: `1px solid ${RULE}` }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+        {part ? <span style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 27, color: '#b8b2ab', fontSize: 11 }}><span aria-hidden="true" style={{ color: FAINT }}>└</span>with {p.team}</span> : <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} marked={marked} onMark={onMark} />}
           <span title={p.name} style={{ width: narrow ? 84 : 130, flex: 'none', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{short(p.name)}</span>
           {p.era && <span style={{ flex: 'none', fontFamily: MONO, fontSize: 10.5, color: DIM, letterSpacing: '.04em' }}>’{p.era[0].slice(5)}{p.era[1] !== p.era[0] && `–’${p.era[1].slice(5)}`}</span>}
-        </span>
+        </span>}
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : DIM, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{name === 'POS' && p.role ? <Gloss term="Offensive role" note={p.role}>{of(p)}</Gloss> : of(p)}</td>)}
+      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : DIM, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{name === 'POS' && p.role ? <Gloss term="Offensive role" note={p.role}>{of(p)}</Gloss> : name === 'TM' && onSplit && p.teams ? <Split open={split} p={p} toggle={onSplit} /> : of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -260,6 +262,15 @@ const Row = memo(function Row({ p, rank, selected, onPick, marked, onMark, doc, 
     </tr>
   )
 })
+
+// '2 TM', opening his row into one per team.
+function Split({ open, p, toggle }) {
+  return (
+    <button type="button" className="lb-split" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} ${p.name} by team`} title={open ? 'Hide each team' : p.teams.join(' · ')} onClick={e => { e.stopPropagation(); toggle(p.id) }}>
+      {p.team}<span aria-hidden="true" style={{ fontSize: 7 }}>{open ? '▲' : '▼'}</span>
+    </button>
+  )
+}
 
 // The percentile filter's mark: three bars narrowing, a sieve, in its holder's colour (the
 // accent where a filter is on: a stat's head here, its group's tab in Leaderboard.jsx).
@@ -336,7 +347,7 @@ function ColumnFilter({ stat, share, set }) {
   )
 }
 
-function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
+function LeaderTable({ doc, partOf, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 7px 6px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', verticalAlign: 'bottom' }
   // The season and details columns stay put where they sit: each held at its own offset,
   // measured (they're as wide as their widest value, which a span's totals widen).
@@ -376,7 +387,7 @@ function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort
   const yr = doc.many ? 1 : 0
   // Each detail column's widest value on the whole board (in characters: the table is
   // monospaced), so a page of short values doesn't narrow it.
-  const bioCh = useMemo(() => BIO.map(([, of]) => Math.max(1, ...doc.players.map(p => String(of(p)).length))), [doc])
+  const bioCh = useMemo(() => BIO.map(([name, of]) => Math.max(1, ...doc.players.map(p => String(of(p)).length + (name === 'TM' && p.teams ? 2 : 0)))), [doc])
   // The opened columns, and the group's columns with each one's sides after it.
   const [open, setOpen] = useState(() => new Set())
   const toggle = l => setOpen(o => {
@@ -385,6 +396,13 @@ function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort
     else next.add(l)
     return next
   })
+  // The traded players' rows opened by team.
+  const [split, setSplit] = useState(() => new Set())
+  const onSplit = useCallback(id => setSplit(o => {
+    const next = new Set(o)
+    if (!next.delete(id)) next.add(id)
+    return next
+  }), [])
   const shown = useMemo(() => ({ ...group, stats: group.stats.flatMap(l => (open.has(l) && doc.stats[l].sub ? [l, ...doc.stats[l].sub] : [l])) }), [group, open, doc])
   return (
     <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
@@ -424,7 +442,14 @@ function LeaderTable({ doc, group, rows, pager, rank, sortLabel, reverse, onSort
         </tr>
       </thead>
       <tbody>
-        {rows.map(p => <Row key={p.id} p={p} rank={rank.get(p.id)} selected={picked === p.id} onPick={onPick} marked={marked.has(p.slug)} onMark={onMark} doc={doc} group={shown} sortLabel={sortLabel} pct={pct} narrow={narrow} lefts={lefts} bioCh={bioCh} />)}
+        {rows.flatMap(p => {
+          const open = !!partOf && !!p.teams && split.has(p.id)
+          const row = { onPick, onMark, doc, group: shown, sortLabel, pct, narrow, lefts, bioCh }
+          return [
+            <Row key={p.id} {...row} p={p} rank={rank.get(p.id)} selected={picked === p.id} marked={marked.has(p.slug)} split={open} onSplit={partOf ? onSplit : undefined} />,
+            ...(open ? p.teams.map(t => partOf(p, t)).filter(Boolean).map(s => <Row key={`${p.id}|${s.team}`} {...row} p={s} part />) : [])
+          ]
+        })}
       </tbody>
       {scroller && lefts.length > 0 && <Rail scroller={scroller} held={held} span={2 + yr + BIO.length + shown.stats.length} />}
     </table>

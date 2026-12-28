@@ -483,6 +483,10 @@ a:hover > .lineup-tile > * { filter: none; }
 /* Stat cells carry their percentile shade; hover and the open card's row lay a light wash
    over every cell, shade or not. */
 .lb-row { cursor: pointer; }
+.lb-part td { background-color: #211f1e; }
+/* A traded player's team cell ('2 TM'), on the board and his page: opens a row per team. */
+.lb-split, .st-split { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.lb-split:hover, .lb-split[aria-expanded='true'], .st-split:hover, .st-split[aria-expanded='true'] { color: #ece8e3; }
 /* A row's face, its mark on the chart (LeaderTable Face): lit under the pointer. */
 .lb-face { cursor: pointer; transition: box-shadow .15s ease; }
 .lb-face:hover { border-color: #ece8e3 !important; }

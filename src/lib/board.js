@@ -93,9 +93,9 @@ const columnsOf = (doc, labels, stats) => {
   return byLabels.get(labels)
 }
 
-// A row's minutes by team: a season's own, or a season he was traded in ('2 TM', its teams
-// listed but not his minutes with each) split evenly between them; a combined row's summed.
-export const stintsOf = p => p.stints || (p.teams ? Object.fromEntries(p.teams.map(t => [t, (p.mp || 0) / p.teams.length])) : { [p.team]: p.mp || 0 })
+// A row's minutes by team: a season's own, a season he was traded in by its `splits` (without
+// them, evenly between its teams); a combined row's summed.
+export const stintsOf = p => p.stints || (p.splits ? Object.fromEntries(p.splits.map(s => [s.team, s.mp || 0])) : p.teams ? Object.fromEntries(p.teams.map(t => [t, (p.mp || 0) / p.teams.length])) : { [p.team]: p.mp || 0 })
 const addStints = (m, s) => Object.entries(s).reduce((a, [t, mp]) => ({ ...a, [t]: (a[t] || 0) + mp }), m)
 
 const combineOne = (entries, labels, stats = {}) => {
@@ -294,6 +294,37 @@ export const seasonChange = (doc, prev, top) => {
   })
   const stats = Object.fromEntries(now.labels.map(l => [l, KEPT.has(l) ? now.stats[l] : { ...now.stats[l], relative: true }]))
   return { ...now, type: 'delta', change: true, stats, players: ranked(now.labels, stats, players) }
+}
+
+// A board's row with one team alone (`docs`: the board's seasons): a season he was traded in
+// is his part of it there (`splits`, the sheet's stats only: no LIFT by team, no Footprint or
+// Lonestar), a season elsewhere left out, a span averaged over what's left. `pools`: the
+// board's sorted values by stat, against which a span's percentiles are taken again. Null
+// without his numbers there.
+const OWN = new Set(['Age', 'Height', 'Salary', 'Salary % Cap'])
+const seasonOn = (doc, p, team) => {
+  if (!p.teams) return p.team === team ? p : null
+  const s = (p.splits || []).find(x => x.team === team)
+  const fill = (xs, mine) => doc.labels.map((l, k) => (OWN.has(l) ? mine[k] : xs[k] ?? null))
+  return s ? { ...p, team, gp: s.gp, mp: s.mp, v: fill(s.v, p.v), p: fill(s.p, p.p) } : null
+}
+export const rowOn = (board, docs, pools, row, team) => {
+  const seasons = new Set(row.seasons || [row.season])
+  const entries = docs.filter(d => seasons.has(d.season)).flatMap(doc => {
+    const held = doc.players.find(p => p.slug === row.slug)
+    const p = held && seasonOn(doc, held, team)
+    return p ? [{ doc, p }] : []
+  })
+  if (!entries.length) return null
+  const one = entries.length === 1 ? entries[0].p : combineOne(entries, board.labels, board.stats)
+  const pct = (x, k) => {
+    if (x === null || x === undefined) return null
+    if (!pools.has(k)) pools.set(k, Float64Array.from(board.players.map(p => p.v[k]).filter(v => v !== null && v !== undefined)).sort())
+    const pool = pools.get(k)
+    const worse = board.stats[board.labels[k]].lowerBetter ? pool.length - countBelow(pool, x, false) : countBelow(pool, x, true)
+    return pool.length ? Math.round((worse / pool.length) * 100) : null
+  }
+  return { ...row, team, teams: undefined, splits: undefined, stints: undefined, stars: undefined, lit: undefined, gp: one.gp, mp: one.mp, ...(row.seasons ? { seasons: entries.map(e => e.doc.season) } : {}), v: one.v, p: board.combined ? one.v.map(pct) : one.p }
 }
 
 // The rows at or above a share of the way up the minutes (`top`: 1 for all, 0.75, 0.5,

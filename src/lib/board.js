@@ -4,7 +4,7 @@
 // each row with an `id` (his slug, or slug|season when a player has a row per season)
 // and the `season` it stands for (the span's last, for a combined row).
 import { quantile } from './leaderboard.js'
-import { SHOT_VOLUME } from './span.js'
+import { SHOT_VOLUME, liftOver } from './span.js'
 import { mainRole } from './role.js'
 
 // A value's percentile among a pool: the share of the pool strictly worse, as the stats
@@ -64,7 +64,8 @@ export const eachSeason = docs => {
 
 // One player's seasons (`entries`: [{ doc, p }]) as one: games and minutes summed, every
 // stat averaged as the profile averages a span (lib/span.js spanMean): weighted by
-// minutes, a shooting stat by minutes times its attempt rate that season, a season
+// minutes, a shooting stat by minutes times its attempt rate that season (LIFT from the
+// model's own run on the span, where there is one: liftOver), a season
 // without the stat (or its attempt rate) left out. Lonestar's columns (`stats`, thinking-bball
 // lib/profile.js LONESTAR_COLUMNS): a side by its own minutes (`weight`), its minutes
 // added up (`sum`), and a change taken again from the combined sides (`diff`).
@@ -105,7 +106,10 @@ const combineOne = (entries, labels, stats = {}) => {
   const age = ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null
   const teams = [...new Set(entries.flatMap(({ p }) => p.teams || [p.team]).filter(t => !/TM$/.test(t)))]
   const at = entries.map(({ doc }) => columnsOf(doc, labels, stats))
+  const years = entries.map(({ doc, p }) => ({ year: Number(doc.season.slice(0, 4)), liftSpans: p.liftSpans }))
   const v = labels.map((l, j) => {
+    const lift = liftOver(l, years)
+    if (lift !== null) return lift
     const { weight: by, sum: added } = stats[l] || {}
     let sum = 0
     let weight = 0

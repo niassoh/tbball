@@ -512,7 +512,7 @@ export default function Leaderboard() {
   // A group the season type lacks (Footprint in the playoffs), or one greyed in the last 30
   // days, falls back to the first;
   // a sort or axis the document lacks, to the group's own. A sort or default axis with no
-  // values (a stat its board doesn't have: LIFT in the playoffs and the last 30 days) gives
+  // values (a stat its board doesn't have: LIFT in the last 30 days) gives
   // way to the group's next one that has.
   // The table's tabs: every group but those only for the chart's axes (Player) and a tab's
   // other view (`alt`: Lonestar without his top two, its switch's).

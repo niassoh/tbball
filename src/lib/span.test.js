@@ -32,6 +32,18 @@ describe('span averages', () => {
     expect(spanMean(p, 'BPM', 0, 1)).toBe(null)
   })
 
+  test('LIFT over a run is the model’s own for the years it covers, else averaged like the rest', () => {
+    // 2017, 2019 and 2020: he missed 2018, so 2017–20 is the four years ending in 2020.
+    const s = seasons([400, 0, 600, 600]).map((x, i) => (i === 3 ? { ...x, liftSpans: [[7.7, 5, 2.7], null, [8.8, 6, 2.8]] } : x))
+    const p = { seasons: s, stats: { LIFT: stat([1, null, 2, 3]), 'Off LIFT': stat([1, null, 1, 1]), BPM: stat([1, null, 1, 1]) } }
+    expect(spanMean(p, 'LIFT', 0, 3)).toBe(8.8)
+    expect(spanMean(p, 'LIFT', 1, 3)).toBe(7.7)
+    expect(spanMean(p, 'Off LIFT', 0, 3)).toBe(6)
+    expect(spanMean(p, 'LIFT', 3, 3)).toBe(3)
+    expect(spanMean(p, 'LIFT', 0, 2)).toBe(1.6)
+    expect(spanMean(p, 'BPM', 0, 3)).toBe(1)
+  })
+
   test('label and teams', () => {
     const s = seasons([1, 1, 1], ['BOS', 'BOS', 'PHI'])
     expect(spanLabel(s, 0, 2)).toBe('2017–19')

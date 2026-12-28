@@ -16,12 +16,27 @@ export const SHOT_VOLUME = {
   'Def FGA Diff%': 'Def FGA <6ft /36'
 }
 
+// LIFT over a run of seasons is Ben's model run on the whole run, not his seasons averaged:
+// each season carries it (`liftSpans`, thinking-bball lib/profile.js) for the 2, 3, …
+// calendar years ending there. `rows`: the run's seasons in order, each { year, liftSpans }.
+// Null for another stat, one season, or a run without it (every regular season, for now),
+// which average like the rest.
+const LIFTS = ['LIFT', 'Off LIFT', 'Def LIFT']
+export const liftOver = (label, rows) => {
+  const k = LIFTS.indexOf(label)
+  if (k < 0 || rows.length < 2) return null
+  const last = rows[rows.length - 1]
+  return last.liftSpans?.[last.year - rows[0].year - 1]?.[k] ?? null
+}
+
 // Mean of `label` over seasons from..to (inclusive), or null when no season in the
 // span has both a value and a weight. A stat marked minutesOnly (Year to Year's
 // percentile changes) is weighted by minutes even if it's a shooting stat.
 export const spanMean = (profile, label, from, to) => {
   const stat = profile.stats[label]
   const volume = !stat.minutesOnly && SHOT_VOLUME[label] && profile.stats[SHOT_VOLUME[label]]
+  const lift = liftOver(label, profile.seasons.slice(from, to + 1).filter((s, i) => stat.vals[from + i] && s.mp).map(s => ({ year: Number(s.label.slice(0, 4)), liftSpans: s.liftSpans })))
+  if (lift !== null) return lift
   let sum = 0
   let weight = 0
   for (let i = from; i <= to; i++) {

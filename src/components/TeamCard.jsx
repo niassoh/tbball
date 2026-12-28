@@ -99,7 +99,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Trophies trophies={trophies} intro={intro} />
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="pc-type" style={{ ...small, lineHeight: '13px' }}>{[t.team, x.v('Wins') !== null && `${x.v('Wins')}–${x.v('Losses')}`, x.v('LA Bayes Win-pace') !== null && (against ? `${x.text('LA Bayes Win-pace')} win pace` : `${x.text('LA Bayes Win-pace')}-win pace`), against ? `${t.span || shortSeason(season)} − ${against[0] === against[1] ? shortSeason(against[0]) : spanYears(against[0], against[1])}` : when].filter(Boolean).join(' · ')}</span>
+          <span className="pc-type" style={{ ...small, lineHeight: '13px' }}>{[t.team, x.v('Wins') !== null && `${x.v('Wins')}–${x.v('Losses')}`, x.v('Forecast win pace') !== null && (against ? `${x.text('Forecast win pace')} win pace` : `${x.text('Forecast win pace')}-win pace`), against ? `${t.span || shortSeason(season)} − ${against[0] === against[1] ? shortSeason(against[0]) : spanYears(against[0], against[1])}` : when].filter(Boolean).join(' · ')}</span>
           {closeButton}
         </span>
         <span className="pc-name" style={{ marginTop: 1, paddingRight: trophies.length ? runsWidth(trophies.length) + 44 : 0, fontFamily: 'Montserrat, sans-serif', fontSize: 22, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.01em', lineHeight: 1, color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>

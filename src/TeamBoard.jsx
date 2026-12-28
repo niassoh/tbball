@@ -72,8 +72,6 @@ const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, te
 
 // Wins and losses read together, in the W–L column.
 const RECORD = ['Wins', 'Losses']
-// A head's name where the sheet's is cryptic.
-const NAMES = { 'LA Bayes Win-pace': 'Luck Adjusted\nBayes Win-pace' }
 const UNIT_SIZES = [2, 3, 4, 5]
 // UNITS' minutes qualifier, as the Leaderboard's MIN: all the league's units in the pool
 // (lib/unitsView.js minutesCut), or the top half, quarter or tenth of them by minutes
@@ -167,10 +165,10 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
           {shown.map(l => {
             const on = sort.label === l
             return (
-              <th key={l} style={{ ...head, minWidth: NAMES[l] ? 128 : 72, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none' }} aria-sort={on ? (sort.reverse ? 'ascending' : 'descending') : 'none'}>
+              <th key={l} style={{ ...head, minWidth: 72, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none' }} aria-sort={on ? (sort.reverse ? 'ascending' : 'descending') : 'none'}>
                 <button type="button" className="lb-head-cell" onClick={() => onSort(l)} title={[doc.stats[l].desc, on ? 'Sorted best first; click for worst first' : 'Sort by this stat, best first'].filter(Boolean).join(' · ')}
-                  style={{ ...label, display: 'inline-flex', alignItems: 'flex-end', gap: 3, maxWidth: NAMES[l] ? 130 : 96, padding: 0, border: 0, background: 'transparent', color: on ? INK : DIM, textAlign: 'right', lineHeight: 1.25, whiteSpace: NAMES[l] ? 'pre' : 'normal', cursor: 'pointer' }}>
-                  {NAMES[l] || l}<span aria-hidden="true" style={{ width: 7, flex: 'none', color: INK }}>{on ? (sort.reverse ? '↑' : '↓') : ''}</span>
+                  style={{ ...label, display: 'inline-flex', alignItems: 'flex-end', gap: 3, maxWidth: 96, padding: 0, border: 0, background: 'transparent', color: on ? INK : DIM, textAlign: 'right', lineHeight: 1.25, whiteSpace: 'normal', cursor: 'pointer' }}>
+                  {l}<span aria-hidden="true" style={{ width: 7, flex: 'none', color: INK }}>{on ? (sort.reverse ? '↑' : '↓') : ''}</span>
                 </button>
               </th>
             )
@@ -202,7 +200,7 @@ export default function TeamBoard() {
   const [doc, setDoc] = useState(null)
   const [group, setGroup] = useState('overview')
   // Ranked by luck-adjusted win pace to begin with: the sheet's best read of how good a team is.
-  const [sort, setSort] = useState({ label: 'LA Bayes Win-pace', reverse: false })
+  const [sort, setSort] = useState({ label: 'Forecast win pace', reverse: false }) // a past season, without one: its first stat (`by`)
   const [mode, setMode] = useState('raw')
   const [hot, setHot] = useState(null)
   const [picked, setPicked] = useState(() => params.get('team'))

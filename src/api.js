@@ -1,6 +1,7 @@
 import { unpackFootprint } from './lib/footprint.js'
 import { unpackLonestar } from './lib/lonestar.js'
 import { markPercents } from './lib/format.js'
+import { unpackPeople } from './lib/people.js'
 import { statKey } from './lib/static.js'
 
 // Profile data comes from the thinking-bball API (GET /api/profile/:slug) in dev. A
@@ -34,7 +35,7 @@ export const fetchProfile = (slug, playoffs = false) => {
   const key = profileKey(slug, playoffs)
   if (!profiles.has(key)) {
     const got = getJson(api(`${pre(playoffs)}profile/${encodeURIComponent(slug)}`, `${pre(playoffs)}profile/${encodeURIComponent(slug)}.json`))
-    profiles.set(key, got.then(d => { arrived.set(key, d); return d }, err => { profiles.delete(key); throw err }))
+    profiles.set(key, got.then(unpackPeople).then(d => { arrived.set(key, d); return d }, err => { profiles.delete(key); throw err }))
   }
   return profiles.get(key)
 }

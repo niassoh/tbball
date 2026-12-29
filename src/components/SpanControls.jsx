@@ -1,21 +1,22 @@
 import { MONO } from '../lib/format.js'
 
 // The season picker's panel controls for a board over many seasons, the Leaderboard's
-// and the Team board's: SINGLE | COMBINED and the runs.
+// and the Team board's: SINGLE | PEAK | COMBINED and the runs.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const EDGE = '#544f4b'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', color: DIM, textTransform: 'uppercase' }
 
-// A span's rows: each player-season, or one per player combined over the span (the
-// profile's span averages): SINGLE | COMBINED, small, beside the span's readout in the
-// season picker's panel. `tips`: the two buttons' hovers (a team's, on the Team board).
-export function Each({ each, set, tips = ['A row for each of his seasons', 'One row for his seasons together'] }) {
+// A span's rows (`each`): each player-season (true), each player's best of them in the
+// sorted stat ('peak'), or one per player combined over the span (false; the profile's span
+// averages): SINGLE | PEAK | COMBINED, small, beside the span's readout in the season
+// picker's panel. `tips`: the buttons' hovers (a team's, on the Team board).
+export function Each({ each, set, tips = ['A row for each of his seasons', 'His best season in the stat the table is sorted by', 'One row for his seasons together'] }) {
   return (
     <div role="group" aria-label="Rows" style={{ display: 'flex', flex: 'none', border: `1px solid ${EDGE}` }}>
-      {[[true, 'Single', tips[0]], [false, 'Combined', tips[1]]].map(([on, name, tip]) => (
+      {[[true, 'Single', tips[0]], ['peak', 'Peak', tips[1]], [false, 'Combined', tips[2]]].map(([on, name, tip]) => (
         <button key={name} type="button" aria-pressed={each === on} onClick={() => set(on)} title={tip}
-          style={{ height: 22, padding: '0 8px', border: 0, borderLeft: on ? 0 : `1px solid ${EDGE}`, background: each === on ? '#3a3734' : 'transparent', color: each === on ? INK : '#c9c3bc', fontFamily: MONO, fontSize: 9, fontWeight: each === on ? 700 : 400, letterSpacing: '.1em', textTransform: 'uppercase', cursor: 'pointer' }}>{name}</button>
+          style={{ height: 22, padding: '0 8px', border: 0, borderLeft: on === true ? 0 : `1px solid ${EDGE}`, background: each === on ? '#3a3734' : 'transparent', color: each === on ? INK : '#c9c3bc', fontFamily: MONO, fontSize: 9, fontWeight: each === on ? 700 : 400, letterSpacing: '.1em', textTransform: 'uppercase', cursor: 'pointer' }}>{name}</button>
       ))}
     </div>
   )

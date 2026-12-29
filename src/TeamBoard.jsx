@@ -3,8 +3,8 @@ import { useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchTeamboard, fetchTeamboardSeasons } from './api.js'
 import { MONO, fmt, heat, ord } from './lib/format.js'
 import { ranked } from './lib/leaderboard.js'
-import { seasonsBefore } from './lib/board.js'
-import { seasonsBetween } from './lib/seasons.js'
+import { peakRows, seasonsBefore } from './lib/board.js'
+import { seasonsBetween, shortSeason } from './lib/seasons.js'
 import { asset } from './lib/static.js'
 import { boardOver, placeOf, teamChange, tiedOf, trophiesOf } from './lib/teamboard.js'
 import { UNIT_GROUPS, minutesCut } from './lib/unitsView.js'
@@ -214,7 +214,7 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
 export default function TeamBoard() {
   const [params, setParams] = useSearchParams()
   const [opening] = useState(() => params.get('season'))
-  const [doc, setDoc] = useState(null)
+  const [made, setDoc] = useState(null)
   const [group, setGroup] = useState('overview')
   // Ranked by luck-adjusted win pace to begin with: the sheet's best read of how good a team is.
   const [sort, setSort] = useState({ label: 'Adjusted Win Pace', reverse: false }) // a past season, without one: its first stat (`by`)
@@ -242,7 +242,6 @@ export default function TeamBoard() {
   const closeUnits = useCallback(() => setUnitsOf(null), [setUnitsOf])
   const openUnits = useCallback(team => navigate(`/units?team=${team}`), [navigate])
   // A row opens its card, or closes it when it's the one open.
-  const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
   // The board's seasons, its playoffs' (`playoffs`) and those with units (`units`), the Units page's.
   const [index, setIndex] = useState(null)
   const seasons = !index ? null : unitsMode && index.units ? index.units : playoffs ? index.playoffs : index.seasons
@@ -251,6 +250,7 @@ export default function TeamBoard() {
   const [span, setSpan] = useState(null)
   const [each, setEach] = useState(false)
   const [era, setEra] = useState(null)
+  const toggle = useCallback(k => setPicked(p => (p === k || (each === 'peak' && !era && p && p.split('|')[0] === k.split('|')[0]) ? null : k)), [each, era])
   const [delta, setDelta] = useState(false)
   // Season documents fetched so far, by season, a postseason's under po|season (false: none for it).
   const [docs, setDocs] = useState({})
@@ -300,11 +300,15 @@ export default function TeamBoard() {
     }
     setDoc(board ? { ...board, change: true, postseason: playoffs } : false)
   }, [wantedKey, docs, each, era, changing, playoffs]) // eslint-disable-line react-hooks/exhaustive-deps -- needed is wantedKey's
-  const g = doc ? doc.groups.find(x => x.id === group) || doc.groups[0] : null
+  const g = made ? made.groups.find(x => x.id === group) || made.groups[0] : null
   // A group the view lacks (Last month over many seasons) falls back to the first; so does
   // its sort.
   const by = g && g.stats.includes(sort.label) ? sort : g && { label: g.stats.find(l => !['Wins', 'Losses'].includes(l)), reverse: false }
-  const row = doc && picked && doc.teams.find(t => t.id === picked)
+  // PEAK: each team at its best season in the sorted stat, the open card following it there.
+  const peak = wanted.length > 1 && !era && each === 'peak'
+  const peakBy = peak && by ? by.label : null
+  const doc = useMemo(() => (!made || !made.dated || !peakBy ? made : { ...made, teams: peakRows(ranked(made, made.teams, peakBy), t => t.team) }), [made, peakBy])
+  const row = doc && picked && (doc.teams.find(t => t.id === picked) || (peak && doc.teams.find(t => t.team === picked.split('|')[0])))
   // What the open card's row is set against: the season before its own, the span before, or
   // (the playoffs) its regular season.
   const against = !row || !doc.change ? null : doc.postseason ? 'reg' : !prior.length ? null : apart ? Array(2).fill(seasonsBefore(seasons, row.season || doc.season, 1)[0]) : [prior[0], prior[prior.length - 1]]
@@ -330,8 +334,8 @@ export default function TeamBoard() {
     ? (
       <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
         pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
-        readout={era && !unitsMode ? `${era}-yr runs` : null}
-        aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'One row for each team over the span']} /> : null}
+        readout={unitsMode ? null : era ? `${era}-yr runs` : peak ? `Peak ${shortSeason(span.from)}–${shortSeason(span.to)}` : null}
+        aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'Each team’s best season in the stat the table is sorted by', 'One row for each team over the span']} /> : null}
         extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" playoffs={playoffs} />} />
     )
     : <span className="lb-skel" style={{ width: 184, height: 30 }} />
@@ -346,7 +350,7 @@ export default function TeamBoard() {
         </header>
         <div className="lbn-bar">
           <div className="lbn-scope" role="group" aria-label="What’s on the board">
-            <span className={`lbn-pick${era && !unitsMode ? ' lbn-runs' : wanted.length > 1 ? ' lbn-span' : ''}`}>{seasonsBox}</span>
+            <span className={`lbn-pick${era && !unitsMode ? ' lbn-runs' : peak && !unitsMode ? ' lbn-peak' : wanted.length > 1 ? ' lbn-span' : ''}`}>{seasonsBox}</span>
             {unitsMode ? <>
               <span className={`lbn-pick${unitTop === 1 ? ' lbn-all' : ''}`}><UnitMinutes bare top={unitTop} set={setUnitTop} cut={unitCut} /></span>
               <span className="lbn-pick"><SizeSelect k={unitK} set={setUnitK} /></span>
@@ -393,7 +397,7 @@ export default function TeamBoard() {
               : <TeamScatter doc={doc} hot={hot} setHot={setHot} onPick={setPicked} />}
           </div>
           <div ref={wrap} className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
-            <Table doc={doc} group={g} sort={by} onSort={l => setSort(s => ({ label: l, reverse: s.label === l ? !s.reverse : false }))} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={picked} onPick={toggle} />
+            <Table doc={doc} group={g} sort={by} onSort={l => setSort(s => ({ label: l, reverse: s.label === l ? !s.reverse : false }))} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={row ? row.id : picked} onPick={toggle} />
           </div>
         </div>
       )}

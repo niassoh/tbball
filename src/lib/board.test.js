@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { fmt } from './format.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, percentileOf, qualified, rowOn, seasonChange, seasonsBefore, singleYear, stintsOf, withPlayer } from './board.js'
+import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, percentileOf, qualified, rowOn, seasonChange, seasonsBefore, singleYear, stintsOf, withPlayer } from './board.js'
+import { ranked } from './leaderboard.js'
 
 // Two seasons' documents: BPM, and C&S 3% weighted by C&S 3s/36.
 const labels = ['BPM', 'C&S 3%', 'C&S 3s/36']
@@ -11,6 +12,14 @@ const s1 = doc('2023-24', [P('a', 1000, [2, 40, 1]), P('b', 2000, [0, 30, 4])])
 const s2 = doc('2024-25', [P('a', 3000, [6, 30, 3]), P('c', 500, [-1, null, 0])])
 
 describe('board', () => {
+  test('a peak is each player’s best season in the ranked stat, another stat’s another season', () => {
+    const b = eachSeason([s1, s2])
+    const peak = (l, fits) => peakRows(ranked(b, b.players, l), p => p.slug, fits).map(p => p.id)
+    expect(peak('BPM')).toEqual(['a|2024-25', 'b|2023-24', 'c|2024-25'])
+    expect(peak('C&S 3%')).toEqual(['a|2023-24', 'b|2023-24', 'c|2024-25'])
+    expect(peak('BPM', p => p.season === '2023-24')).toEqual(['a|2023-24', 'b|2023-24', 'c|2024-25'])
+  })
+
   test('a run’s LIFT is the model’s for its years; without one, averaged by minutes', () => {
     const L = (season, players) => ({ season, type: 'playoffs', labels: ['LIFT', 'BPM'], stats: { LIFT: { dec: 1 }, BPM: { dec: 1 } }, groups: [], players })
     const docs = [L('2021-22', [P('a', 100, [2, 2]), P('b', 100, [2, 2])]), L('2023-24', [P('a', 300, [6, 6], { liftSpans: [null, [9, 6, 3]] }), P('b', 300, [6, 6])])]

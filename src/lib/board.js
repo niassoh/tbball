@@ -71,6 +71,17 @@ export const eachSeason = docs => {
   return { ...meta, many, players }
 }
 
+// Of rows ranked best first, each player's (or team's, `keyOf`) first: his peak in the stat
+// they're ranked by. One `fits` (the team or role picked) comes before a better one that doesn't.
+export const peakRows = (best, keyOf, fits = () => true) => {
+  const top = new Map()
+  for (const row of best) {
+    const had = top.get(keyOf(row))
+    if (!had || (!fits(had) && fits(row))) top.set(keyOf(row), row)
+  }
+  return [...top.values()]
+}
+
 // One player's seasons (`entries`: [{ doc, p }]) as one: games and minutes summed, every
 // stat averaged as the profile averages a span (lib/span.js spanMean): weighted by
 // minutes, a shooting stat by minutes times its attempt rate that season (LIFT from the

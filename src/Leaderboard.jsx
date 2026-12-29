@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
+import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
-import { seasonsBetween, spanYears } from './lib/seasons.js'
+import { seasonsBetween, shortSeason, spanYears } from './lib/seasons.js'
 import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
 import { useNewNav } from './useNewNav.js'
@@ -389,6 +389,7 @@ export default function Leaderboard() {
   const [recent, setRecent] = useState(false)
   // Eras' length (3, 5 or 7 seasons), or null for seasons; the ages picked by age, or null.
   const [era, setEra] = useState(null)
+  const toggle = useCallback(k => setPicked(p => (p === k || (each === 'peak' && !era && p && p.split('|')[0] === k.split('|')[0]) ? null : k)), [each, era])
   const [ages, setAges] = useState(null)
   const [mode, setMode] = useState('raw')
   const [hot, setHot] = useState(null)
@@ -401,7 +402,6 @@ export default function Leaderboard() {
   const [panelHeld, holdPanel] = useState(false)
   const close = useCallback(() => setPicked(null), [])
   // A row opens its card, or closes it when it's the one open.
-  const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
   // Players marked on the chart, by slug, so a mark holds across seasons: a click on his face
   // in the table marks or unmarks him.
   const [marked, setMarked] = useState(() => new Set())
@@ -577,7 +577,7 @@ export default function Leaderboard() {
       return { ...row, mp: mp === null ? null : Math.round(mp) }
     }
   }, [board, ownMin])
-  const teamDoc = useMemo(() => (!doc || !team || !partOf ? doc : { ...doc, players: doc.players.map(p => (p.teams || []).includes(team) ? partOf(p, team) || p : p) }), [doc, team, partOf])
+  const soloDoc = useMemo(() => (!doc || !team || !partOf ? doc : { ...doc, players: doc.players.map(p => (p.teams || []).includes(team) ? partOf(p, team) || p : p) }), [doc, team, partOf])
   const cut = useMemo(() => {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
@@ -601,6 +601,14 @@ export default function Leaderboard() {
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
   const sortLabel = filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
+  // PEAK: each player at his best season in the sorted stat, so another sort can be another
+  // season; one with the team and role picked, where he has one.
+  const peak = many && !eraOn && each === 'peak'
+  const teamDoc = useMemo(() => {
+    if (!soloDoc || !peak || !soloDoc.many || !sortLabel) return soloDoc
+    const fits = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role))
+    return { ...soloDoc, players: peakRows(ranked(soloDoc, soloDoc.players, sortLabel), p => p.slug, fits) }
+  }, [soloDoc, peak, sortLabel, team, role])
   const pair = g && axesOf(g)
   // An axis on a stat with no values here (the last 30 days lack some) gives way too.
   const x = filled(axes.x) ? axes.x : pair && pair[0]
@@ -681,7 +689,8 @@ export default function Leaderboard() {
     return { chartDoc: { ...teamDoc, players: [...teamDoc.players, ...drawn.filter(p => !ids.has(p.id))] }, lit: new Set(drawn.map(p => p.id)), runOf: null }
   }, [teamDoc, pages, drawn, rows, shown, x, y])
   const teams = doc ? [...new Set(doc.players.flatMap(p => p.teams || [p.team]))].filter(t => !/TM$/.test(t)).sort() : []
-  const player = teamDoc && picked ? teamDoc.players.find(p => p.id === picked) : null
+  // The open card follows him to another peak as the sort changes.
+  const player = teamDoc && picked ? teamDoc.players.find(p => p.id === picked) || (peak && teamDoc.players.find(p => p.slug === picked.split('|')[0])) || null : null
   useEffect(() => { wasOpen.current = !!player })
   // A board with no one on it at all (no player of those ages): no table, nothing to chart.
   const none = doc && !doc.players.length ? (ageOn ? `No players at ${agesText(ageOn.from, ageOn.to).toLowerCase()}` : 'No players') : null
@@ -735,7 +744,7 @@ export default function Leaderboard() {
           to: ages ? ages.to : FIRST_AGE,
           pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
         }}
-        readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : null}
+        readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : peak && !ageOn ? `Peak ${shortSeason(span.from)}–${shortSeason(span.to)}` : null}
         aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
         extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
     )
@@ -764,7 +773,7 @@ export default function Leaderboard() {
         </header>
         <div className="lbn-bar">
           <div className="lbn-scope" role="group" aria-label="What’s on the board">
-            <span className={`lbn-pick${eraOn ? ' lbn-runs' : many || ageOn ? ' lbn-span' : ''}`}>{seasonsBox}</span>
+            <span className={`lbn-pick${eraOn ? ' lbn-runs' : peak ? ' lbn-peak' : many || ageOn ? ' lbn-span' : ''}`}>{seasonsBox}</span>
             <span className="lbn-pick" data-tour="header-filters"><Games options={GAMES} games={games} set={pickGames} /></span>
             {doc ? <>
               <Narrow on={chosenTop !== null} all={top === 1} clear={() => setTop(null)} what="minutes filter"><Minutes bare top={top} cut={cut} set={setTop} playoffs={playoffs} /></Narrow>
@@ -827,7 +836,7 @@ export default function Leaderboard() {
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
             <LeaderTable doc={teamDoc} partOf={team ? null : partOf} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
-              picked={picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
+              picked={player ? player.id : picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
             {!rows.length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'No players match'}</div>}
           </div>
           {/* The chart folded away: a rail at the table's right edge brings it back. */}

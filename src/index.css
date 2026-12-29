@@ -445,8 +445,9 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-scope .lb-select { padding: 0 24px 0 8px !important; letter-spacing: .08em !important; }
 /* A value that isn't All is faintly tinted. */
 .lbn-pick:not(.lbn-all) :is([aria-haspopup='dialog'], .lb-select) { color: color-mix(in srgb, var(--accent) 55%, #ece8e3) !important; }
-/* The seasons' own hues: many together, and runs, told from the one season's accent. */
+/* The seasons' own hues: many together, each one's peak, and runs, told from the one season's accent. */
 .lbn-span:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 235) !important; }
+.lbn-peak:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 0) !important; }
 .lbn-runs:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 305) !important; }
 /* A team's own hue, every one at a lightness that reads on the page (the Nets' black, the navies). */
 .lbn-team:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(from var(--team) .76 min(c, .13) h) !important; }

@@ -521,7 +521,7 @@ export default function Leaderboard() {
   // so does a group none of whose stats has a value on it (Man Defense before 2013-14).
   const tabs = useMemo(() => {
     if (!board) return []
-    const blank = x => x.stats.length && x.stats.every(l => {
+    const blank = x => x.stats.every(l => {
       const k = board.labels.indexOf(l)
       return !board.players.some(p => p.v[k] !== null && p.v[k] !== undefined)
     })

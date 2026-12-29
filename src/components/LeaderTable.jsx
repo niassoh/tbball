@@ -347,6 +347,13 @@ function ColumnFilter({ stat, share, set }) {
   )
 }
 
+// A stat head's least width: its name on two lines (LIFT / ON TM), beside its filter and arrow.
+const headWidth = name => {
+  const words = name.split(/\s|(?<=-)/)
+  const lines = words.map((_, i) => Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length))
+  return Math.max(58, Math.ceil(Math.min(...lines) * 6.5 + 42))
+}
+
 function LeaderTable({ doc, partOf, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 7px 6px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', verticalAlign: 'bottom' }
   // The season and details columns stay put where they sit: each held at its own offset,
@@ -424,7 +431,7 @@ function LeaderTable({ doc, partOf, group, rows, pager, rank, sortLabel, reverse
             const name = part ? SIDES[part] : l.replace(/ Δ$/, '\u00a0Δ')
             const yearsAt = j => (j >= 0 && j < shown.stats.length ? doc.stats[shown.stats[j]].years : null)
             return (
-              <th key={l} data-stat={l} style={{ ...head, minWidth: part ? 46 : 58, scrollSnapAlign: 'start', scrollMarginLeft: held, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none', ...(turnsDef(doc, shown, i) ? { borderLeft: '1px solid #837d76' } : {}), ...sideRule(doc, shown.stats, i, '#837d76'), ...(part || opened(doc, shown.stats, i) ? { borderTop: '1px solid #837d76' } : {})}} aria-sort={on ? (reverse ? 'ascending' : 'descending') : 'none'}>
+              <th key={l} data-stat={l} style={{ ...head, minWidth: part ? 46 : headWidth(name), scrollSnapAlign: 'start', scrollMarginLeft: held, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none', ...(turnsDef(doc, shown, i) ? { borderLeft: '1px solid #837d76' } : {}), ...sideRule(doc, shown.stats, i, '#837d76'), ...(part || opened(doc, shown.stats, i) ? { borderTop: '1px solid #837d76' } : {})}} aria-sort={on ? (reverse ? 'ascending' : 'descending') : 'none'}>
                 {years && <Bracket years={years} start={yearsAt(i - 1) !== years} end={yearsAt(i + 1) !== years} />}
                 {doc.stats[l].sub && <Expand open={open.has(l)} stat={l} toggle={() => toggle(l)} />}
                 {sideStarts(doc, shown, i) && <span style={{ position: 'absolute', top: 4, left: 7, fontSize: 8, letterSpacing: '.14em', color: '#837d76', whiteSpace: 'nowrap' }}>{doc.stats[l].side === 'def' ? 'DEFENSE' : 'OFFENSE'}</span>}

@@ -47,7 +47,8 @@ export const tiedOf = (doc, team, label) => {
 // The board over several seasons' documents (in order, consecutive), in one document's
 // shape, each row with an `id`: a row per team-season, ranked as its season ranked it
 // (`each`); one row per team over them all; or (`run`, 3, 5 or 7) every team's runs of that
-// many seasons in a row. A team over seasons: wins and losses summed, every other stat its
+// many seasons in a row, only where it has them all (a franchise since moved, or a year out
+// of the playoffs, breaks one). A team over seasons: wins and losses summed, every other stat its
 // seasons' mean weighted by games (a season begun barely counts), a season without the
 // stat left out; its percentiles taken again among the rows. The "last month" stats are
 // the latest season's alone and drop. A row over seasons has `season` (its last, for its
@@ -101,7 +102,7 @@ export const boardOver = (docs, { each = false, run = null } = {}) => {
     rows = docs.flatMap(d => d.teams.map(t => ({ team: t.team, name: t.name, id: `${t.team}|${d.season}`, season: d.season, span: shortSeason(d.season), v: labels.map(l => valueIn(d, t, l)), p: labels.map(l => { const k = d.labels.indexOf(l); return k < 0 ? null : t.p[k] ?? null }) })))
   } else {
     const spans = run ? docs.slice(0, Math.max(0, docs.length - run + 1)).map((_, i) => docs.slice(i, i + run)) : [docs]
-    rows = spans.flatMap(span => teams.map(team => over(team, span)))
+    rows = spans.flatMap(span => teams.filter(team => !run || span.every(d => d.teams.some(t => t.team === team))).map(team => over(team, span)))
     const pools = labels.map((_, k) => rows.map(r => r.v[k]))
     rows = rows.map(r => ({ ...r, p: r.v.map((x, k) => percentileOf(x, pools[k], !!stats[labels[k]].lowerBetter)) }))
   }

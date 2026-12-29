@@ -113,6 +113,11 @@ describe('team board against the season before', () => {
     expect(change.teams.map(t => [t.p[2], t.p[3]])).toEqual([[50, 50], [0, 0]])
   })
 
+  it('has a run only for a team with every season of it', () => {
+    const runs = boardOver([prev, now, { ...now, season: '2099-00' }], { run: 3 }).teams.map(t => t.team)
+    expect(runs.sort()).toEqual(['GSW', 'NYK'])
+  })
+
   it('sets a span against the span before it', () => {
     const span = teamChange(boardOver([prev, now]), boardOver([prev]))
     expect(span.teams.find(t => t.team === 'GSW').v[0]).toBe(53)

@@ -420,6 +420,56 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-cat { flex: none; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
 .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
 .lb-cat[aria-disabled='true'] { color: #7a746e; cursor: not-allowed; }
+/* The redesigned controls (useNewNav, behind a flag; the Leaderboard, Teams and Units), apart from the site's header: a line
+   of what's on the board (the season, the games, then what narrows it, each a plain word
+   that opens its panel, a slash between, faintly tinted while it isn't All); then the categories over the table, each name on an
+   underline of its own, a rule between families. How the numbers read (RAW | PCTL, Δ) ends
+   the categories' line where there's room beside them, the first line where there isn't. */
+.lbn-head { display: flex; align-items: center; gap: 14px; min-height: var(--head-h); }
+.lbn-tour { margin-left: -6px; }
+.lbn-tour > button { width: 30px; justify-content: center; padding: 0 !important; }
+.lbn-bar { display: grid; grid-template: 'scope display' 'cats cats' / auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px 0 10px; }
+.lbn-scope { grid-area: scope; }
+.lbn-display { grid-area: display; justify-self: end; }
+.lbn .lb-cats { grid-area: cats; min-width: 0; }
+@media (min-width: 1400px) { .lbn-bar { grid-template: 'scope scope' 'cats display' / minmax(0, 1fr) auto; column-gap: 24px; } }
+.lbn-scope { display: flex; align-items: center; flex: none; margin-left: -8px; }
+.lbn-pick { display: inline-flex; align-items: center; height: 28px; }
+.lbn-pick + .lbn-pick { position: relative; margin-left: 20px; }
+.lbn-pick + .lbn-pick::before { content: '/'; position: absolute; left: -14px; width: 8px; text-align: center; color: #7a746e; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+.lbn-scope [aria-haspopup='dialog'] { height: 28px !important; padding: 0 8px !important; gap: 6px !important; border-color: transparent !important; }
+.lbn-scope [aria-haspopup='dialog'] > span { gap: 6px !important; }
+.lbn-scope [aria-haspopup='dialog']:not(:disabled):hover { background: #3a3734 !important; }
+.lbn-scope .pick-word { display: none; }
+.lbn-scope label { height: 28px !important; border: 0 !important; }
+.lbn-scope .lb-select { padding: 0 24px 0 8px !important; letter-spacing: .08em !important; }
+/* A value that isn't All is faintly tinted. */
+.lbn-pick:not(.lbn-all) :is([aria-haspopup='dialog'], .lb-select) { color: color-mix(in srgb, var(--accent) 55%, #ece8e3) !important; }
+/* The seasons' own hues: many together, and runs, told from the one season's accent. */
+.lbn-span:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 235) !important; }
+.lbn-runs:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 305) !important; }
+/* A team's own hue, every one at a lightness that reads on the page (the Nets' black, the navies). */
+.lbn-team:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(from var(--team) .76 min(c, .13) h) !important; }
+/* A lit arrow: each can be changed. */
+.lbn-scope [aria-haspopup='dialog'] > span:last-child, .lbn-scope label > span { color: #c9c3bc !important; font-size: 8px !important; }
+.lbn-x { width: 24px; height: 28px; margin-left: -6px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 14px; line-height: 1; cursor: pointer; }
+.lbn-x:hover { color: #ece8e3; }
+.lbn-find { display: flex; align-items: center; gap: 8px; width: 220px; margin-left: auto; height: 30px; box-sizing: border-box; padding: 0 0 0 10px; border: 1px solid #544f4b; color: #a09a93; }
+.lbn-find:focus-within { border-color: #a09a93; }
+.lbn-find .lb-find { flex: 1; min-width: 0; width: 0; padding: 0; background: transparent; border: 0; outline: none; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 11px; caret-color: var(--accent); }
+.lbn .lb-cats { margin: 0; gap: 29px; overflow-x: auto; scrollbar-width: none; }
+.lbn .lb-family { position: relative; gap: 14px; border-bottom: 0; }
+.lbn .lb-family + .lb-family::before { content: ''; position: absolute; left: -15px; top: 8px; bottom: 8px; width: 1px; background: #544f4b; }
+.lbn .lb-cat { height: 30px; padding: 0 1px !important; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0 !important; text-transform: none; color: #b8b2ab; box-shadow: inset 0 -2px 0 #3d3a37; transition: color .12s, box-shadow .12s; }
+.lbn .lb-cat:not([aria-disabled='true']):hover { color: #ece8e3; box-shadow: inset 0 -2px 0 #837d76; }
+.lbn .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent) !important; }
+.lbn .lb-cat[aria-disabled='true'] { color: #7a746e; box-shadow: none; }
+.lbn-display { display: flex; align-items: center; gap: 8px; flex: none; }
+/* RAW | PCTL cut to Δ's measure: its height, type and padding, and its colour while on. */
+.lbn-display button { padding: 0 9px !important; font-size: 10px !important; letter-spacing: .08em !important; }
+.lbn-display > button { height: 28px !important; }
+.lbn-display [role='group'] button:last-child[aria-pressed='true'] { color: var(--accent) !important; }
+@media (max-width: 1140px) { .lbn .lb-cats { column-gap: 23px; } .lbn .lb-family { gap: 9px; } .lbn .lb-family + .lb-family::before { left: -12px; } .lbn .lb-cat { font-size: 11px; } }
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another
    board's last one stays up, dimmed under a line along its top (filling as many seasons
    come in, running for one), and the new one fades up in its place. Backwards, not both:

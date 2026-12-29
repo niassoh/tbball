@@ -30,9 +30,9 @@ const CARD_BG = '#1f1d1c'
 // The tour button, drawn as the controls around it are (`height`: theirs), with a wand in
 // the charts' blue so it catches the eye.
 const WAND = '#8fb0e6'
-export function TourButton({ onClick, height = 30 }) {
+export function TourButton({ onClick, height = 30, bare = false }) {
   return (
-    <button type="button" onClick={onClick} title="A short guided tour of this view"
+    <button type="button" onClick={onClick} aria-label="Tour" title="A short guided tour of this view"
       style={{ height, flex: 'none', padding: '0 12px 0 10px', display: 'inline-flex', alignItems: 'center', gap: 7, border: `1px solid ${EDGE}`, background: 'transparent', color: '#c9c3bc', fontFamily: MONO, fontSize: 10, fontWeight: 500, letterSpacing: '.12em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap' }}>
       <svg aria-hidden="true" width="13" height="13" viewBox="0 0 13 13" style={{ flex: 'none' }}>
         <line x1="1.5" y1="11.5" x2="8" y2="5" stroke={WAND} strokeWidth="1.6" strokeLinecap="square" />
@@ -40,7 +40,7 @@ export function TourButton({ onClick, height = 30 }) {
         <rect x="3.5" y="1.5" width="1.6" height="1.6" fill={WAND} opacity=".7" />
         <rect x="10.5" y="9" width="1.4" height="1.4" fill={WAND} opacity=".55" />
       </svg>
-      Tour
+      {!bare && 'Tour'}
     </button>
   )
 }

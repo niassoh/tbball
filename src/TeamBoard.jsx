@@ -8,6 +8,7 @@ import { seasonsBetween } from './lib/seasons.js'
 import { asset } from './lib/static.js'
 import { boardOver, placeOf, teamChange, tiedOf, trophiesOf } from './lib/teamboard.js'
 import { UNIT_GROUPS, minutesCut } from './lib/unitsView.js'
+import Games from './components/Games.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
 import { Each, Eras } from './components/SpanControls.jsx'
@@ -21,6 +22,7 @@ import Popover from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
 import { useDragScroll } from './useDragScroll.js'
 import { useLeagueUnits } from './useLeagueUnits.js'
+import { useNewNav } from './useNewNav.js'
 import { useSeasonType } from './useSeasonType.js'
 
 // The Team board: each team's season from the team sheet (thinking-bball
@@ -72,6 +74,18 @@ function Groups({ groups, active, pick }) {
   )
 }
 
+// The groups as the redesigned controls' tabs (useNewNav; index.css .lbn), as the Leaderboard's.
+function Tabs({ groups, active, pick }) {
+  return (
+    <nav aria-label="Stat categories" className="lb-cats">
+      <span className="lb-family">
+        {groups.map(g => <button key={g.id} type="button" className="lb-group lb-cat" aria-pressed={g.id === active} onClick={() => pick(g.id)}>{g.name}</button>)}
+      </span>
+    </nav>
+  )
+}
+const GAMES = [['regular', 'Reg season'], ['playoffs', 'Playoffs']]
+
 const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', whiteSpace: 'nowrap' }
 
 // The rank's column, as wide as the held team column sits from the left (index.css .tb-hold).
@@ -85,9 +99,9 @@ const UNIT_SIZES = [2, 3, 4, 5]
 // (a tenth, so a season's strictest asks well past the league floor). `cut`: what the pick asks, in minutes.
 const TOPS = [[1, 'All'], [0.5, 'Top 50%'], [0.25, 'Top 25%'], [0.1, 'Top 10%']]
 const UNIT_TOP = 0.5
-function UnitMinutes({ top, set, cut }) {
+function UnitMinutes({ top, set, cut, bare }) {
   return (
-    <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={94} trigger={<><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
+    <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={bare ? undefined : 94} trigger={bare ? (top === 1 ? 'All minutes' : cut ? `${Math.round(cut).toLocaleString()}+ minutes` : `Top ${top * 100}% by minutes`) : <><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -211,7 +225,9 @@ export default function TeamBoard() {
   // The Units page (the same board: going between the two keeps its seasons and an open
   // card), its unit size, and the team whose units are open in it, if any.
   const unitsMode = !!useMatch('/units')
-  const playoffs = useSeasonType().playoffs && !unitsMode
+  const { playoffs: inPlayoffs, setPlayoffs } = useSeasonType()
+  const playoffs = inPlayoffs && !unitsMode
+  const newNav = useNewNav()
   const navigate = useNavigate()
   const [unitK, setUnitK] = useState(3)
   const [unitGroup, setUnitGroup] = useState('overview')
@@ -310,29 +326,55 @@ export default function TeamBoard() {
     setGroup(id)
     if (!next.stats.includes(sort.label)) setSort({ label: next.stats.find(l => !['Wins', 'Losses'].includes(l)), reverse: false })
   }
+  const seasonsBox = seasons && span
+    ? (
+      <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
+        pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
+        readout={era && !unitsMode ? `${era}-yr runs` : null}
+        aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'One row for each team over the span']} /> : null}
+        extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" playoffs={playoffs} />} />
+    )
+    : <span className="lb-skel" style={{ width: 184, height: 30 }} />
+  const deltaToggle = <DeltaToggle on={changing} set={setDelta} disabled={playoffs ? !!era : !prior.length} playoffs={playoffs} who="team"
+    n={need} lacking={!playoffs && wanted.length > 0 && !era && !prior.length ? { first: wanted[0], earliest: seasons[0] } : null} />
   return (
-    <main className="lb" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
+    <main className={`lb${newNav ? ' lbn' : ''}`} style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
+      {newNav ? <>
+        <header className="head-row lbn-head" style={{ borderBottom: `1px solid ${RULE}` }}>
+          <BrandMark />
+          <SiteNav at={unitsMode ? 'units' : 'teams'} />
+        </header>
+        <div className="lbn-bar">
+          <div className="lbn-scope" role="group" aria-label="What’s on the board">
+            <span className={`lbn-pick${era && !unitsMode ? ' lbn-runs' : wanted.length > 1 ? ' lbn-span' : ''}`}>{seasonsBox}</span>
+            {unitsMode ? <>
+              <span className={`lbn-pick${unitTop === 1 ? ' lbn-all' : ''}`}><UnitMinutes bare top={unitTop} set={setUnitTop} cut={unitCut} /></span>
+              <span className="lbn-pick"><SizeSelect k={unitK} set={setUnitK} /></span>
+            </> : (
+              <span className="lbn-pick"><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
+            )}
+          </div>
+          {!unitsMode && (
+            <span className="lbn-display">
+              <ModeSwitch name="Cells read in" options={MODES} mode={mode} setMode={setMode} height={26} />
+              {deltaToggle}
+            </span>
+          )}
+          {doc && (unitsMode ? <Tabs groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /> : <Tabs groups={doc.groups} active={g.id} pick={choose} />)}
+        </div>
+      </> : <>
       <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${RULE}` }}>
         <BrandMark />
         <SiteNav at={unitsMode ? 'units' : 'teams'} />
         {!unitsMode && (
           <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <SeasonToggle />
-            <DeltaToggle on={changing} set={setDelta} disabled={playoffs ? !!era : !prior.length} playoffs={playoffs} who="team"
-              n={need} lacking={!playoffs && wanted.length > 0 && !era && !prior.length ? { first: wanted[0], earliest: seasons[0] } : null} />
+            {deltaToggle}
           </span>
         )}
       </header>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
-        {seasons && span
-          ? (
-            <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
-              pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
-              readout={era && !unitsMode ? `${era}-yr runs` : null}
-              aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'One row for each team over the span']} /> : null}
-              extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" playoffs={playoffs} />} />
-          )
-          : <span className="lb-skel" style={{ width: 184, height: 30 }} />}
+        {seasonsBox}
         {doc && unitsMode
           ? <><Groups groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /><UnitMinutes top={unitTop} set={setUnitTop} cut={unitCut} /></>
           : doc ? <Groups groups={doc.groups} active={g.id} pick={choose} /> : <span className="lb-skel" style={{ width: 560, height: 30 }} />}
@@ -340,6 +382,7 @@ export default function TeamBoard() {
           {unitsMode ? <SizeSelect k={unitK} set={setUnitK} /> : <ModeSwitch name="Cells read in" options={MODES} mode={mode} setMode={setMode} />}
         </span>
       </div>
+      </>}
       {doc === false && <div style={{ ...label, padding: 40, border: `1px dashed ${EDGE}`, textAlign: 'center' }}>Unavailable</div>}
       {doc && unitsMode && unitSeasons.length > 0 && <UnitsBoard teams={boardTeams} seasons={unitSeasons} views={unitViews} loading={unitsLoading} k={unitK} min={unitCut} group={unitGroup} card={unitsOf} onPick={setUnitsOf} onClose={closeUnits} />}
       {doc && !unitsMode && (

@@ -349,19 +349,20 @@ export default function Leaderboard() {
   // The span on show; with more than one season, a row per player-season (`each`) or one
   // per player over the span; the minutes qualifier the reader picked (null: the view's
   // default, `top` below), cleared by a new span or a switch of mode or of runs.
-  const [span, setSpan] = useState(null)
+  const [params] = useSearchParams()
+  const [span, setSpan] = useState(() => (params.get('season') ? { from: params.get('season'), to: params.get('season') } : null))
   const [each, setEach] = useState(false)
   const [chosenTop, setTop] = useState(null)
   // Season documents fetched so far, by kind and season (false: none for it).
   const [cache, setCache] = useState({})
   // ?group=rim opens on that group (the Glossary's links); one it doesn't have, on the first.
-  const [params] = useSearchParams()
+  // ?season=2024-25&role=Connector opens on that season with that role picked (a profile's role).
   const start = params.get('group') || 'impact'
   const [group, setGroup] = useState(start)
   const [sort, setSort] = useState({ label: SORTS[start] || null, reverse: false })
   const [axes, setAxes] = useState({ x: (AXES[start] || [])[0], y: (AXES[start] || [])[1] })
   const [team, setTeam] = useState(null)
-  const [role, setRole] = useState(null)
+  const [role, setRole] = useState(() => (ROLES.includes(params.get('role')) ? params.get('role') : null))
   const [find, setFind] = useState('')
   // On a phone the controls past the seasons fold behind one button (index.css .lb-more).
   const [more, setMore] = useState(false)

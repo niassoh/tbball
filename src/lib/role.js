@@ -7,16 +7,17 @@ const SHORT = {
   'Secondary Creator': 'Sec Creator',
   'Spot-Up Shooter': 'Spot-Up',
   'Movement Shooter': 'Movement',
-  'Stretch / Pick-and-Pop': 'Stretch/Pop',
-  'Mid-Range & Post': 'Mid & Post'
+  'Stretch / Pick-and-Pop': 'Stretch/Pop'
 }
-const parts = role => (role ? role.split(' + ').map(x => x.replace(/ \(.*\)$/, '')) : [])
+// One part of a role without its bracketed kind, as the role filter names it.
+export const rolePart = part => part.replace(/ \(.*\)$/, '')
+const parts = role => (role ? role.split(' + ').map(rolePart) : [])
 export const shortRole = role => (role ? SHORT[parts(role)[0]] || parts(role)[0] : '—')
 
 // What the role filter offers: every part a role can have, the base roles then the tags,
 // in one list. A filter keeps a role with that part anywhere in it, so a player is under
 // each of his (Movement Shooter: the movement shooters, and the creators who are one too).
-export const ROLES = ['Primary Creator', 'Secondary Creator', 'Connector', 'Movement Shooter', 'Spot-Up Shooter', 'Stretch / Pick-and-Pop', 'Mid-Range & Post', 'Rim Finisher', 'Spacer', 'Off-Ball Finisher', 'Self-Creator', 'Board-Man']
+export const ROLES = ['Primary Creator', 'Secondary Creator', 'Connector', 'Movement Shooter', 'Spot-Up Shooter', 'Stretch / Pick-and-Pop', 'Mid-Range', 'Post-Up', 'Mixed Scorer', 'Rim Finisher', 'Spacer', 'Off-Ball Finisher', 'Self-Creator', 'Board-Man']
 export const hasRole = (role, part) => parts(role).includes(part)
 
 // A row over many seasons: the role he played the most minutes in.

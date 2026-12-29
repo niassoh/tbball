@@ -138,6 +138,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 /* The stat table span's CLEAR tab takes an orange frame and wash on hover (the text stays ink, to read). */
 .span-clear { transition: background-color .12s, border-color .12s; }
 .span-clear:hover, .span-clear:focus-visible { background: rgba(250, 150, 42, .22) !important; border-color: #fa962a !important; }
+.role-link { color: inherit; text-decoration: underline transparent; text-underline-offset: 3px; transition: text-decoration-color .15s, color .15s; }
+.role-link:hover, .role-link:focus-visible { color: #ece8e3; text-decoration-color: currentColor; }
 .depth-link { transition: color .15s, background .15s, border-color .15s; }
 /* Team-colour underline on a hovered teammate, lightened (like the logo tint) so dark navies still show. */
 .depth-link:hover { color: #ece8e3 !important; background: #2f2c2a !important; border-bottom-color: color-mix(in srgb, var(--team) 45%, #ece8e3) !important; }

@@ -20,8 +20,12 @@ const GLYPHS = {
   'Spot-Up Shooter': <><Arc /><Dot x={14} y={10} /><circle cx={14} cy={10} r={5.4} /><path d="M10 24 L12.4 24 M15.6 24 L18 24" /></>,
   // Out of the paint, past the line.
   'Stretch / Pick-and-Pop': <><path d="M3 12 Q14 28 25 12" transform="rotate(180 14 14)" /><path d="M8 25 L20 25 M14 25 L14 20" /><path d="M14 17.5 L14 9.5" strokeDasharray="2 2" /><Dot x={14} y={4} r={2.8} /></>,
-  // On the elbow, back to work.
-  'Mid-Range & Post': <><path d="M8 25 L8 9 L20 9 L20 25" /><path d="M8 9 Q14 2 20 9" /><Dot x={20} y={18} r={3} /><path d="M15.5 18 L11.5 18 M13 16 L11 18 L13 20" /></>,
+  // On the elbow.
+  'Mid-Range': <><path d="M8 25 L8 9 L20 9 L20 25" /><path d="M8 9 Q14 2 20 9" /><Dot x={20} y={18} r={3} /><path d="M15.5 18 L11.5 18 M13 16 L11 18 L13 20" /></>,
+  // On the block, turning in to the hoop.
+  'Post-Up': <><path d="M4 4 L24 4 M8 4 L8 25 M20 4 L20 25" /><circle cx={14} cy={7.6} r={2.4} /><Dot x={20} y={19} r={3.4} /><path d="M15.4 19 L14 19 L14 13 M11.4 15.4 L14 12.8 L16.6 15.4" /></>,
+  // A shot from each range: at the hoop, in between and past the line.
+  'Mixed Scorer': <><Arc /><path d="M10 25 L18 25" /><Dot x={14} y={21} /><Dot x={9} y={15.6} /><Dot x={20.5} y={5.5} /></>,
   // Down through the hoop.
   'Rim Finisher': <><path d="M4 14 L24 14 M8 14 L10 25 L18 25 L20 14 M9 19.5 L19 19.5" /><Dot x={14} y={4.6} r={3} /><path d="M14 9.4 L14 11.4" /></>,
   // Pulls the floor wide.

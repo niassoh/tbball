@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchTeamboard, fetchTeamboardSeasons } from './api.js'
 import { MONO, fmt, heat, ord } from './lib/format.js'
@@ -14,11 +14,14 @@ import { Each, Eras } from './components/SpanControls.jsx'
 import TeamScatter from './components/TeamScatter.jsx'
 import BrandMark from './components/BrandMark.jsx'
 import DeltaToggle from './components/DeltaToggle.jsx'
+import SeasonToggle from './components/SeasonToggle.jsx'
 import SiteNav from './components/SiteNav.jsx'
 import TeamCard from './components/TeamCard.jsx'
 import Popover from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
+import { useDragScroll } from './useDragScroll.js'
 import { useLeagueUnits } from './useLeagueUnits.js'
+import { useSeasonType } from './useSeasonType.js'
 
 // The Team board: each team's season from the team sheet (thinking-bball
 // lib/teamboard.js), 1996-97 on (the Units page 2013-14 on, the seasons with units), the
@@ -34,7 +37,9 @@ import { useLeagueUnits } from './useLeagueUnits.js'
 // in the other. A row or a logo opens the team's card in the chart's place (TeamCard).
 // Δ VS PREV (the Leaderboard's switch) sets each season against the one before, or a
 // combined span against as many seasons before it (lib/teamboard.js teamChange); none for
-// runs or the first season. /teams?season=2018-19&team=PHI opens on that season with
+// runs or the first season. In playoffs mode (REG SEASON | PLAYOFFS, as the Leaderboard's)
+// the board is each postseason's sixteen teams, and its Δ their playoffs minus their regular
+// season. The table drags sideways, its teams held. /teams?season=2018-19&team=PHI opens on that season with
 // that team's card open (a player page's team name links here). /units, its own page in
 // the nav, is the teams' units (UnitsBoard: a table of the 30 by their units of one size
 // beside the unit field) over the same seasons; a team there (or a card's ALL UNITS) opens
@@ -49,7 +54,7 @@ const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.12em', color: DI
 // A style stat's shade: how far from the middle, in grey (LeaderTable's).
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
 // A relative stat (net, rORTG and the like) reads with its sign.
-const RELATIVE = /^Net|^r|^Adj r| Net$/
+const RELATIVE = /^Net|^r|^Adj r| Net$|^c[ODN]|^PS |SRS$/
 
 function Groups({ groups, active, pick }) {
   return (
@@ -68,6 +73,9 @@ function Groups({ groups, active, pick }) {
 }
 
 const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', whiteSpace: 'nowrap' }
+
+// The rank's column, as wide as the held team column sits from the left (index.css .tb-hold).
+const RANK = { width: 30, minWidth: 30, maxWidth: 30, boxSizing: 'border-box', textAlign: 'center', padding: 0 }
 
 // Wins and losses read together, in the W–L column.
 const RECORD = ['Wins', 'Losses']
@@ -118,8 +126,8 @@ const Row = memo(function Row({ t, doc, shown, sortLabel, rankView, on, rank, se
   const stat = l => ({ ...doc.stats[l], relative: !!doc.stats[l].relative || RELATIVE.test(l) })
   return (
     <tr key={t.id} className="lb-row" aria-selected={on} onMouseEnter={() => setHot(t.id)} onMouseLeave={() => setHot(null)} onClick={() => onPick(t.id)} style={{ cursor: 'pointer' }}>
-      <td style={{ ...td, textAlign: 'center', padding: 0, color: DIM, fontSize: 11 }}>{rank}</td>
-      <td style={{ ...td, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
+      <td className="tb-hold" style={{ ...td, ...RANK, zIndex: 1, color: DIM, fontSize: 11 }}>{rank}</td>
+      <td className="tb-hold" style={{ ...td, zIndex: 1, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <img src={asset(`logos/color/sm/${t.team}.webp`)} alt="" width={20} height={20} style={{ flex: 'none' }} />
           {/* Over many seasons the row's years sit under its name in the code's place (the
@@ -152,12 +160,13 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
   const rows = useMemo(() => ranked(doc, doc.teams, sort.label, sort.reverse), [doc, sort])
   const rank = useMemo(() => new Map(ranked(doc, doc.teams, sort.label).map((t, i) => [t.id, i + 1])), [doc, sort.label])
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 8px 6px', borderBottom: `1px solid ${RULE}`, background: '#262422', textAlign: 'right', verticalAlign: 'bottom' }
+  const foot = { ...td, position: 'sticky', bottom: 0, zIndex: 2, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0 }
   return (
     <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr>
-          <th style={{ ...head, width: 30, textAlign: 'center', padding: '15px 0 6px' }}><span style={label}>#</span></th>
-          <th style={{ ...head, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
+          <th className="tb-hold" style={{ ...head, ...RANK, zIndex: 3, padding: '15px 0 6px' }}><span style={label}>#</span></th>
+          <th className="tb-hold" style={{ ...head, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
           <th style={{ ...head, width: '1%' }}><span style={label}>W–L</span></th>
           {shown.map(l => {
             const on = sort.label === l
@@ -179,11 +188,11 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
       </tbody>
       <tfoot>
         <tr>
-          <td style={{ ...td, position: 'sticky', bottom: 0, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0 }} />
-          <td style={{ ...td, position: 'sticky', bottom: 0, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={{ ...label, color: INK }}>League average</span></td>
-          <td style={{ ...td, position: 'sticky', bottom: 0, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0 }} />
+          <td className="tb-hold" style={{ ...foot, zIndex: 3 }} />
+          <td className="tb-hold" style={{ ...foot, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={{ ...label, color: INK }}>League average</span></td>
+          <td style={foot} />
           {shown.map(l => (
-            <td key={l} style={{ ...td, position: 'sticky', bottom: 0, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0, color: DIM }}>{doc.league[l] === null || doc.league[l] === undefined || rankView ? '—' : fmt(stat(l), doc.league[l])}</td>
+            <td key={l} style={{ ...foot, color: DIM }}>{doc.league[l] === null || doc.league[l] === undefined || rankView ? '—' : fmt(stat(l), doc.league[l])}</td>
           ))}
         </tr>
       </tfoot>
@@ -197,7 +206,7 @@ export default function TeamBoard() {
   const [doc, setDoc] = useState(null)
   const [group, setGroup] = useState('overview')
   // Ranked by luck-adjusted win pace to begin with: the sheet's best read of how good a team is.
-  const [sort, setSort] = useState({ label: 'Forecast win pace', reverse: false }) // a past season, without one: its first stat (`by`)
+  const [sort, setSort] = useState({ label: 'Adjusted Win Pace', reverse: false }) // a past season, without one: its first stat (`by`)
   const [mode, setMode] = useState('raw')
   const [hot, setHot] = useState(null)
   const [picked, setPicked] = useState(() => params.get('team'))
@@ -205,6 +214,7 @@ export default function TeamBoard() {
   // The Units page (the same board: going between the two keeps its seasons and an open
   // card), its unit size, and the team whose units are open in it, if any.
   const unitsMode = !!useMatch('/units')
+  const playoffs = useSeasonType().playoffs && !unitsMode
   const navigate = useNavigate()
   const [unitK, setUnitK] = useState(3)
   const [unitGroup, setUnitGroup] = useState('overview')
@@ -220,69 +230,74 @@ export default function TeamBoard() {
   const openUnits = useCallback(team => navigate(`/units?team=${team}`), [navigate])
   // A row opens its card, or closes it when it's the one open.
   const toggle = useCallback(k => setPicked(p => (p === k ? null : k)), [])
-  // The board's seasons and those with units (`units`), the Units page's.
+  // The board's seasons, its playoffs' (`playoffs`) and those with units (`units`), the Units page's.
   const [index, setIndex] = useState(null)
-  const seasons = !index ? null : unitsMode && index.units ? index.units : index.seasons
+  const seasons = !index ? null : unitsMode && index.units ? index.units : playoffs ? index.playoffs : index.seasons
   // The span on show; over many seasons a row per team-season (`each`) or one per team;
   // runs' length (3, 5 or 7), or null for the span.
   const [span, setSpan] = useState(null)
   const [each, setEach] = useState(false)
   const [era, setEra] = useState(null)
   const [delta, setDelta] = useState(false)
-  // Season documents fetched so far (false: none for it).
+  // Season documents fetched so far, by season, a postseason's under po|season (false: none for it).
   const [docs, setDocs] = useState({})
+  const keyOf = s => (playoffs ? `po|${s}` : s)
   useEffect(() => {
-    fetchTeamboardSeasons().then(d => {
-      setIndex(d)
+    Promise.all([fetchTeamboardSeasons(), fetchTeamboardSeasons(true)]).then(([d, po]) => {
+      setIndex({ ...d, playoffs: po.seasons })
       const start = d.seasons.includes(opening) ? opening : d.seasons[d.seasons.length - 1]
       setSpan({ from: start, to: start })
     }, () => setDoc(false))
   }, [opening])
-  // Onto the Units page, a span from before its seasons starts at its first.
-  if (seasons && span && span.from < seasons[0]) setSpan({ from: seasons[0], to: span.to < seasons[0] ? seasons[0] : span.to })
+  // Onto the Units page or the playoffs, a span past either end of their seasons is held to them.
+  const held = s => (s < seasons[0] ? seasons[0] : s > seasons[seasons.length - 1] ? seasons[seasons.length - 1] : s)
+  if (seasons && span && (held(span.from) !== span.from || held(span.to) !== span.to)) setSpan({ from: held(span.from), to: held(span.to) })
   const wanted = !seasons || !span ? [] : era ? seasons : seasonsBetween(span.from, span.to).filter(s => seasons.includes(s))
   // Δ's seasons before: the one before each season, or as many as a combined span has
-  // (`need`), none while the board doesn't have them all.
+  // (`need`), none while the board doesn't have them all. The playoffs' sets each postseason
+  // against its own regular season.
   const apart = each || wanted.length === 1
   const need = apart ? 1 : wanted.length
-  const prior = !wanted.length || era ? [] : seasonsBefore(seasons, wanted[0], need)
-  const changing = delta && prior.length > 0
-  const needed = changing ? [...prior, ...wanted] : wanted
+  const prior = !wanted.length || era || playoffs ? [] : seasonsBefore(seasons, wanted[0], need)
+  const changing = delta && (playoffs ? !era : prior.length > 0)
+  const needed = [...(changing ? (playoffs ? wanted : prior) : []), ...wanted.map(keyOf)]
   const wantedKey = needed.join()
   useEffect(() => {
     const missing = needed.filter(s => !(s in docs))
     if (!missing.length) return
     let live = true
-    Promise.all(missing.map(s => fetchTeamboard(s).then(d => [s, d || false], () => [s, false])))
+    Promise.all(missing.map(s => fetchTeamboard(s.replace('po|', ''), s.startsWith('po|')).then(d => [s, d || false], () => [s, false])))
       .then(got => live && setDocs(d => ({ ...d, ...Object.fromEntries(got) })))
     return () => { live = false }
   }, [wantedKey, docs]) // eslint-disable-line react-hooks/exhaustive-deps -- needed is wantedKey's
   // The board once every season it needs is in; the last one stays on show till then.
   useEffect(() => {
     if (!needed.length || needed.some(s => !(s in docs))) return
-    const got = wanted.map(s => docs[s]).filter(Boolean)
-    if (!changing) return setDoc(got.length ? boardOver(got, { each: each && got.length > 1, run: era }) : false)
+    const got = wanted.map(s => docs[keyOf(s)]).filter(Boolean)
+    if (!changing) return setDoc(got.length ? { ...boardOver(got, { each: each && got.length > 1, run: era }), postseason: playoffs } : false)
     let board
     if (apart) {
-      const before = [prior[0], ...wanted]
-      const changes = wanted.map((s, i) => docs[s] && docs[before[i]] && teamChange(docs[s], docs[before[i]])).filter(Boolean)
+      const before = playoffs ? wanted : [prior[0], ...wanted]
+      const changes = wanted.map((s, i) => docs[keyOf(s)] && docs[before[i]] && teamChange(docs[keyOf(s)], docs[before[i]])).filter(Boolean)
       board = changes.length && boardOver(changes, { each: changes.length > 1 })
     } else {
-      const was = prior.map(s => docs[s]).filter(Boolean)
+      // A team's playoffs over a span against the regular seasons it made them in.
+      const was = playoffs ? got.map(d => ({ ...docs[d.season], teams: docs[d.season].teams.filter(t => d.teams.some(x => x.team === t.team)) })) : prior.map(s => docs[s]).filter(Boolean)
       board = got.length && was.length && teamChange(boardOver(got), boardOver(was))
     }
-    setDoc(board ? { ...board, change: true } : false)
-  }, [wantedKey, docs, each, era, changing]) // eslint-disable-line react-hooks/exhaustive-deps -- needed is wantedKey's
+    setDoc(board ? { ...board, change: true, postseason: playoffs } : false)
+  }, [wantedKey, docs, each, era, changing, playoffs]) // eslint-disable-line react-hooks/exhaustive-deps -- needed is wantedKey's
   const g = doc ? doc.groups.find(x => x.id === group) || doc.groups[0] : null
   // A group the view lacks (Last month over many seasons) falls back to the first; so does
   // its sort.
   const by = g && g.stats.includes(sort.label) ? sort : g && { label: g.stats.find(l => !['Wins', 'Losses'].includes(l)), reverse: false }
   const row = doc && picked && doc.teams.find(t => t.id === picked)
-  // The seasons the open card's row is set against: the one before its season, or the span before.
-  const against = !row || !doc.change ? null : apart ? Array(2).fill(seasonsBefore(seasons, row.season || doc.season, 1)[0]) : [prior[0], prior[prior.length - 1]]
+  // What the open card's row is set against: the season before its own, the span before, or
+  // (the playoffs) its regular season.
+  const against = !row || !doc.change ? null : doc.postseason ? 'reg' : !prior.length ? null : apart ? Array(2).fill(seasonsBefore(seasons, row.season || doc.season, 1)[0]) : [prior[0], prior[prior.length - 1]]
   // The open card's seasons, for its trophies: a run's own, a combined span's all, else its season.
   const covered = !row ? [] : era ? seasonsBetween(...row.id.split('|')[1].split('..')) : doc.many && !each ? wanted : [row.season || doc.season]
-  const trophies = row ? trophiesOf(docs, covered, row.team) : []
+  const trophies = row ? trophiesOf(Object.fromEntries(covered.map(s => [s, docs[keyOf(s)]])), covered, row.team) : []
   // The units' seasons: the open card's, else the picked span (units have no runs: a run
   // is a team's own seasons).
   const unitSeasons = row ? covered : wanted
@@ -290,6 +305,9 @@ export default function TeamBoard() {
   // Every team's units over them, fetched only in UNITS, and the minutes MIN asks.
   const { views: unitViews, loading: unitsLoading } = useLeagueUnits(unitsMode ? unitSeasons : [], boardTeams.map(t => t.team))
   const unitCut = useMemo(() => minutesCut([...unitViews.values()], unitK, unitTop), [unitViews, unitK, unitTop])
+  // Dragged sideways like the Leaderboard's.
+  const wrap = useRef(null)
+  useDragScroll(wrap, !!doc && !unitsMode)
   const choose = id => {
     const next = doc.groups.find(x => x.id === id)
     setGroup(id)
@@ -302,8 +320,9 @@ export default function TeamBoard() {
         <SiteNav at={unitsMode ? 'units' : 'teams'} />
         {!unitsMode && (
           <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <DeltaToggle on={changing} set={setDelta} disabled={!prior.length} who="team"
-              n={need} lacking={wanted.length > 0 && !era && !prior.length ? { first: wanted[0], earliest: seasons[0] } : null} />
+            <SeasonToggle />
+            <DeltaToggle on={changing} set={setDelta} disabled={playoffs ? !!era : !prior.length} playoffs={playoffs} who="team"
+              n={need} lacking={!playoffs && wanted.length > 0 && !era && !prior.length ? { first: wanted[0], earliest: seasons[0] } : null} />
           </span>
         )}
       </header>
@@ -314,7 +333,7 @@ export default function TeamBoard() {
               pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
               readout={era && !unitsMode ? `${era}-yr runs` : null}
               aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'One row for each team over the span']} /> : null}
-              extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" />} />
+              extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" playoffs={playoffs} />} />
           )
           : <span className="lb-skel" style={{ width: 184, height: 30 }} />}
         {doc && unitsMode
@@ -333,7 +352,7 @@ export default function TeamBoard() {
               ? <TeamCard key={`${picked}|${!!doc.change}`} doc={doc} team={row} season={row.season || doc.season} against={against} trophies={trophies} onClose={close} onUnits={() => openUnits(row.team)} />
               : <TeamScatter doc={doc} hot={hot} setHot={setHot} onPick={setPicked} />}
           </div>
-          <div className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
+          <div ref={wrap} className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
             <Table doc={doc} group={g} sort={by} onSort={l => setSort(s => ({ label: l, reverse: s.label === l ? !s.reverse : false }))} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={picked} onPick={toggle} />
           </div>
         </div>

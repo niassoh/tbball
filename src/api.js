@@ -60,9 +60,9 @@ export const fetchGlossary = () => getJson(api('glossary', 'glossary.json'))
 export const fetchCarryover = () => getJson(api('carryover', 'carryover.json'))
 export const fetchLeaderboardRecent = () => getJson(api('leaderboard/recent', 'leaderboard/recent.json'))
 // The Team board: its seasons, and every team's season from the team sheet (thinking-bball
-// lib/teamboard.js).
-export const fetchTeamboardSeasons = () => getJson(api('teamboard', 'teamboard/index.json'))
-export const fetchTeamboard = season => getJson(api(`teamboard/${season}`, `teamboard/${season}.json`))
+// lib/teamboard.js), or its playoff teams'.
+export const fetchTeamboardSeasons = (playoffs = false) => getJson(api(`${pre(playoffs)}teamboard`, `${pre(playoffs)}teamboard/index.json`))
+export const fetchTeamboard = (season, playoffs = false) => getJson(api(`${pre(playoffs)}teamboard/${season}`, `${pre(playoffs)}teamboard/${season}.json`))
 // Each team's most-played and best units of each size in a season (the team card).
 export const fetchTeamUnits = season => getJson(api(`teamunits/${season}`, `teamunits/${season}.json`))
 // A team-season's units as counts, for the Team board's units view (lib/unitsView.js).

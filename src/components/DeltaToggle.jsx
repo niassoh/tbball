@@ -13,7 +13,7 @@ const EDGE = '#544f4b'
 const dash = season => season.replace('-', '–')
 export default function DeltaToggle({ on, set, disabled, playoffs, who = 'player', n = 1, lacking = null }) {
   const whose = who === 'team' ? "Each team's" : "Each player's"
-  const tip = playoffs ? "Each player's playoffs minus his regular season"
+  const tip = playoffs ? `${whose} playoffs minus ${who === 'team' ? 'its' : 'his'} regular season`
     : lacking ? (lacking.first === lacking.earliest ? `No season before ${dash(lacking.first)} here to set it against` : `Needs the ${n} seasons before ${dash(lacking.first)}; the earliest here is ${dash(lacking.earliest)}`)
     : n > 1 ? `${whose} ${n} seasons minus the ${n} before them`
     : who === 'team' ? "Each team's season minus its season before" : "Each player's season minus his season before"

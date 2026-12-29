@@ -64,7 +64,7 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
   const end = v => ((rel || doc.change) && v > 0 ? `+${v.toFixed(0)}` : v.toFixed(0).replace('-', '−'))
   const field = !!doc.dated
   const games = t => (t.v[doc.labels.indexOf('Wins')] ?? 0) + (t.v[doc.labels.indexOf('Losses')] ?? 0)
-  const teams = doc.teams.filter(t => t.v[kx] !== null && t.v[ky] !== null && (!field || games(t) >= FIELD_GAMES))
+  const teams = doc.teams.filter(t => t.v[kx] !== null && t.v[ky] !== null && (!field || doc.postseason || games(t) >= FIELD_GAMES))
   const mean = k => teams.reduce((n, t) => n + t.v[k], 0) / teams.length
   const league = rel ? 0 : ratings ? lgO : doc.league[X] ?? mean(kx)
   const lgD = rel ? 0 : ratings ? lgDRTG : doc.league[Y] ?? mean(ky)
@@ -235,7 +235,7 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
               <span key={l} style={{ display: 'grid', gridTemplateColumns: '1fr auto 34px', gap: 8, alignItems: 'baseline' }}>
                 <span style={{ ...label, fontSize: 8.5 }}>{name}</span>
                 <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 600, color: INK }}>{v}</span>
-                <span style={{ ...label, fontSize: 8, textAlign: 'right', color: place && place <= 5 ? BLUE : place && place >= 26 ? ORANGE : DIM }}>{place ? `${tiedOf(doc, t, l) ? 'T-' : ''}#${place}` : ''}</span>
+                <span style={{ ...label, fontSize: 8, textAlign: 'right', color: place && place <= 5 ? BLUE : place && place > doc.teams.length - 5 ? ORANGE : DIM }}>{place ? `${tiedOf(doc, t, l) ? 'T-' : ''}#${place}` : ''}</span>
               </span>
             )
           }

@@ -4,15 +4,21 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Team stats: a REG SEASON / PLAYOFFS switch, as on the Leaderboard. The sixteen playoff teams of every postseason since 1997, with spans, runs and Δ VS REG (playoffs minus regular season). The team card has a Playoffs section in place of Splits; its depth chart and units are still the regular season's
+- Team stats: the table drags sideways (or use the bar along its foot), and the team names stay put
+- Player page: click a role to open the Leaderboard on that season with that role picked
+- Leaderboard and Careers: the role filters have Mid-Range, Post-Up and Mixed Scorer, which weren't findable (they had an old Mid-Range & Post, which matched no one)
+- Units: the ROLES view is gone
+- Team stats: picking 3, 5 or 7-year RUNS no longer blanks the page. A run now needs the team in every one of its seasons
 - Playoffs: Trans and Half-court for every postseason since 1997, and Time of Poss %, Drives and the pullup, catch-and-shoot and wide open 3s from 2013-14
-- Team stats: Ben's 12/28 file for every past season. Home and away, v Good/Bad and adjusted ratings have moved
+- Team stats: Ben's 12/29 file for every past season. Most ratings have moved a little; home and away, v Good/Bad and adjusted ratings more
 - Leaderboard: column names no longer lose their last word (LIFT on Tm read LIFT on)
 - New category from Ben's file, Adj Factors: how much a player moves his team's (and opponents') shooting, rebounding, turnovers and shot quality. On the Leaderboard, the player page and the Glossary
 - CORP (Impact): the title odds a season adds to an average team. Over several seasons it adds up instead of averaging: spans, runs, the career row, Careers. Blank until a season ends, so none for 2026-27
 - Player categories now come straight from Ben's file: Transition is named Trans, and Team has Age
 - Traded players: '2 TM' on the Leaderboard (a season or a span) and on the player page opens into a row per team. With a TEAM picked, the Leaderboard shows a player's numbers with that team alone. LIFT, role and a few others aren't worked out by team
 - Playoffs: LIFT, Off LIFT and Def LIFT, for every postseason since 1997. Over several years they're the LIFT model's own run on those years, not the seasons averaged.
-- Team stats: Forecast win pace and Projected final wins take the place of LA Bayes Win-pace, and the Healthy group has each team's pace at full strength and as it is now. This season only; past seasons sort by Net
+- Team stats: Adjusted Win Pace and Projected Wins take the place of LA Bayes Win-pace, and the Healthy group has each team's pace at full strength and as it is now. This season only; past seasons sort by Net
 - Team stats: how a team scores and defends after a stop, a make or a set had offense and defense swapped in past seasons; fixed. Play types now start in 2014-15 and Opp Wide Open 3s in 2013-14, the first seasons with real numbers
 - New numbers from Ben for every season: LIFT and other impact stats have moved, by about 0.3 for LIFT
 - Offensive roles have icons, beside the role's name on the player card, the profile, the Leaderboard's ROLE filter and Careers
@@ -24,7 +30,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Player profile in playoffs: no more gap between the season rail and the cards when the side card runs taller
 - Leaderboard: the player card's × is the same height as Full profile beside it (it read oversized), and the chart's widen/narrow arrows on its left edge are taller and brighter
 - Team chart: the mixed corners' labels are colored by half, GOOD in blue and BAD in orange (BAD O · GOOD D, GOOD O · BAD D)
-- Team stats go back to 1996-97 (were 2013-14 on), from Ben's team export. Moved franchises show under their names then: SuperSonics, Vancouver Grizzlies, New Jersey Nets, the 1996-2002 Hornets, the New Orleans/Oklahoma City Hornets; Charlotte is the Bobcats before 2014-15 and Washington the Bullets in 1996-97. Team units (the card's units and the Units page) stay 2013-14 on; an older card says "No units for this season". 1996-97 to 1999-00, 2004-05, 2005-06 and 2012-13 have no Home-Away, v Good/Bad or Adj rORTG/rDRTG columns, as Ben's export has none there
+- Team stats go back to 1996-97 (were 2013-14 on), from Ben's team export. Moved franchises show under their names then: SuperSonics, Vancouver Grizzlies, New Jersey Nets, the 1996-2002 Hornets, the New Orleans/Oklahoma City Hornets; Charlotte is the Bobcats before 2014-15 and Washington the Bullets in 1996-97. Team units (the card's units and the Units page) stay 2013-14 on; an older card says "No units for this season".
 - Δ VS PREV over a combined span sets it against as many seasons before it, and only when all of them are on the site (a 10-season span first gets it starting 2006-07). Greyed, its hover says why (with 1996-97 picked: no season before it). Same on the Leaderboard and Team stats
 - Shot zones on a player's Last 30 Days card can switch to LEAGUE: this season against the rest of the league (on a past season's card, that season against the rest of the league). PTS / 75 there sets his against the average player's, so it shows who scores the most from a zone, volume included
 - Phone: tapping a player (or a team) opens its card with × and Full profile showing; the page header was drawing over them

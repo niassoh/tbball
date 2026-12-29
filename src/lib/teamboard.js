@@ -120,7 +120,8 @@ export const boardOver = (docs, { each = false, run = null } = {}) => {
 
 // A board (a season's, or boardOver's over a span) against the one before it (`prev`, the
 // same shape), for the board's Δ: each team in both, each stat its change, matched by name
-// (the sheet's stats differ by season; one either lacks is null), ranked among the changes.
+// (the sheet's stats differ by season; one either lacks is null, and off the board's groups),
+// ranked among the changes.
 // Wins and losses stay the later board's own: the W–L column, the card's record and the
 // chart's games floor read them.
 export const teamChange = (now, prev) => {
@@ -131,8 +132,10 @@ export const teamChange = (now, prev) => {
     v: now.labels.map((l, k) => (SUMMED.has(l) ? t.v[k] : minus(t.v[k], valueIn(prev, before.get(t.team), l))))
   }))
   const pools = now.labels.map((_, k) => teams.map(t => t.v[k]))
+  const some = l => pools[now.labels.indexOf(l)].some(x => x !== null && x !== undefined)
   return {
     ...now,
+    groups: now.groups.map(g => ({ ...g, stats: g.stats.filter(some) })).filter(g => g.stats.length),
     stats: Object.fromEntries(now.labels.map(l => [l, SUMMED.has(l) ? now.stats[l] : { ...now.stats[l], relative: true }])),
     league: Object.fromEntries(now.labels.map(l => [l, SUMMED.has(l) ? now.league[l] ?? null : minus(now.league[l], prev.league[l])])),
     teams: teams.map(t => ({ ...t, p: t.v.map((x, k) => percentileOf(x, pools[k], !!now.stats[now.labels[k]].lowerBetter)) }))

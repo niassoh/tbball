@@ -19,6 +19,8 @@ describe('playoffs mode', () => {
     expect(modeless('/player/nikola-jokic')).toBe(false)
     expect(modeless('/leaderboard')).toBe(false)
     expect(modeless('/careers')).toBe(false)
+    expect(modeless('/teams')).toBe(false)
+    expect(modeless('/units')).toBe(true)
   })
 
   it('switches a query’s mode, keeping its other params', () => {

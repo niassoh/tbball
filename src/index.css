@@ -667,6 +667,13 @@ a:hover > .lineup-tile > * { filter: none; }
 @media (prefers-reduced-motion: reduce) { .cx-card { animation: none; } }
 /* The Team board (TeamBoard.jsx): the chart on the left, the table on the right; stacked
    where the Leaderboard stacks. Logos glide when the chart resizes. */
+/* The Team board's table keeps the browser's bar for its sideways scroll, and holds each
+   team's rank (30px) and name while the stats slide under them; not on a phone, where they
+   would fill the table. */
+.tb-body .lb-table-wrap::-webkit-scrollbar { height: 8px; }
+.tb-hold { position: sticky; left: 0; }
+.tb-hold + .tb-hold { left: 30px; }
+@media (max-width: 600px) { .tb-hold { left: auto !important; } }
 .tb-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 @media (max-width: 1000px), (max-height: 600px) { .tb-body { grid-template-columns: minmax(0, 1fr); } }
 .tb-logo { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }

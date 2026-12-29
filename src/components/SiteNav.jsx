@@ -9,7 +9,7 @@ import Popover from './Popover.jsx'
 // (index.css .site-nav), the one you're on (`at`; a player's page is under PLAYERS) in ink.
 // TEAMS and ABOUT each hold two pages, listed in a panel under the pointer (or keyboard
 // focus); the name itself opens the first, and is lit on either.
-// The leaderboard keeps the playoffs mode, as links from a page in it do (lib/mode.js).
+// The leaderboard and team stats keep the playoffs mode, as links from a page in it do (lib/mode.js).
 // Careers isn't linked from the site yet, so it's listed only on its own page. A phone's
 // bars have no room for the row: there it's one box naming where you are, opening the list.
 export default function SiteNav({ at }) {
@@ -20,7 +20,7 @@ export default function SiteNav({ at }) {
   const pages = [
     ['players', 'PLAYERS', homePath],
     ['leaderboard', 'LEADERBOARD', withMode('/leaderboard', playoffs)],
-    ['team-pages', 'TEAMS', '/teams', [['teams', 'TEAM STATS', '/teams'], ['units', 'UNITS', '/units']]],
+    ['team-pages', 'TEAMS', withMode('/teams', playoffs), [['teams', 'TEAM STATS', withMode('/teams', playoffs)], ['units', 'UNITS', '/units']]],
     ['about', 'ABOUT', '/lift', [['lift', 'LIFT', '/lift'], ['glossary', 'GLOSSARY', '/glossary']]],
     ...(at === 'careers' ? [['careers', 'CAREERS', pathname + search]] : [])
   ]

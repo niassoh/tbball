@@ -20,7 +20,9 @@ import { Trophy } from './TrophyCase.jsx'
 // places among the board's rows, and its units are its last season's (`season`). On the
 // board's Δ (`against`: the seasons it's set against, [first, last]) every stat is the
 // change, its percentile among the changes; the record and units stay the season's own,
-// and there are no play types (a change in shares leaves no transition share).
+// and there are no play types (a change in shares leaves no transition share). In the
+// playoffs (`doc.postseason`; its Δ is against the regular season, `against` 'reg') its
+// ratings by opponent and round take the splits' place, which the playoffs' sheet hasn't got.
 const INK = '#ece8e3'
 const DIM = '#a09a93'
 const FAINT = '#7a746e'
@@ -31,7 +33,7 @@ const TRACK = '#34312e'
 const MID = '#837d76'
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
 const small = { ...label, fontSize: 8.5, letterSpacing: '.14em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
-const RELATIVE = /^Net|^r|^Adj r| Net$/
+const RELATIVE = /^Net|^r|^Adj r| Net$|^c[ODN]|^PS |SRS$/
 // A row's name in the card's tables, bright enough to read beside a strong bar.
 const rowName = { ...label, fontSize: 9.5, letterSpacing: '.08em', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 // The intro's beats, ms from opening: the head's numbers, the percentile bars, the splits
@@ -53,9 +55,9 @@ const reader = (doc, t) => {
   const tone = l => (p(l) === null ? FAINT : doc.stats[l].neutral ? MID : col(p(l)))
   const ink = l => (p(l) === null ? FAINT : doc.stats[l].neutral ? SOFT : colText(p(l)))
   const text = (l, n = v(l)) => fmt(stat(l), n)
-  return { has, v, p, stat, place, tone, ink, text, lg: l => doc.league[l] ?? null }
+  return { of: doc.teams.length, has, v, p, stat, place, tone, ink, text, lg: l => doc.league[l] ?? null }
 }
-const titleOf = (x, l) => [x.v(l) === null ? null : `${x.place(l)} of 30`, x.stat(l).desc].filter(Boolean).join(' · ') || undefined
+const titleOf = (x, l) => [x.v(l) === null ? null : `${x.place(l)} of ${x.of}`, x.stat(l).desc].filter(Boolean).join(' · ') || undefined
 
 // The head, as a player's card's: the logo on the banner's bokeh; the abbreviation,
 // record, win pace and season (and the close button) over the name, its deep playoff runs
@@ -99,7 +101,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Trophies trophies={trophies} intro={intro} />
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="pc-type" style={{ ...small, lineHeight: '13px' }}>{[t.team, x.v('Wins') !== null && `${x.v('Wins')}–${x.v('Losses')}`, x.v('Forecast win pace') !== null && (against ? `${x.text('Forecast win pace')} win pace` : `${x.text('Forecast win pace')}-win pace`), against ? `${t.span || shortSeason(season)} − ${against[0] === against[1] ? shortSeason(against[0]) : spanYears(against[0], against[1])}` : when].filter(Boolean).join(' · ')}</span>
+          <span className="pc-type" style={{ ...small, lineHeight: '13px' }}>{[t.team, x.v('Wins') !== null && `${x.v('Wins')}–${x.v('Losses')}`, x.v('Adjusted Win Pace') !== null && (against ? `${x.text('Adjusted Win Pace')} win pace` : `${x.text('Adjusted Win Pace')}-win pace`), against === 'reg' ? `${when} playoffs − reg season` : against ? `${t.span || shortSeason(season)} − ${against[0] === against[1] ? shortSeason(against[0]) : spanYears(against[0], against[1])}` : when].filter(Boolean).join(' · ')}</span>
           {closeButton}
         </span>
         <span className="pc-name" style={{ marginTop: 1, paddingRight: trophies.length ? runsWidth(trophies.length) + 44 : 0, fontFamily: 'Montserrat, sans-serif', fontSize: 22, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.01em', lineHeight: 1, color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</span>
@@ -169,6 +171,12 @@ const SPLITS = [
   ['Away', 'Away ORTG', 'Away DRTG', 'Away Net'],
   ['v Bottom 10', 'ORTG v Bot10', 'DRTG v Bot10', 'Net v Bot10'],
   ['v Top 10', 'ORTG v Top10', 'DRTG v Top10', 'Net v Top10']
+]
+// The playoffs' own: against its opponents' other rounds (the sheet's cORTG, cDRTG, cNet) and
+// its LIFT by who played, each offense, defense and both.
+const RUN = [
+  ['v Opponents', 'cORTG', 'cDRTG', 'cNet'],
+  ['PS LIFT', 'PS LIFT Off', 'PS Lif Def', 'PS LIFT']
 ]
 const STARTS = [['stop', 'STOP'], ['make', 'MAKE'], ['set', 'SET']]
 const startsOf = side => STARTS.map(([name, k]) => [`After ${name}`, `${side} after ${k}`, `${side === 'Off' ? 'ORTG' : 'DRTG'} after ${k}`])
@@ -350,12 +358,14 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
     <div className={`pc-card${!settling ? ' tc-still' : quick ? ' tc-quick' : ' pc-intro'}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto', fontFamily: MONO }}>
       <Head t={t} x={x} season={season} against={against} trophies={trophies} intro={intro} closeButton={<button type="button" aria-label="Close the card" onClick={onClose} style={{ marginLeft: 'auto', flex: 'none', width: 22, height: 22, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 12, cursor: 'pointer', lineHeight: 1 }}>×</button>} />
       <div style={{ padding: '10px 14px', borderTop: `1px solid ${RULE}` }}><Percentiles x={x} change={!!against} /></div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-        <Section title="Splits" right="per 100"><Rows x={x} heads={['ORTG', 'DRTG', 'Net']} rows={SPLITS} delay={AT.rows} /></Section>
+      {!(doc.postseason && against) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        {doc.postseason
+          ? <Section title="Playoffs" right={`SRS ${x.text('Playoff SRS')} · MOV ${x.text('PS MOV')}`}><Rows x={x} heads={['Off', 'Def', 'Net']} rows={RUN} delay={AT.rows} /></Section>
+          : <Section title="Splits" right="per 100"><Rows x={x} heads={['ORTG', 'DRTG', 'Net']} rows={SPLITS} delay={AT.rows} /></Section>}
         <div style={{ borderLeft: `1px solid ${RULE}`, display: 'flex', flexDirection: 'column' }}>
           {!against && TYPES.some(([k]) => x.v(`${k} Share`) !== null) && <Section title="Play types" right={`half court ${x.text('Half-Court Share')}`}><Playtypes x={x} /></Section>}
         </div>
-      </div>
+      </div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Section title="Offense by start" right="share · rating"><Rows x={x} heads={['Share', 'ORTG']} rows={startsOf('Off')} delay={AT.rows + 4 * AT.step} /></Section>
         <div style={{ borderLeft: `1px solid ${RULE}`, display: 'flex', flexDirection: 'column' }}>
@@ -363,7 +373,7 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
         </div>
       </div>
       {/* The last section takes the card's spare height, its chart and units at its top. */}
-      <Section title="Depth" style={{ flex: '1 0 auto', paddingBottom: 6 }} right={today && today.season === season ? 'Today' : <span title="First row: the team's most-used five. Then everyone with an hour on the floor, by minutes">Rotation · by min</span>}>
+      <Section title="Depth" style={{ flex: '1 0 auto', paddingBottom: 6 }} right={today && today.season === season ? 'Today' : <span title="First row: the team's most-used five. Then everyone with an hour on the floor, by minutes">{doc.postseason ? 'Reg season · by min' : 'Rotation · by min'}</span>}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
           <Depth team={t.team} season={season} doc={units} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 5, borderTop: `1px solid ${RULE}` }}>

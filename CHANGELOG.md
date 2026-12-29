@@ -15,8 +15,6 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Team stats: Forecast win pace and Projected final wins take the place of LA Bayes Win-pace, and the Healthy group has each team's pace at full strength and as it is now. This season only; past seasons sort by Net
 - Team stats: how a team scores and defends after a stop, a make or a set had offense and defense swapped in past seasons; fixed. Play types now start in 2014-15 and Opp Wide Open 3s in 2013-14, the first seasons with real numbers
 - New numbers from Ben for every season: LIFT and other impact stats have moved, by about 0.3 for LIFT
-- Units: a PLAYERS / ROLES switch (any season 2013-14 on, one at a time). ROLES adds up every lineup with the same mix of offensive roles, so a team's top combo has far more minutes than any one five. Each row's grid shows how many of each role, creators to bigs
-- Units by ROLES: open a team, then a 5-man combo, to see who filled each role (a row for each spot; block width is minutes, color is the team's net with him). Pick a player to see who he played with.
 - Offensive roles have icons, beside the role's name on the player card, the profile, the Leaderboard's ROLE filter and Careers
 - Leaderboard on a phone: the season, category and Filters buttons share one line (Category sat on a second)
 - Player profile and Leaderboard: every stat column now shows its definition on hover (or a tap on the profile). LIFT, Adv Shooting, Transition, Half-court and a few others had none on the profile

@@ -67,9 +67,6 @@ export const fetchTeamboard = season => getJson(api(`teamboard/${season}`, `team
 export const fetchTeamUnits = season => getJson(api(`teamunits/${season}`, `teamunits/${season}.json`))
 // A team-season's units as counts, for the Team board's units view (lib/unitsView.js).
 export const fetchUnits = (season, team) => getJson(api(`units/${season}/${team}`, `units/${season}/${team}.json`))
-// A team-season's five-man lineups with its players' offensive roles, for the units view by
-// role (lib/roleCombos.js).
-export const fetchRoles = (season, team) => getJson(api(`roles/${season}/${team}`, `roles/${season}/${team}.json`))
 // The Footprint and Lonestar tabs' views (every season and span), fetched when the tab opens.
 export const fetchFootprint = slug => getJson(api(`footprint/${encodeURIComponent(slug)}`, `footprint/${encodeURIComponent(slug)}.json`)).then(d => (d && d.fields ? unpackFootprint(d) : d))
 // A player's every regular-season shot by season, packed (lib/shot.js unpackDots), for the

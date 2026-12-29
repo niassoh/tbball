@@ -4,11 +4,14 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Playoffs: Trans and Half-court for every postseason since 1997, and Time of Poss %, Drives and the pullup, catch-and-shoot and wide open 3s from 2013-14
+- Team stats: Ben's 12/28 file for every past season. Home and away, v Good/Bad and adjusted ratings have moved
+- Leaderboard: column names no longer lose their last word (LIFT on Tm read LIFT on)
 - New category from Ben's file, Adj Factors: how much a player moves his team's (and opponents') shooting, rebounding, turnovers and shot quality. On the Leaderboard, the player page and the Glossary
 - CORP (Impact): the title odds a season adds to an average team. Over several seasons it adds up instead of averaging: spans, runs, the career row, Careers. Blank until a season ends, so none for 2026-27
 - Player categories now come straight from Ben's file: Transition is named Trans, and Team has Age
 - Traded players: '2 TM' on the Leaderboard (a season or a span) and on the player page opens into a row per team. With a TEAM picked, the Leaderboard shows a player's numbers with that team alone. LIFT, role and a few others aren't worked out by team
-- Playoffs: LIFT, Off LIFT and Def LIFT, for every postseason since 1997. Over several years they're the LIFT model's own run on those years, not the seasons averaged. Time of Poss %, Drives and Drives TS% are gone from the playoffs
+- Playoffs: LIFT, Off LIFT and Def LIFT, for every postseason since 1997. Over several years they're the LIFT model's own run on those years, not the seasons averaged.
 - Team stats: Forecast win pace and Projected final wins take the place of LA Bayes Win-pace, and the Healthy group has each team's pace at full strength and as it is now. This season only; past seasons sort by Net
 - Team stats: how a team scores and defends after a stop, a make or a set had offense and defense swapped in past seasons; fixed. Play types now start in 2014-15 and Opp Wide Open 3s in 2013-14, the first seasons with real numbers
 - New numbers from Ben for every season: LIFT and other impact stats have moved, by about 0.3 for LIFT

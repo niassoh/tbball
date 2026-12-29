@@ -6,6 +6,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 - Team stats: a REG SEASON / PLAYOFFS switch, as on the Leaderboard. The sixteen playoff teams of every postseason since 1997, with spans, runs and Δ VS REG (playoffs minus regular season). The team card has a Playoffs section in place of Splits; its depth chart and units are still the regular season's
 - Team stats: the table drags sideways (or use the bar along its foot), and the team names stay put
+- Team stats: the table's rows are logo and name, without the three-letter code
 - Player page: click a role to open the Leaderboard on that season with that role picked
 - Leaderboard and Careers: the role filters have Mid-Range, Post-Up and Mixed Scorer, which weren't findable (they had an old Mid-Range & Post, which matched no one)
 - Units: the ROLES view is gone

@@ -130,9 +130,6 @@ const Row = memo(function Row({ t, doc, shown, sortLabel, rankView, on, rank, se
       <td className="tb-hold" style={{ ...td, zIndex: 1, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <img src={asset(`logos/color/sm/${t.team}.webp`)} alt="" width={20} height={20} style={{ flex: 'none' }} />
-          {/* Over many seasons the row's years sit under its name in the code's place (the
-              logo says the team), so the wider records still leave the table its width. */}
-          {!doc.dated && <span style={{ fontFamily: MONO, fontSize: 10, color: DIM, width: 28 }}>{t.team}</span>}
           <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', color: INK, lineHeight: doc.dated ? '13px' : undefined }}>{t.name}</span>
             {doc.dated && <span style={{ ...label, fontSize: 8.5, letterSpacing: '.08em', lineHeight: '10px' }}>{t.span}</span>}

@@ -862,24 +862,27 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-logo { position: absolute; inset: 0; pointer-events: none; }
 .pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
 .pk-who { position: absolute; left: 0; top: 0; bottom: 0; }
-.pk-face { position: absolute; right: var(--inset); bottom: var(--lift); width: var(--size); height: var(--size); filter: saturate(.7) brightness(.86); }
+.pk-face { position: absolute; right: var(--inset); bottom: var(--lift); width: var(--size); height: var(--size); }
 .pk-portrait { position: absolute; inset: 0; mask-image: linear-gradient(#000 52%, transparent 97%), linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-composite: intersect; }
 .pk-portrait > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-/* The first three as on a podium: the first in the middle, the next two level behind him. */
-.pk-first3 { position: absolute; bottom: 0; width: 72%; height: 72%; filter: grayscale(.8) brightness(.5); }
-.pk-first3:nth-child(1) { right: 0; z-index: 1; width: 100%; height: 100%; filter: grayscale(.55) brightness(.8); }
-.pk-first3:nth-child(2) { right: 74%; }
-.pk-first3:nth-child(3) { right: -46%; }
-/* Depth from one player to the next: the pictures settle in the way the pointer's going down
-   the list (Peaks.jsx sets --way, 1 or -1), the nearer ones from further off. */
-.pk-logo img, .pk-face > * { --d: 9px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
-.pk-logo img, .pk-face > .pk-first3:not(:nth-child(1)) { --d: 3px; }
+/* The faces turn: whoever's in front, the next and the last on the list beside him, and one more
+   each way out of sight, so a step along the list slides them all a place. */
+.pk-turn { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .26s cubic-bezier(.2, .7, .2, 1), opacity .26s, filter .26s; will-change: transform; }
+.pk-turn[data-spot='0'] { z-index: 2; filter: grayscale(.55) brightness(.75); }
+.pk-hero.on .pk-turn[data-spot='0'] { filter: saturate(.75) brightness(.88); }
+.pk-turn[data-spot='-1'], .pk-turn[data-spot='1'] { z-index: 1; filter: grayscale(.85) brightness(.45); }
+.pk-turn[data-spot='-1'] { transform: translateX(-60%) scale(.72); }
+.pk-turn[data-spot='1'] { transform: translateX(60%) scale(.72); }
+.pk-turn[data-spot='-2'] { transform: translateX(-95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
+.pk-turn[data-spot='2'] { transform: translateX(95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
+/* The logo and an opened season settle in the way the pointer's going down the list
+   (Peaks.jsx sets --way, 1 or -1). */
+.pk-logo img { --d: 3px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
 @keyframes pk-settle { from { translate: 0 calc(var(--way, 0) * var(--d)); } }
 .pk-name { position: absolute; left: 0; bottom: 26px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
 .pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
-.pk-first { font-size: 14px; font-weight: 500; color: #c9c3bc; }
-.pk-last { margin-top: 2px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.pk-last { margin: 2px 0 0 -.05em; font-size: 68px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }
@@ -893,6 +896,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }
 .pk-hero svg .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
+.pk-hero svg .pk-named { fill: #ece8e3; font-size: 12px; font-weight: 600; }
 .pk-dot { fill: #ece8e3; }
 .pk-stint line { stroke-width: 2; }
 .pk-controls { height: 60px; }
@@ -912,11 +916,11 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table tr > :nth-child(1) { width: 44px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
 .pk-table tr > :nth-child(2) { width: 27%; text-align: left; }
 .pk-table tr > :nth-child(3) { width: 180px; text-align: left; }
-.pk-row { height: 44px; }
+.pk-row { height: 44px; cursor: pointer; }
 .pk-player { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: Montserrat, sans-serif; font-size: 14px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: #c9c3bc; }
 .pk-player > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pk-player small { display: block; margin-top: 1px; font: 10px 'IBM Plex Mono', monospace; letter-spacing: 0; color: #8f8983; }
-.pk-table a { color: inherit; }
+.pk-player button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
 .pk-head { contain: strict; flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #1b1a19; }
 .pk-head img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.75) brightness(.85); }
 .pk-badge img { padding: 6px; object-fit: contain; }
@@ -932,10 +936,31 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-row.on .pk-spark path { stroke: #ece8e3; }
 .pk-row.on .pk-spark .pk-under { fill: var(--team); stroke: none; opacity: .3; }
 .pk-row.on .pk-spark circle { fill: #fff; }
+/* A season opened: its year as big as the page's type goes, one heavy rule, the numbers. */
+.pk-open { position: relative; }
+.pk-season { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; padding: 18px 8px 0 54px; background: #1f1d1c; text-align: left; font-family: 'IBM Plex Mono', monospace; }
+.pk-season > * { animation: pk-settle .18s cubic-bezier(.2, .7, .2, 1); --way: -1; --d: 6px; }
+.pk-when { flex: none; width: calc(27% + 158px); }
+.pk-when strong { display: block; font: 800 40px/1 Montserrat, sans-serif; letter-spacing: -.04em; color: #ece8e3; }
+.pk-when > span { display: block; margin-top: 7px; font-size: 11px; color: #a09a93; }
+.pk-when a { display: inline-block; margin-top: 12px; padding: 6px 10px; background: #ece8e3; color: #1f1d1c; font-size: 11px; font-weight: 600; text-decoration: none; }
+.pk-when a:hover { background: #fff; }
+.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px 0; margin: 0; border-top: 3px solid #ece8e3; padding-top: 12px; }
+.pk-season dt { font-size: 11px; color: #a09a93; }
+.pk-season dd { margin: 6px 0 0; font: 800 24px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #d6d0c9; }
+.pk-in1000, .pk-in720 { display: none; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
 @media (max-width: 1180px) { .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
 @media (max-width: 1000px) { .pk-table tr > :nth-child(n + 7) { display: none; } .pk-table tr > :nth-child(n + 4) { width: 82px; } .pk-table tr > :nth-child(3) { width: 160px; } .pk-table tr > :nth-child(2) { width: auto; } }
+@media (max-width: 1000px) { .pk-in1000 { display: block; } .pk-when { width: 238px; } .pk-season dl { grid-template-columns: repeat(7, 1fr); } }
 @media (max-width: 720px) {
+  .pk-in720 { display: block; }
+  .pk-last { font-size: 42px; }
+  .pk-season { display: block; padding: 16px 0 0; }
+  .pk-when { position: relative; width: auto; margin-bottom: 14px; }
+  .pk-when a { position: absolute; right: 0; top: 0; margin: 0; }
+  .pk-season dl { grid-template-columns: repeat(4, 1fr); }
+  .pk-season dd { font-size: 22px; }
   .pk-table tr > :nth-child(n + 5) { display: none; }
   .pk-table tr > :nth-child(1) { width: 30px; padding-left: 0; }
   .pk-table tr > :nth-child(3) { width: 72px; }

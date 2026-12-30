@@ -3,6 +3,9 @@ import { jerseyIn } from './jersey.js'
 // The PEAKS page's data (src/data/peaks.json, scripts/peaks-data.mjs): each season a row,
 // [player, year it ended, team, minutes, hLIFT, offense, defense, PTS/75, rTS%, REB/75, AST/75, estimated bits].
 export const [WHO, YEAR, TEAM, MIN, LIFT, OFF, DEF, PTS, RTS, REB, AST, GUESSED] = Array.from({ length: 12 }, (_, i) => i)
+// The rest of a season (src/data/peaks-more.json, a row for each of the above, then its estimated
+// bits): the file's column, its name here and whether less of it is better.
+export const MORE = [['G', 'Games'], ['CORP', 'CORP'], ['TS_pct', 'TS%'], ['ORB_pct', 'ORB%'], ['DRB_pct', 'DRB%'], ['STL_per75', 'STL/75'], ['BLK_per75', 'BLK/75'], ['TOV_per75', 'TOV/75', true], ['TOV_pct', 'TOV%', true], ['PF_per75', 'PF/75', true]]
 // A season's minutes to count as a peak, and to be on the chart.
 export const FLOOR = { regular: 1000, playoffs: 300 }
 
@@ -50,4 +53,19 @@ const LOGO = { KCK: 'SAC', NOJ: 'UTA', BUF: null, SDC: null }
 export const logoTeam = team => {
   const t = team.split('/')[0]
   return t in LOGO ? LOGO[t] : t
+}
+
+// Who's pictured with the k-th on the list in front, as [player, spot]: 0 in front, the next on
+// the list to the left (-1), the last to the right (1), and one more each way out of sight, so
+// a step along the list turns them all. The first has the third for his last.
+const SPOTS = [-1, -2, 1, 2]
+export const turn = (all, k, has) => {
+  const from = (at, step, n) => {
+    const out = []
+    for (let j = at + step; all[j] && out.length < n; j += step) if (has(all[j])) out.push(all[j])
+    return out
+  }
+  const next = from(k, 1, 3)
+  const [last = next.splice(1, 1)[0], before] = from(k, -1, 2)
+  return [[all[k], 0], ...[next[0], next[1], last, before].map((p, j) => [p, SPOTS[j]])].filter(([p]) => p && has(p))
 }

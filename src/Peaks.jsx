@@ -182,7 +182,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
   const grid = geo && geo.n > 0
   const who = !geo ? 0 : grid ? NAME + geo.gap + geo.col : Math.min(size.w - geo.w - side - 20, clamp(size.w * 0.42, 340, 580))
   // A portrait's head comes up level with the charts.
-  const face = !geo ? 0 : grid ? Math.min((geo.h + 14) * 0.98, geo.col / 1.6) : who * (phone ? 0.5 : 0.46)
+  const face = !geo ? 0 : grid ? Math.min(geo.h * 0.98, geo.col / 1.6) : who * (phone ? 0.5 : 0.46)
   const inset = grid ? (geo.col - face) / 2 : 0
   const marks = useMemo(() => (geo && !phone ? landmarks(kind.rows, names, geo) : []), [kind, names, geo, phone])
   // The season under the pointer on the chart, named.
@@ -264,7 +264,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
   const worn = (site, r) => jerseyFor(kind.jerseys, site.layers, r[TEAM].split('/')[0], r[YEAR])
   const through = player && player.seasons.filter(r => r[MIN] >= kind.floor).map(r => [geo.x(r[OFF]), geo.y(r[DEF])])
   return (
-    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': phone ? '42px' : 0 }} aria-live="off">
+    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': phone ? '42px' : grid ? '12px' : 0, '--rise': `${grid ? geo.h * 0.2 : 3}px` }} aria-live="off">
       <div className="pk-stage">
         {size && geo && <>
           <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</Fade>
@@ -276,7 +276,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
             <Fade id={player ? player.who : 'none'} className="pk-name">
               <span className="pk-meta">{player ? <>{player.rank}<i />{span(player.seasons)}</> : <>1965<i />2026</>}</span>
               {cut > 0 && <span className="pk-first">{player.name.slice(0, cut)}</span>}
-              <span className="pk-last" style={{ marginLeft: player ? undefined : '-.05em', fontSize: nameSize(last || 'Peaks', who - (!phone && pictured ? inset + face * 0.72 : 0)) }}>{last || 'Peaks'}</span>
+              <span className="pk-last" style={{ marginLeft: player ? undefined : '-.05em', fontSize: nameSize(last || 'Peaks', who - (!phone && pictured ? inset + face * (grid ? 0.84 : 0.72) : 0)) }}>{last || 'Peaks'}</span>
             </Fade>
           </div>
           {career}

@@ -865,7 +865,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
 .pk-who { position: absolute; left: 0; top: 0; bottom: 0; }
 .pk-face { position: absolute; right: var(--inset); bottom: var(--lift); width: var(--size); height: var(--size); filter: saturate(.7) brightness(.86); }
-.pk-portrait { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; mask-image: linear-gradient(#000 78%, transparent), linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-composite: intersect; }
+.pk-portrait { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; mask-image: linear-gradient(#000 52%, transparent 97%), linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-composite: intersect; }
 .pk-portrait.on { opacity: 1; }
 .pk-portrait > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The first three as on a podium: the first in the middle, the next two level behind him. */
@@ -873,7 +873,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-first3:nth-child(1) { right: 0; z-index: 1; width: 100%; height: 100%; filter: grayscale(.55) brightness(.8); }
 .pk-first3:nth-child(2) { right: 74%; }
 .pk-first3:nth-child(3) { right: -46%; }
-.pk-name { position: absolute; left: 0; bottom: 3px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
+.pk-name { position: absolute; left: 0; bottom: var(--rise); display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
 .pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
 .pk-first { font-size: 14px; font-weight: 500; color: #c9c3bc; }

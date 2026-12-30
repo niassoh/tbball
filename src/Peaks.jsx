@@ -2,7 +2,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMem
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchPlayers, headshotUrl } from './api.js'
 import dataUrl from './data/peaks.json?url'
-import BrandMark from './components/BrandMark.jsx'
+import BrandMark, { BrandHead } from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
@@ -26,7 +26,7 @@ const GAMES = [['regular', 'Reg season'], ['playoffs', 'Playoffs']]
 const DECADES = [['all', 'All time'], ...[2020, 2010, 2000, 1990, 1980, 1970, 1960].map(d => [String(d), `${d}s`])]
 const STEP = 40
 // A fast scroll passes rows without starting each one's entrance.
-const SETTLE_MS = 80
+const SETTLE_MS = 120
 
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
 // A season's stat, ≈ where the file estimates it (some rates before 1980).
@@ -137,7 +137,10 @@ function Cloud({ rows, geo }) {
   return <canvas ref={ref} style={{ width: geo.w, height: geo.h }} />
 }
 
-function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
+// The same three parts whoever's in it, so pointing at a player changes what's in them and
+// nothing moves: a name, careers in the stat, and every season. No one's: the page's name and
+// the best careers together.
+function Hero({ kind, names, best, stat: i, focus, site, box, onYear }) {
   const [near, setNear] = useState(null)
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {
@@ -152,7 +155,7 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
     if (!size) return null
     const [x0, x1] = kind.x
     const [y0, y1] = kind.y
-    const h = Math.min(size.h - 44, ((size.w * 0.64) / (x1 - x0)) * (y1 - y0))
+    const h = Math.min(size.h - 44, ((size.w * 0.44) / (x1 - x0)) * (y1 - y0))
     const u = h / (y1 - y0)
     return { w: Math.round((x1 - x0) * u), h, x: v => (clamp(v, x0, x1) - x0) * u, y: v => (y1 - clamp(v, y0, y1)) * u }
   }, [size, kind])
@@ -160,16 +163,15 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
   const player = focus && focus.player
   const season = player && (player.seasons.find(r => r[YEAR] === focus.year) || player.peak)
   const team = season && logoTeam(season[TEAM])
-  // On a phone the chart shrinks to make room beside a player.
-  const beside = geo ? Math.min(1, (size.w * 0.44) / geo.w) : 1
-  const who = size && geo ? Math.min(size.w - geo.w * beside - 20, clamp(size.w * 0.42, 340, 580)) : 0
-  const face = size ? Math.min(size.h * 0.74, who * (beside < 1 ? 0.64 : 0.46)) : 0
-  const marks = useMemo(() => geo && landmarks(kind.rows, names, geo), [kind, names, geo])
+  const phone = size && size.w < 600
+  const side = phone ? 0 : 64 // the names beside the chart's last dots
+  const who = size && geo ? Math.min(size.w - geo.w - side - 20, clamp(size.w * 0.42, 340, 580)) : 0
+  const face = size ? Math.min(size.h * 0.74, who * (phone ? 0.5 : 0.46)) : 0
+  const marks = useMemo(() => (geo && !phone ? landmarks(kind.rows, names, geo) : []), [kind, names, geo, phone])
   // The season under the pointer on the chart, named.
   const seek = e => {
     const { left, top } = e.currentTarget.getBoundingClientRect()
-    const zoom = player ? beside : 1
-    const [px, py] = [(e.clientX - left) / zoom, (e.clientY - top) / zoom]
+    const [px, py] = [e.clientX - left, e.clientY - top]
     let best = null
     let far = 12
     for (const row of kind.rows) {
@@ -178,13 +180,13 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
     }
     setNear(best)
   }
-  const room = size && geo ? size.w - geo.w - who - 104 : 0
+  const room = size && geo ? size.w - geo.w - side - who - 84 : 0
   const cut = player ? player.name.indexOf(' ') : -1
   const last = player && player.name.slice(cut + 1)
   const path = pts => `M${pts.map(p => p.map(v => v.toFixed(1)).join()).join('L')}`
 
   let career = null
-  if (player && room >= 200) {
+  if (room >= 200) {
     const [least, hi] = kind.range[i]
     // Down to −2.5: the few seasons under it sit on the floor, and the line gets the height.
     const lo = i === RTS ? least : Math.max(least, -2.5)
@@ -192,10 +194,12 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
     const step = (room - 40) / Math.max(1, kind.longest - 1)
     const x = j => 6 + j * step
     const y = v => 54 + ((hi - clamp(v, lo, hi)) / (hi - lo)) * (h - 108)
-    const had = player.seasons.filter(r => r[i] !== null)
-    const pts = had.map((r, j) => [x(j), y(r[i])])
+    const played = p => p.seasons.filter(r => r[i] !== null)
+    const line = had => had.map((r, j) => [x(j), y(r[i])])
+    const had = player ? played(player) : []
+    const pts = line(had)
     const j = Math.max(0, had.indexOf(season))
-    const point = e => onYear(had[clamp(Math.round((e.nativeEvent.offsetX - x(0)) / step), 0, had.length - 1)][YEAR])
+    const point = e => player && onYear(had[clamp(Math.round((e.nativeEvent.offsetX - x(0)) / step), 0, had.length - 1)][YEAR])
     // His teams under the line, each over its seasons.
     const stints = []
     had.forEach((r, k) => {
@@ -205,54 +209,55 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
     })
     const [, statName] = COLS.find(c => c[0] === i)
     career = (
-      <svg key={`${player.who}${i}`} className="pk-arc" width={room} height={h} style={{ left: who + 44 }} aria-hidden="true" onPointerMove={point} onPointerLeave={() => onYear(null)}>
+      <svg className="pk-arc" width={room} height={h} style={{ left: who + 44 }} aria-hidden="true" onPointerMove={point} onPointerLeave={() => onYear(null)}>
         <text x="0" y="18">{statName} by season</text>
         <line x1="0" x2={room - 28} y1={y(0)} y2={y(0)} className="pk-zero" />
-        {PLUS.has(i) && <text x={room - 28} y={y(0) - 6} textAnchor="end">Average</text>}
-        <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />
-        <path d={path(pts)} pathLength="1" className="pk-line" />
-        {pts.map(([cx, cy], k) => <circle key={had[k][YEAR]} cx={cx} cy={cy} r="2" className="pk-dot" style={{ '--i': k }} />)}
-        {stints.map(({ t, from, to }) => (
-          <g key={from} className="pk-stint">
-            <line x1={x(from) - 3} x2={x(to) + 3} y1={h - 28} y2={h - 28} style={{ stroke: tint(logoTeam(t)) }} />
-            {(to - from + 1) * step >= 24 && <text x={(x(from) + x(to)) / 2} y={h - 12} textAnchor="middle">{t}</text>}
+        {PLUS.has(i) && <text x={room - 28} y={y(0) + 14} textAnchor="end">Average</text>}
+        <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
+        {player && (
+          <g key={`${player.who}${i}`}>
+            <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />
+            <path d={path(pts)} pathLength="1" className="pk-line" />
+            {pts.map(([cx, cy], k) => <circle key={had[k][YEAR]} cx={cx} cy={cy} r="2" className="pk-dot" style={{ '--i': k }} />)}
+            {stints.map(({ t, from, to }) => (
+              <g key={from} className="pk-stint">
+                <line x1={x(from) - 3} x2={x(to) + 3} y1={h - 28} y2={h - 28} style={{ stroke: tint(logoTeam(t)) }} />
+                {(to - from + 1) * step >= 24 && <text x={(x(from) + x(to)) / 2} y={h - 12} textAnchor="middle">{t}</text>}
+              </g>
+            ))}
+            <g className="pk-mark" style={{ transform: `translate(${pts[j][0]}px,${pts[j][1]}px)` }}>
+              <circle r="4.5" />
+              <text y="-14" textAnchor={pts[j][0] < 40 ? 'start' : 'middle'} className="pk-value">{read(season, i)} {yy(season[YEAR])}</text>
+            </g>
           </g>
-        ))}
-        <g className="pk-mark" style={{ transform: `translate(${pts[j][0]}px,${pts[j][1]}px)` }}>
-          <circle r="4.5" />
-          <text y="-14" textAnchor={pts[j][0] < 40 ? 'start' : 'middle'} className="pk-value">{read(season, i)} {yy(season[YEAR])}</text>
-        </g>
+        )}
       </svg>
     )
   }
   const through = player && player.seasons.filter(r => r[MIN] >= kind.floor).map(r => [geo.x(r[OFF]), geo.y(r[DEF])])
   return (
-    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - face / 2}px`, '--size': `${face}px`, '--lift': beside < 1 ? '64px' : 0 }} aria-live="off">
+    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - face / 2}px`, '--size': `${face}px`, '--lift': phone ? '64px' : 0 }} aria-live="off">
       <div className="pk-stage">
         {size && geo && <>
-          <p className="pk-key">Each dot is one player’s season, 1965 to 2026</p>
+          <p className="pk-key" style={{ right: side, width: geo.w, top: geo.h + 24 }}>Each dot is one player’s season, 1965 to 2026</p>
           <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</Fade>
           <div className="pk-who" style={{ width: who }}>
-            <Fade id={player ? player.who : 'none'} className="pk-face">{player && site && site.headshot && <Portrait site={site} jersey={jerseyFor(kind.jerseys, site.layers, season[TEAM].split('/')[0], season[YEAR])} />}</Fade>
-            {player && (
-              <div key={player.who} className="pk-name">
-                <span className="pk-meta">{player.rank}<i />{span(player.seasons)}</span>
-                {cut > 0 && <span className="pk-first">{player.name.slice(0, cut)}</span>}
-                <span className="pk-last" style={{ fontSize: nameSize(last, who - (site && site.headshot ? face * 0.72 : 0)) }}><b>{last}</b></span>
-              </div>
-            )}
+            <Fade id={player ? player.who : 'none'} className="pk-face">{!player ? <BrandHead className="pk-brand" /> : site && site.headshot && <Portrait site={site} jersey={jerseyFor(kind.jerseys, site.layers, season[TEAM].split('/')[0], season[YEAR])} />}</Fade>
+            <Fade id={player ? player.who : 'none'} className="pk-name">
+              <span className="pk-meta">{player ? <>{player.rank}<i />{span(player.seasons)}</> : <>1965<i />2026</>}</span>
+              {cut > 0 && <span className="pk-first">{player.name.slice(0, cut)}</span>}
+              <span className="pk-last" style={{ fontSize: nameSize(last || 'Peaks', who - (!phone && (!player || (site && site.headshot)) ? face * 0.72 : 0)) }}>{last || 'Peaks'}</span>
+            </Fade>
           </div>
           {career}
-          <div className="pk-cloud" style={{ width: geo.w, height: geo.h, '--mid': `${-(size.w - geo.w) / 2}px`, '--beside': beside }}>
+          <div className="pk-cloud" style={{ width: geo.w, height: geo.h, right: side }}>
             <Cloud rows={kind.rows} geo={geo} />
             <svg width={geo.w} height={geo.h} role="img" aria-label="Every season since 1965, offense by defense" onPointerMove={seek} onPointerLeave={() => setNear(null)}>
               <rect width={geo.w} height={geo.h} fill="transparent" />
               <line x1="0" x2={geo.w} y1={geo.y(0)} y2={geo.y(0)} />
               <line x1={geo.x(0)} x2={geo.x(0)} y1="0" y2={geo.h} />
-              {(!player || beside === 1) && <>
-                <text x={geo.w} y={geo.h - 4} textAnchor="end">Better offense →</text>
-                <text x="0" y="8">↑ Better defense</text>
-              </>}
+              <text x={geo.w} y={geo.h - 4} textAnchor="end">Better offense →</text>
+              <text x="0" y="8">↑ Better defense</text>
               <g className={`pk-marks${near ? ' pk-hush' : ''}`}>
                 {marks.map((m, k) => <g key={m.text} style={{ '--i': k }}><circle cx={m.x} cy={m.y} r="2.5" /><text x={m.x + 8} y={m.y + 3.5}>{m.text}</text></g>)}
               </g>
@@ -436,7 +441,7 @@ export default function Peaks() {
       </header>
       {data === false && <p className="pk-none">Unavailable</p>}
       {kind && <>
-        <Hero kind={kind} names={data.players} stat={i} focus={player ? { player, year } : null} onYear={setYear} site={player && siteOf(player)} box={hero} />
+        <Hero kind={kind} names={data.players} best={everyone.slice(0, 25)} stat={i} focus={player ? { player, year } : null} onYear={setYear} site={player && siteOf(player)} box={hero} />
         <div className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick lbn-all" style={{ width: 98 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className="lbn-pick lbn-all"><Games label="Peaked in" options={DECADES} games={decade} set={setDecade} /></span>

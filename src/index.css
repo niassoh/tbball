@@ -936,18 +936,18 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-row.on .pk-spark path { stroke: #ece8e3; }
 .pk-row.on .pk-spark .pk-under { fill: var(--team); stroke: none; opacity: .3; }
 .pk-row.on .pk-spark circle { fill: #fff; }
-/* A season opened: its year as big as the page's type goes, one heavy rule, the numbers. */
+/* A season opened: its year, one rule, the numbers. */
 .pk-open { position: relative; }
 .pk-season { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; padding: 18px 8px 0 54px; background: #1f1d1c; text-align: left; font-family: 'IBM Plex Mono', monospace; }
 .pk-season > * { animation: pk-settle .18s cubic-bezier(.2, .7, .2, 1); --way: -1; --d: 6px; }
 .pk-when { flex: none; width: calc(27% + 158px); }
-.pk-when strong { display: block; font: 800 40px/1 Montserrat, sans-serif; letter-spacing: -.04em; color: #ece8e3; }
+.pk-when strong { display: block; font: 800 30px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #c9c3bc; }
 .pk-when > span { display: block; margin-top: 7px; font-size: 11px; color: #a09a93; }
-.pk-when a { display: inline-block; margin-top: 12px; padding: 6px 10px; background: #ece8e3; color: #1f1d1c; font-size: 11px; font-weight: 600; text-decoration: none; }
-.pk-when a:hover { background: #fff; }
-.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px 0; margin: 0; border-top: 3px solid #ece8e3; padding-top: 12px; }
+.pk-when a { display: inline-block; margin-top: 14px; color: #c9c3bc; font-size: 11px; text-decoration: none; }
+.pk-when a:hover { color: #fff; }
+.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px 0; margin: 0; border-top: 1px solid #544f4b; padding-top: 14px; }
 .pk-season dt { font-size: 11px; color: #a09a93; }
-.pk-season dd { margin: 6px 0 0; font: 800 24px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #d6d0c9; }
+.pk-season dd { margin: 6px 0 0; font: 700 20px/1 Montserrat, sans-serif; letter-spacing: -.02em; color: #c9c3bc; }
 .pk-in1000, .pk-in720 { display: none; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
 @media (max-width: 1180px) { .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
@@ -958,9 +958,8 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-last { font-size: 42px; }
   .pk-season { display: block; padding: 16px 0 0; }
   .pk-when { position: relative; width: auto; margin-bottom: 14px; }
-  .pk-when a { position: absolute; right: 0; top: 0; margin: 0; }
+  .pk-when a { position: absolute; right: 0; top: 10px; margin: 0; }
   .pk-season dl { grid-template-columns: repeat(4, 1fr); }
-  .pk-season dd { font-size: 22px; }
   .pk-table tr > :nth-child(n + 5) { display: none; }
   .pk-table tr > :nth-child(1) { width: 30px; padding-left: 0; }
   .pk-table tr > :nth-child(3) { width: 72px; }

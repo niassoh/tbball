@@ -320,7 +320,7 @@ export default function Peaks() {
   // known while it's scrolled out of the rows in the page.
   const toggle = useCallback(who => setOpened(o => (o && o.who === who && o.list === list ? null : { who, list })), [list])
   const openAt = opened && opened.list === list ? list.findIndex(p => p.who === opened.who) : -1
-  const tall = window.innerWidth <= 720 ? 348 : window.innerWidth <= 1000 ? 156 : 128
+  const tall = window.innerWidth <= 720 ? 348 : window.innerWidth <= 1000 ? 156 : 112
   const above = first * ROW + (openAt >= 0 && openAt < first ? tall : 0)
   const below = list ? Math.max(0, list.length - first - rows) * ROW + (openAt >= first + rows ? tall : 0) : 0
 

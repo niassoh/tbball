@@ -582,6 +582,11 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-row:hover td { box-shadow: inset 0 0 0 100px rgba(236, 232, 227, .05); }
 .lb-row[aria-selected="true"] td { box-shadow: inset 0 0 0 100px rgba(236, 232, 227, .09); }
 .lb-row[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 0 0 100px rgba(236, 232, 227, .09); }
+/* A name and the line under it, quiet until the row is pointed at or open. */
+.lb-name { color: #c9c3bc; }
+.lb-under { color: #857f78; }
+.lb-row:is(:hover, [aria-selected="true"]) .lb-name { color: #ece8e3; }
+.lb-row:is(:hover, [aria-selected="true"]) .lb-under { color: #ece8e3; font-weight: 600; }
 /* The Leaderboard's team list: a small logo beside each code, muted until pointed at or picked. */
 .lb-teams { display: grid; grid-template-columns: repeat(6, minmax(0, 52px)); gap: 2px; }
 .lb-teams button { height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; background: transparent; color: #b8b2ab; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .04em; cursor: pointer; transition: background-color .12s, color .12s; }

@@ -5,7 +5,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 ## On test
 
 - Leaderboard: click MIN to sort by minutes, most or fewest first
-- Leaderboard: each player's full name, with his team, position and age on a small line under it in place of three columns, so more stats fit. The rank column is gone; a player's rank is on his card. On a phone the names stay short
+- Leaderboard: each player's full name, with his team and position on a small line under it in place of two columns, so more stats fit. The rank column is gone; a player's rank is on his card. On a phone the names stay short
 - PEAKS, a new page: every player since 1964-65 by his best season, from Ben's historical LIFT (hLIFT). Point at a player and the header's faces turn to him, with his career beside them; click him for the rest of that season's stats and, from 1996-97, the way to his page at that season; each row has his face (NBA.com's photo for those before the site's own) and career line; click a column to rank by each player's best season in it. CORP is regular season only. Regular season (1,000+ minutes) or playoffs (300+), all time or by decade
 - Leaderboard and Team stats: PEAK, beside SINGLE and COMBINED when more than one season is picked. Each player (or team) shows at his best season in the stat the table is sorted by, so sorting by another stat can show another season
 - Leaderboard, Team stats and Units: redesigned controls. What's on the board reads as a line of dropdowns, the stat categories are one row of tabs over the table, and the last 30 days, regular season and playoffs are one choice. Windows over 1000px wide only. The Leaderboard and Players searches match. A pick never moves the controls after it, and the team list shows logos

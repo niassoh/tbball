@@ -8,7 +8,7 @@ import { MIN } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
 import Gloss from './Gloss.jsx'
 
-// The Leaderboard's table, compact: the player (his team, position and age small under his name), his games and minutes that season,
+// The Leaderboard's table, compact: the player (his team and position small under his name), his age, games and minutes that season,
 // then the picked group's stats; the player and his details take the room the board's widest values need
 // (the whole board's, so turning a page doesn't move them), the stats share the rest; the player and his details stay put when the stats scroll
 // sideways. A header sorts by its stat, best first, and again for worst first. A
@@ -38,8 +38,8 @@ const NARROW = '(max-width: 600px)'
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
 // "N. Jokić": the first name as an initial, on a phone, so the column stays narrow.
 const short = name => (name.includes(' ') ? `${name[0]}. ${name.split(' ').slice(1).join(' ')}` : name)
-// His counts, a column each; the board sorts by his minutes too.
-const BIO = [['GP', p => p.gp ?? '—'], [MIN, p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
+// His age and counts, a column each; the board sorts by his minutes too.
+const BIO = [['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], [MIN, p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
 
 // A rolling window's bracket, drawn a header at a time: a rule along the top of each of
 // its columns, turned down at the first and last, the window named once at its left.
@@ -259,14 +259,13 @@ const Row = memo(function Row({ p, selected, onPick, marked, onMark, doc, group,
   )
 })
 
-// Under his name: his team (a traded player's opens his teams), position and age. His
+// Under his name: his team (a traded player's opens his teams) and position. His
 // offensive role (Ben's, whole) opens from his position at once on a point (Gloss).
 function Under({ p, split, onSplit }) {
   return (
     <span className="lb-under" style={{ lineHeight: '11px', fontSize: 9, letterSpacing: 0 }}>
       {onSplit && p.teams ? <Split open={split} p={p} toggle={onSplit} /> : p.team}
       {p.pos && <> · {p.role ? <Gloss term="Offensive role" note={p.role}>{p.pos}</Gloss> : p.pos}</>}
-      {rowAge(p) !== null && ` · ${rowAge(p)}`}
     </span>
   )
 }

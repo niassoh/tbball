@@ -860,7 +860,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 150px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
 .pk-hero.on .pk-stage::before { opacity: 1; }
 .pk-logo { position: absolute; inset: 0; pointer-events: none; }
-.pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
+.pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .035; transform: translate(-50%, -50%); mask-image: radial-gradient(closest-side, #000 60%, transparent 105%); }
 .pk-who { position: absolute; left: 0; top: 0; bottom: 0; }
 .pk-face { position: absolute; right: var(--inset); bottom: var(--lift); width: var(--size); height: var(--size); }
 .pk-portrait { position: absolute; inset: 0; mask-image: linear-gradient(#000 52%, transparent 97%), linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-composite: intersect; }

@@ -4,15 +4,15 @@ import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
-import { MONO } from './lib/format.js'
+import { MONO, thousands } from './lib/format.js'
 import { ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
-import { seasonsBetween, shortSeason, spanYears } from './lib/seasons.js'
+import { seasonsBetween, seasonsBrief, shortSeason, spanYears } from './lib/seasons.js'
 import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
 import { useNewNav } from './useNewNav.js'
-import { teamColor } from './lib/teams.js'
+import { TEAM_NAMES, teamColor } from './lib/teams.js'
 import { asset } from './lib/static.js'
 import LeaderScatter from './components/LeaderScatter.jsx'
 import LeaderTable, { FilterMark } from './components/LeaderTable.jsx'
@@ -224,7 +224,7 @@ const FIRST_AGE = 25
 const roundish = n => (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100)
 const TOPS = [[1, 'All'], [0.75, 'Top 75%'], [0.5, 'Top 50%'], [0.25, 'Top 25%']]
 function Minutes({ top, cut, set, playoffs, bare }) {
-  const least = top === 1 ? 'All minutes' : cut === null ? `Top ${top * 100}% by minutes` : `≈${roundish(cut).toLocaleString()}+ minutes`
+  const least = top === 1 ? 'All minutes' : cut === null ? `Top ${top * 100}% by minutes` : `≈${thousands(roundish(cut))}+ minutes`
   return (
     <Popover name={`Minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={220} trigger={bare ? least : <><span style={{ ...label, fontWeight: 400 }}>Minutes</span>{top === 1 ? 'All' : `Top ${top * 100}%`}{cut !== null && <span style={{ color: DIM, fontWeight: 400 }}>≈ {roundish(cut).toLocaleString()}</span>}</>}>
       {close => (
@@ -266,11 +266,12 @@ const MIN_W = 188
 const TEAM_W = 140
 
 // The redesigned controls (useNewNav; index.css .lbn). A filter in the controls' line, with
-// an × that clears it once picked; `all`: it leaves nothing out;
-// `color`: a tint of its own, the team's.
-function Narrow({ on, all = !on, clear, what, color, children }) {
+// an × that clears it, in its arrow's place, once picked; `all`: it leaves nothing out;
+// `color`: a tint of its own, the team's; `width`: its longest reading's, so a pick
+// never moves what's after it.
+function Narrow({ on, all = !on, clear, what, color, width, children }) {
   return (
-    <span className={`lbn-pick${all ? ' lbn-all' : ''}${color ? ' lbn-team' : ''}`} style={color && { '--team': color }}>
+    <span className={`lbn-pick${all ? ' lbn-all' : ''}${on ? ' lbn-on' : ''}${color ? ' lbn-team' : ''}`} style={{ width, '--team': color }}>
       {children}
       {on && <button type="button" className="lbn-x" onClick={clear} aria-label={`Clear the ${what}`} title={`Clear the ${what}`}>×</button>}
     </span>
@@ -284,13 +285,13 @@ const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`
 
 function Teams({ teams, team, set, bare }) {
   return (
-    <Popover name={`Team: ${team || 'all'}`} align={bare ? 'left' : 'right'} minWidth={280} width={bare ? undefined : TEAM_W} trigger={<>{!bare && <span style={{ ...label, fontWeight: 400 }}>Team</span>}{bare && team && <img src={asset(`logos/color/sm/${team}.webp`)} alt="" width={16} height={16} style={{ flex: 'none', objectFit: 'contain' }} />}{team || 'All teams'}</>}>
+    <Popover name={`Team: ${team || 'all'}`} align={bare ? 'left' : 'right'} minWidth={280} width={bare ? undefined : TEAM_W} trigger={<>{!bare && <span style={{ ...label, fontWeight: 400 }}>Team</span>}{bare && team && <img src={asset(`logos/color/sm/${team}.webp`)} alt="" width={20} height={20} style={{ flex: 'none', objectFit: 'contain' }} />}{team || 'All teams'}</>}>
       {close => (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', border: `1px solid ${EDGE}` }}>
-          {[null, ...teams].map((t, i) => (
-            <button key={t || 'all'} type="button" className="lb-group" onClick={() => { set(t); close() }}
-              style={{ gridColumn: t ? 'auto' : 'span 6', height: 28, border: 0, borderTop: i > 6 || (!t ? false : i > 0 && i <= 6) ? `1px solid ${EDGE}` : 0, borderLeft: t && (i - 1) % 6 ? `1px solid ${EDGE}` : 0, background: t === team ? '#3a3734' : 'transparent', color: t === team ? INK : DIM, fontFamily: MONO, fontSize: 10, fontWeight: t === team ? 700 : 400, letterSpacing: '.06em', cursor: 'pointer' }}>
-              {t || 'ALL TEAMS'}
+        <div className="lb-teams">
+          {[null, ...teams].map(t => (
+            <button key={t || 'all'} type="button" aria-pressed={t === team} aria-label={TEAM_NAMES[t]} title={TEAM_NAMES[t]} onClick={() => { set(t); close() }}>
+              {t && <img src={asset(`logos/color/sm/${t}.webp`)} alt="" width={24} height={24} />}
+              {t || 'All teams'}
             </button>
           ))}
         </div>
@@ -745,6 +746,7 @@ export default function Leaderboard() {
           to: ages ? ages.to : FIRST_AGE,
           pick: (from, to) => { setAges({ from, to }); setEach(false); setTop(null) }
         }}
+        brief={newNav ? (eraOn ? `${eraOn}Y runs` : ageOn ? `${ages.from === ages.to ? ages.from : `${ages.from}–${ages.to}`}YO` : seasonsBrief(span.from, span.to)) : null}
         readout={windowed ? (doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : '…') : eraOn ? `${eraOn}-yr runs` : peak && !ageOn ? `Peak ${shortSeason(span.from)}–${shortSeason(span.to)}` : null}
         aside={many && !eraOn ? <Each each={each} set={setEach} /> : null}
         extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
@@ -775,11 +777,11 @@ export default function Leaderboard() {
         </header>
         <div className="lbn-bar">
           <div className="lbn-scope" role="group" aria-label="What’s on the board">
-            <span className={`lbn-pick${eraOn ? ' lbn-runs' : peak ? ' lbn-peak' : many || ageOn ? ' lbn-span' : ''}`}>{seasonsBox}</span>
-            <span className="lbn-pick" data-tour="header-filters"><Games options={GAMES} games={games} set={pickGames} /></span>
+            <span className={`lbn-pick${eraOn ? ' lbn-runs' : peak ? ' lbn-peak' : many || ageOn ? ' lbn-span' : ''}`} style={{ width: 77 }} title={windowed && doc && doc.window ? `${day(doc.window.start)}–${day(doc.window.end)}` : undefined}>{seasonsBox}</span>
+            <span className="lbn-pick" style={{ width: 98 }} data-tour="header-filters"><Games options={GAMES} short={{ recent: '30 days' }} games={games} set={pickGames} /></span>
             {doc ? <>
-              <Narrow on={chosenTop !== null} all={top === 1} clear={() => setTop(null)} what="minutes filter"><Minutes bare top={top} cut={cut} set={setTop} playoffs={playoffs} /></Narrow>
-              <Narrow on={!!team} clear={() => setTeam(null)} what="team filter" color={team ? teamColor(team) : undefined}><Teams bare teams={teams} team={team} set={setTeam} /></Narrow>
+              <Narrow on={chosenTop !== null} all={top === 1} clear={() => setTop(null)} what="minutes filter" width={125}><Minutes bare top={top} cut={cut} set={setTop} playoffs={playoffs} /></Narrow>
+              <Narrow on={!!team} clear={() => setTeam(null)} what="team filter" width={91} color={team ? teamColor(team) : undefined}><Teams bare teams={teams} team={team} set={setTeam} /></Narrow>
               <Narrow on={!!role} clear={() => setRole(null)} what="role filter"><Roles bare role={role} set={setRole} players={doc.players} /></Narrow>
             </> : <Skel w={330} h={14} />}
           </div>

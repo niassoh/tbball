@@ -81,3 +81,5 @@ export const fmt = (stat, n) => {
 export const signed = (n, dec = 1) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(dec)
 
 export const seasonShort = label => label.slice(2) // '2025–26' -> '25–26'
+// Minutes in a few characters: 500, 1.1K, 12K.
+export const thousands = n => (n < 1000 ? String(n) : `${n < 9950 ? Math.round(n / 100) / 10 : Math.round(n / 1000)}K`)

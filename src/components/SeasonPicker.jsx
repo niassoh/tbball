@@ -225,7 +225,7 @@ const SPAN_W = 184
 // keys at once; a pick shows behind it as it's made. The strip sets the panel's width
 // (the readout wraps inside it, so a pick never resizes it). With one season there's
 // nothing to pick. `aside`: a small control beside the span's readout (the Leaderboard's
-// single | combined). `readout`: what the box says in place of the span (the Leaderboard's
+// single | combined). `brief`: a shorter reading, all the box shows where there's one. `readout`: what the box says in place of the span (the Leaderboard's
 // eras). The box keeps one width (`width`; SPAN_W fits "’04–’26 · 23"), so a longer span
 // never widens it and moves what sits beside it (Footprint's REMOVE BEST).
 // `ages` adds YEAR | AGE to the panel's head, to pick by age instead (`on`, `set`): with
@@ -234,7 +234,7 @@ const SPAN_W = 184
 // in `list` dim), `from`, `to` and `pick` (the Leaderboard's every season at those ages,
 // "Ages 25–28"). `teamsOf`: a player's teams in a season, for the band of his stints under the strip.
 // `dimTitle`: a season he has nothing in, the hover that says why.
-export default function SeasonPicker({ seasons, from, to, n, pick, extra = null, aside = null, readout = null, title = 'Seasons', disabled = false, width = SPAN_W, ages = null, teamsOf = null, dimTitle = null, held = false }) {
+export default function SeasonPicker({ seasons, from, to, n, pick, extra = null, aside = null, readout = null, title = 'Seasons', disabled = false, width = SPAN_W, ages = null, teamsOf = null, dimTitle = null, held = false, brief = null }) {
   const byAge = !!(ages && ages.on)
   const years = seasonsBetween(seasons[0], seasons[seasons.length - 1])
   const strip = !byAge
@@ -249,7 +249,7 @@ export default function SeasonPicker({ seasons, from, to, n, pick, extra = null,
     : readout || (from === to ? from.replace('-', '–') : `${shortSeason(from)}–${shortSeason(to)} · ${n}`)
   return (
     <Popover name={`${title}: ${byAge ? ageSpan : readout || spanText(from, to)}`} disabled={disabled || seasons.length < 2} width={width} held={held}
-      trigger={<>
+      trigger={brief || <>
         <span className={byAge ? undefined : 'pick-word'} style={{ ...label, fontWeight: 400 }}>{byAge ? ageSpan.split(' ')[0] : title}</span>
         {shown}
       </>}>

@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchTeamboard, fetchTeamboardSeasons } from './api.js'
-import { MONO, fmt, heat, ord } from './lib/format.js'
+import { MONO, fmt, heat, ord, thousands } from './lib/format.js'
 import { ranked } from './lib/leaderboard.js'
 import { peakRows, seasonsBefore } from './lib/board.js'
-import { seasonsBetween, shortSeason } from './lib/seasons.js'
+import { seasonsBetween, seasonsBrief, shortSeason } from './lib/seasons.js'
 import { asset } from './lib/static.js'
 import { boardOver, placeOf, teamChange, tiedOf, trophiesOf } from './lib/teamboard.js'
 import { UNIT_GROUPS, minutesCut } from './lib/unitsView.js'
@@ -101,7 +101,7 @@ const TOPS = [[1, 'All'], [0.5, 'Top 50%'], [0.25, 'Top 25%'], [0.1, 'Top 10%']]
 const UNIT_TOP = 0.5
 function UnitMinutes({ top, set, cut, bare }) {
   return (
-    <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={bare ? undefined : 94} trigger={bare ? (top === 1 ? 'All minutes' : cut ? `${Math.round(cut).toLocaleString()}+ minutes` : `Top ${top * 100}% by minutes`) : <><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
+    <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={bare ? undefined : 94} trigger={bare ? (top === 1 ? 'All minutes' : cut ? `${thousands(Math.round(cut))}+ minutes` : `Top ${top * 100}% by minutes`) : <><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
       {close => (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', border: `1px solid ${EDGE}` }}>
@@ -334,6 +334,7 @@ export default function TeamBoard() {
     ? (
       <SeasonPicker seasons={seasons} from={span.from} to={span.to} n={wanted.length} width="auto"
         pick={(from, to) => { setSpan({ from, to }); setEra(null); setEach(false) }}
+        brief={newNav ? (era && !unitsMode ? `${era}Y runs` : seasonsBrief(span.from, span.to)) : null}
         readout={unitsMode ? null : era ? `${era}-yr runs` : peak ? `Peak ${shortSeason(span.from)}–${shortSeason(span.to)}` : null}
         aside={wanted.length > 1 && !era && !unitsMode ? <Each each={each} set={setEach} tips={['A row for each team-season', 'Each team’s best season in the stat the table is sorted by', 'One row for each team over the span']} /> : null}
         extra={unitsMode ? null : <Eras era={era} set={setEra} who="team" playoffs={playoffs} />} />
@@ -350,9 +351,9 @@ export default function TeamBoard() {
         </header>
         <div className="lbn-bar">
           <div className="lbn-scope" role="group" aria-label="What’s on the board">
-            <span className={`lbn-pick${era && !unitsMode ? ' lbn-runs' : peak && !unitsMode ? ' lbn-peak' : wanted.length > 1 ? ' lbn-span' : ''}`}>{seasonsBox}</span>
+            <span className={`lbn-pick${era && !unitsMode ? ' lbn-runs' : peak && !unitsMode ? ' lbn-peak' : wanted.length > 1 ? ' lbn-span' : ''}`} style={{ width: 77 }}>{seasonsBox}</span>
             {unitsMode ? <>
-              <span className={`lbn-pick${unitTop === 1 ? ' lbn-all' : ''}`}><UnitMinutes bare top={unitTop} set={setUnitTop} cut={unitCut} /></span>
+              <span className={`lbn-pick${unitTop === 1 ? ' lbn-all' : ''}`} style={{ width: 118 }}><UnitMinutes bare top={unitTop} set={setUnitTop} cut={unitCut} /></span>
               <span className="lbn-pick"><SizeSelect k={unitK} set={setUnitK} /></span>
             </> : (
               <span className="lbn-pick"><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>

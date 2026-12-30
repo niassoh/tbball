@@ -6,11 +6,11 @@ const DIM = '#a09a93'
 const EDGE = '#544f4b'
 
 // Which games a board reads, in the redesigned controls (useNewNav): one of `options`
-// ([id, name]), `games` the one on.
-export default function Games({ options, games, set }) {
+// ([id, name]), `games` the one on; `short`: shorter names for the line itself, by id.
+export default function Games({ options, games, set, short = {} }) {
   const name = options.find(([id]) => id === games)[1]
   return (
-    <Popover name={`Games: ${name}`} minWidth={150} trigger={name}>
+    <Popover name={`Games: ${name}`} minWidth={150} trigger={short[games] || name}>
       {close => (
         <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${EDGE}` }}>
           {options.map(([id, text], i) => (

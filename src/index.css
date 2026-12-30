@@ -887,9 +887,6 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-field path { fill: none; stroke: #ece8e3; stroke-width: 1; stroke-linejoin: round; }
 .pk-field { opacity: .2; }
 .pk-hero.on .pk-field { opacity: .05; }
-.pk-top { opacity: .75; }
-.pk-top circle { fill: #ece8e3; }
-.pk-hero svg .pk-top text { fill: #d6d0c9; }
 .pk-area { fill: #ece8e3; opacity: .045; }
 .pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }

@@ -131,8 +131,6 @@ function Hero({ kind, best, faces, stat: i, focus, site, box, onYear }) {
       if (stints.length && stints[stints.length - 1].t === t) stints[stints.length - 1].to = k
       else stints.push({ t, from: k, to: k })
     })
-    // The best of them, named, while no one's picked.
-    const top = best[0]
     const [, statName] = COLS.find(c => c[0] === i)
     career = (
       <svg className="pk-arc" width={room} height={size.h} style={{ left }} aria-hidden="true" onPointerMove={point} onPointerLeave={() => onYear(null)}>
@@ -140,15 +138,6 @@ function Hero({ kind, best, faces, stat: i, focus, site, box, onYear }) {
         <line x1="0" x2={room} y1={y(0)} y2={y(0)} className="pk-zero" />
         {PLUS.has(i) && (!player || pts[pts.length - 1][0] < room - 60) && <text x={room} y={y(0) + 14} textAnchor="end">Average</text>}
         <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
-        {!player && top && (
-          <g key={`top${top.who}${i}`} className="pk-top">
-            <path d={path(line(played(top)))} className="pk-line" />
-            <g transform={`translate(${line(played(top))[played(top).indexOf(top.peak)]})`}>
-              <circle r="3.5" />
-              <text y="-12" textAnchor={played(top).indexOf(top.peak) * step < 60 ? 'start' : 'middle'}>{top.name.slice(top.name.indexOf(' ') + 1)} {yy(top.peak[YEAR])}</text>
-            </g>
-          </g>
-        )}
         {player && (
           <g key={`${player.who}${i}`}>
             <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />

@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchPlayers, headshotUrl, jerseyUrl } from './api.js'
 import dataUrl from './data/peaks.json?url'
@@ -7,7 +7,7 @@ import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
-import { AST, CORP, DEF, FLOOR, GUESSED, LIFT, MIN, MORE, OFF, PTS, REB, RTS, TEAM, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, siteFinder, turn } from './lib/peaks.js'
+import { AST, CORP, DEF, FLOOR, GUESSED, LIFT, MIN, MORE, OFF, PTS, REB, RTS, TEAM, YEAR, careers, jerseyFor, logoTeam, peaksBy, siteFinder, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { asset } from './lib/static.js'
 import { teamColor } from './lib/teams.js'
@@ -264,7 +264,6 @@ export default function Peaks() {
   // CORP is the regular season's alone.
   const i = playoffs && stat === CORP ? LIFT : stat
   const [decade, setDecade] = useState('all')
-  const [find, setFind] = useState('')
   const [focus, setFocus] = useState(null)
   const [year, setYear] = useState(null)
   const [from, setFrom] = useState(0)
@@ -294,12 +293,7 @@ export default function Peaks() {
       sorted: Object.fromEntries(COLS.map(([c]) => [c, rows.map(r => r[c]).filter(v => v !== null).sort((a, b) => a - b)])),
       range: Object.fromEntries(COLS.map(([c]) => [c, extent(rows, c)])) }
   }, [data, playoffs])
-  const everyone = useMemo(() => kind && peaksBy(kind.by, i, kind.floor, decade === 'all' ? null : Number(decade)).map(p => {
-    const name = data.players[p.who]
-    return { ...p, name, key: plain(name) }
-  }), [kind, i, decade, data])
-  const wanted = plain(useDeferredValue(find))
-  const list = useMemo(() => everyone && (wanted ? everyone.filter(p => p.key.includes(wanted)) : everyone), [everyone, wanted])
+  const list = useMemo(() => kind && peaksBy(kind.by, i, kind.floor, decade === 'all' ? null : Number(decade)).map(p => ({ ...p, name: data.players[p.who] })), [kind, i, decade, data])
   const byWho = useMemo(() => new Map(list ? list.map(p => [p.who, p]) : []), [list])
   const siteOf = useCallback(p => site && site(p.name, p.seasons[0][YEAR], p.seasons[p.seasons.length - 1][YEAR]), [site])
 
@@ -400,23 +394,19 @@ export default function Peaks() {
 
   const player = focus !== null && byWho.get(focus)
   const faces = useMemo(() => {
-    if (!everyone) return []
+    if (!list) return []
     const seen = p => { const s = siteOf(p); return s && s.headshot ? { site: s } : kind.photos[p.who] ? { photo: kind.photos[p.who] } : null }
-    return turn(everyone, player ? player.rank - 1 : 0, seen).map(([p, spot]) => ({ p, spot, ...seen(p) }))
-  }, [everyone, player, siteOf, kind])
+    return turn(list, player ? player.rank - 1 : 0, seen).map(([p, spot]) => ({ p, spot, ...seen(p) }))
+  }, [list, player, siteOf, kind])
   return (
     <main className="page-main pk" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad) 96px' }}>
       <header className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)' }}>
         <BrandMark />
         <SiteNav at="peaks" />
-        <label className="head-find">
-          <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none' }}><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" /></svg>
-          <input className="idx-input" value={find} onChange={e => setFind(e.target.value)} aria-label="Search players" placeholder="Search" spellCheck={false} />
-        </label>
       </header>
       {data === false && <p className="pk-none">Unavailable</p>}
       {kind && <>
-        <Hero kind={kind} best={everyone.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} onYear={setYear} box={hero} />
+        <Hero kind={kind} best={list.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} onYear={setYear} box={hero} />
         <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick lbn-all" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className="lbn-pick lbn-all"><Games label="Peaked in" options={DECADES} games={decade} set={setDecade} /></span>
@@ -439,7 +429,6 @@ export default function Peaks() {
             {below > 0 && <tr aria-hidden="true" style={{ height: below }} />}
           </tbody>
         </table>
-        {!list.length && <p className="pk-none">No players match</p>}
       </>}
     </main>
   )

@@ -854,10 +854,10 @@ a:hover > .lineup-tile > * { filter: none; }
 
 /* PEAKS (Peaks.jsx). The header stays under the site's while the table scrolls beneath it,
    on the page's ground. */
-.pk { --hero-h: clamp(200px, 30vh, 260px); }
+.pk { --hero-h: 160px; }
 .pk-hero { position: sticky; top: var(--head-h); z-index: 5; background: #262422; box-shadow: -32px 0 #262422, 32px 0 #262422; }
 .pk-stage { position: relative; height: var(--hero-h); overflow: hidden; }
-.pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 260px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
+.pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 150px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
 .pk-hero.on .pk-stage::before { opacity: 1; }
 .pk-logo { position: absolute; inset: 0; pointer-events: none; }
 .pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
@@ -875,13 +875,13 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-logo img, .pk-face > * { --d: 9px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
 .pk-logo img, .pk-face > .pk-first3:not(:nth-child(1)) { --d: 3px; }
 @keyframes pk-settle { from { translate: 0 calc(var(--way, 0) * var(--d)); } }
-.pk-name { position: absolute; left: 0; bottom: var(--rise); display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
-.pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
+.pk-name { position: absolute; left: 0; bottom: 26px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
+.pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
 .pk-first { font-size: 14px; font-weight: 500; color: #c9c3bc; }
 .pk-last { margin-top: 2px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
-.pk-arc { position: absolute; top: 0; touch-action: pan-y; }
+.pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }
 .pk-zero { stroke: #3d3a37; }
 .pk-field path { fill: none; stroke: #ece8e3; stroke-width: 1; stroke-linejoin: round; }
@@ -892,21 +892,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-hero svg .pk-top text { fill: #d6d0c9; }
 .pk-area { fill: #ece8e3; opacity: .045; }
 .pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-.pk-cloud .pk-line { stroke-width: 1; opacity: .7; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }
 .pk-hero svg .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
-.pk-cloud { position: absolute; }
-.pk-cloud canvas { display: block; }
-.pk-hero.on canvas { opacity: .5; }
-.pk-cloud svg { position: absolute; inset: 0; overflow: visible; }
-.pk-cloud svg > line { stroke: #4a4642; }
-/* The seasons named among the dots while no one's in focus. */
-.pk-marks circle { fill: #ece8e3; }
-.pk-hero svg .pk-marks text { fill: #d6d0c9; }
-.pk-hero.on .pk-marks { opacity: 0; }
-.pk-hush { opacity: .25; }
-.pk-near { pointer-events: none; }
-.pk-near circle { fill: none; stroke: #ece8e3; stroke-width: 1.5; }
 .pk-dot { fill: #ece8e3; }
 .pk-stint line { stroke-width: 2; }
 .pk-controls { height: 60px; }

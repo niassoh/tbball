@@ -409,7 +409,7 @@ export default function Peaks() {
         <Hero kind={kind} best={list.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} onYear={setYear} box={hero} />
         <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick lbn-all" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
-          <span className="lbn-pick lbn-all"><Games label="Peaked in" options={DECADES} games={decade} set={setDecade} /></span>
+          <span className="lbn-pick lbn-all"><Games label="Seasons in" options={DECADES} games={decade} set={setDecade} /></span>
         </div>
         <table ref={table} className="pk-table" aria-rowcount={list.length + 1}>
           <thead>

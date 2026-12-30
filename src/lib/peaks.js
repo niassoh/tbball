@@ -19,11 +19,11 @@ export const careers = rows => {
   return by
 }
 
-// Each player once, by his best qualified season in `stat`, best first; `decade` (1990) keeps
-// those whose best came in it, ranked among themselves.
+// Each player once, by his best qualified season in `stat`, best first; `decade` (1990) looks
+// only at the seasons that ended in it.
 export const peaksBy = (by, stat, floor, decade = null) => [...by]
-  .map(([who, seasons]) => ({ who, seasons, peak: seasons.reduce((top, r) => (r[MIN] >= floor && r[stat] !== null && (!top || r[stat] > top[stat]) ? r : top), null) }))
-  .filter(p => p.peak && (decade === null || Math.floor(p.peak[YEAR] / 10) * 10 === decade))
+  .map(([who, seasons]) => ({ who, seasons, peak: seasons.reduce((top, r) => (r[MIN] >= floor && r[stat] !== null && (decade === null || Math.floor(r[YEAR] / 10) * 10 === decade) && (!top || r[stat] > top[stat]) ? r : top), null) }))
+  .filter(p => p.peak)
   .sort((a, b) => b.peak[stat] - a.peak[stat])
   .map((p, i) => ({ ...p, rank: i + 1 }))
 

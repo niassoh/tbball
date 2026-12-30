@@ -5,7 +5,7 @@ import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } fro
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO, thousands } from './lib/format.js'
-import { MIN, ranked, valueOf } from './lib/leaderboard.js'
+import { OWN, ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
 import { seasonsBetween, seasonsBrief, shortSeason, spanYears } from './lib/seasons.js'
@@ -345,9 +345,10 @@ function BoardSkeleton() {
       <div className="lb-table-wrap" style={{ overflow: 'hidden' }}>
         <div style={{ height: 46, borderBottom: `1px solid ${RULE}` }} />
         {Array.from({ length: 30 }, (_, i) => (
-          <div key={i} style={{ height: 28, display: 'grid', gridTemplateColumns: '188px 118px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0 8px' }}><Skel w={20} h={20} round /><Skel w={SKEL_NAMES[i % SKEL_NAMES.length]} h={9} /></span>
-            <span style={{ display: 'flex', gap: 12, padding: '0 7px' }}>{[22, 16, 30].map((w, j) => <Skel key={j} w={w} h={7} />)}</span>
+          <div key={i} style={{ height: 26, display: 'grid', gridTemplateColumns: '32px 184px 210px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
+            <span style={{ justifySelf: 'center' }}><Skel w={12} h={7} /></span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0 8px 0 4px' }}><Skel w={20} h={20} round /><Skel w={SKEL_NAMES[i % SKEL_NAMES.length]} h={9} /></span>
+            <span style={{ display: 'flex', gap: 12, padding: '0 7px' }}>{[26, 18, 16, 16, 30].map((w, j) => <Skel key={j} w={w} h={7} />)}</span>
             {[0, 1, 2, 3, 4].map(j => <span key={j} style={{ justifySelf: 'end', paddingRight: 7 }}><Skel w={34} h={8} /></span>)}
           </div>
         ))}
@@ -601,7 +602,7 @@ export default function Leaderboard() {
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
-  const sortLabel = sort.label === MIN || filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
+  const sortLabel = OWN[sort.label] || filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
   // PEAK: each player at his best season in the sorted stat, so another sort can be another
   // season; one with the team and role picked, where he has one.
   const peak = many && !eraOn && each === 'peak'
@@ -838,7 +839,7 @@ export default function Leaderboard() {
           {/* Many seasons (a long span, or eras' every one) fill it as they come in. */}
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
-            <LeaderTable doc={teamDoc} partOf={team ? null : partOf} group={g} rows={drawn} pager={pager} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
+            <LeaderTable doc={teamDoc} partOf={team ? null : partOf} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
               picked={player ? player.id : picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
             {!rows.length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'No players match'}</div>}
           </div>

@@ -2,29 +2,54 @@
 // lists its stats once (`labels`, with each stat's display rules in `stats`) and gives
 // each player his values (`v`) and percentiles (`p`) in that order.
 
+// A first name cut short as it's said: through the first consonant after its first vowels
+// (Aus, Steph, Jal), three letters at least. Whole when that would drop a letter or none, at
+// four letters or fewer (Amen, Seth), or with a capital inside (LaMelo).
+const clip = first => {
+  if (first.length <= 4 || /[a-z][A-Z]/.test(first)) return first
+  const cut = first.match(/^[^aeiouy]*[aeiouy]+([cpst]h|ck|.)?/i)?.[0] || first
+  const n = Math.max(3, cut.length)
+  return n >= first.length - 1 ? first : first.slice(0, n)
+}
 // A board's names by slug, "N. Jokić": the first name as an initial, so a name is found by
-// its last; whole for players the initial doesn't tell apart (Ausar and Amen Thompson).
+// its last. Players the initial doesn't tell apart have more of it (Aus. and Amen Thompson),
+// a letter at a time past the clip until no two are the same.
 export const boardNames = players => {
-  const short = name => (name.includes(' ') ? `${name[0]}. ${name.slice(name.indexOf(' ') + 1)}` : name)
-  const names = new Map(players.map(p => [p.slug, p.name]))
-  const sharing = new Map()
-  for (const name of names.values()) sharing.set(short(name), (sharing.get(short(name)) || 0) + 1)
-  return new Map([...names].map(([slug, name]) => [slug, sharing.get(short(name)) > 1 ? name : short(name)]))
+  const groups = new Map()
+  for (const [slug, name] of new Map(players.map(p => [p.slug, p.name]))) {
+    const at = name.indexOf(' ')
+    const [first, last] = at < 0 ? ['', name] : [name.slice(0, at), name.slice(at)]
+    const key = first ? `${first[0]}.${last}` : last
+    groups.set(key, [...(groups.get(key) || []), { slug, first, last, n: clip(first).length }])
+  }
+  const names = new Map()
+  for (const [key, group] of groups) {
+    if (group.length === 1) {
+      names.set(group[0].slug, key)
+      continue
+    }
+    const cut = p => p.first.slice(0, p.n)
+    const same = p => p.n < p.first.length && group.some(q => q !== p && cut(q) === cut(p))
+    for (let more = group.filter(same); more.length; more = group.filter(same)) for (const p of more) p.n += 1
+    for (const p of group) names.set(p.slug, `${cut(p)}${p.n < p.first.length ? '.' : ''}${p.last}`)
+  }
+  return names
 }
 
-// The minutes column, sorted by as a stat is though it isn't one of the document's.
-export const MIN = 'MIN'
+// The columns beside a player's name, sorted by as a stat is though they aren't among the
+// document's.
+export const OWN = { AGE: p => p.age, GP: p => p.gp, MIN: p => p.mp }
 
 // A player's value and percentile in a stat.
-export const valueOf = (doc, player, label) => (label === MIN ? player.mp : player.v[doc.labels.indexOf(label)]) ?? null
+export const valueOf = (doc, player, label) => (OWN[label] ? OWN[label](player) : player.v[doc.labels.indexOf(label)]) ?? null
 export const pctlOf = (doc, player, label) => player.p[doc.labels.indexOf(label)] ?? null
 
 // Players best first in a stat (lowest first where lower is better), or the reverse;
 // those without a value last either way.
 export const ranked = (doc, players, label, reverse = false) => {
   const i = doc.labels.indexOf(label)
-  const of = p => (label === MIN ? p.mp ?? null : p.v[i])
-  const sign = (label !== MIN && doc.stats[label].lowerBetter ? 1 : -1) * (reverse ? -1 : 1)
+  const of = p => (OWN[label] ? OWN[label](p) ?? null : p.v[i])
+  const sign = (!OWN[label] && doc.stats[label].lowerBetter ? 1 : -1) * (reverse ? -1 : 1)
   return [...players].sort((a, b) => {
     const x = of(a)
     const y = of(b)

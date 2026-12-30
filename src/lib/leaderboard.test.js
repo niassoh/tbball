@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { MIN, axisOf, boardNames, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
+import { axisOf, boardNames, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
 
 const doc = {
   labels: ['BPM', 'cTOV%'],
@@ -21,16 +21,22 @@ describe('leaderboard', () => {
     expect(ranked(doc, players, 'cTOV%').map(p => p.slug)).toEqual(['b', 'a', 'd', 'c'])
   })
 
-  test('minutes sort as a stat does, most first, none last', () => {
-    const rows = [['a', 900], ['b', null], ['c', 1200], ['d', 40]].map(([slug, mp]) => ({ slug, mp, v: [], p: [] }))
-    expect(ranked(doc, rows, MIN).map(p => p.slug)).toEqual(['c', 'a', 'd', 'b'])
-    expect(ranked(doc, rows, MIN, true).map(p => p.slug)).toEqual(['d', 'a', 'c', 'b'])
-    expect(valueOf(doc, rows[0], MIN)).toBe(900)
+  test('age, games and minutes sort as a stat does, most first, none last', () => {
+    const rows = [['a', 900, 22.9, 31], ['b', null, null, null], ['c', 1200, 38.7, 19], ['d', 40, 22.1, 34]].map(([slug, mp, age, gp]) => ({ slug, mp, age, gp, v: [], p: [] }))
+    const by = (l, reverse) => ranked(doc, rows, l, reverse).map(p => p.slug).join('')
+    expect([by('MIN'), by('AGE'), by('GP')]).toEqual(['cadb', 'cadb', 'dacb'])
+    expect([by('MIN', true), by('AGE', true), by('GP', true)]).toEqual(['dacb', 'dacb', 'cadb'])
+    expect(valueOf(doc, rows[0], 'AGE')).toBe(22.9)
   })
 
-  test('names by their initial, whole where two players would share it', () => {
+  test('names by their initial, more of the first name where two players would share it', () => {
     const on = names => [...boardNames(names.map(name => ({ slug: name, name }))).values()]
-    expect(on(['Ausar Thompson', 'Amen Thompson', 'Nikola Jokić', 'Walter Clayton Jr.', 'Nene'])).toEqual(['Ausar Thompson', 'Amen Thompson', 'N. Jokić', 'W. Clayton Jr.', 'Nene'])
+    expect(on(['Ausar Thompson', 'Nikola Jokić', 'Amen Thompson', 'Walter Clayton Jr.', 'Nene']).sort()).toEqual(['Amen Thompson', 'Aus. Thompson', 'N. Jokić', 'Nene', 'W. Clayton Jr.'])
+    expect(on(['Stephen Curry', 'Seth Curry'])).toEqual(['Steph. Curry', 'Seth Curry'])
+    expect(on(['LaMelo Ball', 'Lonzo Ball'])).toEqual(['LaMelo Ball', 'Lon. Ball'])
+    // Alike when cut: a letter more, or whole when they're the same name.
+    expect(on(['Derrick Williams', 'Deron Williams'])).toEqual(['Derr. Williams', 'Dero. Williams'])
+    expect([...boardNames([{ slug: 'a', name: 'Marcus Williams' }, { slug: 'b', name: 'Marcus Williams' }]).values()]).toEqual(['Marcus Williams', 'Marcus Williams'])
     // One player's several seasons don't clash with each other.
     expect([...boardNames([{ slug: 'a', name: 'Seth Curry' }, { slug: 'a', name: 'Seth Curry' }]).values()]).toEqual(['S. Curry'])
   })

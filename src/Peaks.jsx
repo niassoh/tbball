@@ -30,8 +30,7 @@ const NAME = 260
 const SIDE = 64
 const STEP = 40
 // A fast scroll passes rows without starting each one's entrance.
-const POINT_MS = 70
-const SCROLL_MS = 180
+const SETTLE_MS = 120
 
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
 // A season's stat, ≈ where the file estimates it (some rates before 1980).
@@ -230,7 +229,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
         <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
         {!player && top && (
           <g key={`top${top.who}${i}`} className="pk-top">
-            <path d={path(line(played(top)))} className="pk-line" />
+            <path d={path(line(played(top)))} pathLength="1" className="pk-line" />
             <g transform={`translate(${line(played(top))[played(top).indexOf(top.peak)]})`}>
               <circle r="3.5" />
               <text y="-12" textAnchor={played(top).indexOf(top.peak) * step < 60 ? 'start' : 'middle'}>{top.name.slice(top.name.indexOf(' ') + 1)} {yy(top.peak[YEAR])}</text>
@@ -240,8 +239,8 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
         {player && (
           <g key={`${player.who}${i}`}>
             <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />
-            <path d={path(pts)} className="pk-line" />
-            {pts.map(([cx, cy], k) => <circle key={had[k][YEAR]} cx={cx} cy={cy} r="2" className="pk-dot" />)}
+            <path d={path(pts)} pathLength="1" className="pk-line" />
+            {pts.map(([cx, cy], k) => <circle key={had[k][YEAR]} cx={cx} cy={cy} r="2" className="pk-dot" style={{ '--i': k }} />)}
             {stints.map(({ t, from, to }) => (
               <g key={from} className="pk-stint">
                 <line x1={x(from) - 3} x2={x(to) + 3} y1={y(0)} y2={y(0)} style={{ stroke: tint(logoTeam(t)) }} />
@@ -290,8 +289,8 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
               </g>
               {player && (
                 <g key={player.who} className={near ? 'pk-hush' : undefined}>
-                  <path d={path(through)} className="pk-line" />
-                  {through.map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="1.6" className="pk-dot" />)}
+                  <path d={path(through)} pathLength="1" className="pk-line" />
+                  {through.map(([cx, cy], k) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="1.6" className="pk-dot" style={{ '--i': k }} />)}
                   <g className="pk-mark" style={{ transform: `translate(${geo.x(season[OFF])}px,${geo.y(season[DEF])}px)` }}><circle r="4.5" /><text y="-11" textAnchor="middle" className="pk-value">{yy(season[YEAR])}</text></g>
                 </g>
               )}
@@ -418,7 +417,7 @@ export default function Peaks() {
     let timer = 0
     let frame = 0
     let last = null
-    const look = wait => {
+    const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
       if (over && hero.current && hero.current.contains(over)) return
       let row = over && over.closest('.pk-row')
@@ -428,25 +427,23 @@ export default function Peaks() {
         const line = table.current.tHead.rows[0].cells[1].getBoundingClientRect().bottom + 18
         if (table.current.tBodies[0].getBoundingClientRect().top < line - 20) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row')).find(Boolean)
       }
-      row = row || null
-      if (last === row) return
-      last = row
-      clearTimeout(timer)
-      timer = setTimeout(() => {
+      if (row !== lit) {
         lit?.classList.remove('on')
         row?.classList.add('on')
         lit = row
-        setFocus(row && Number(row.dataset.who))
-        setYear(null)
-      }, wait)
+      }
+      const next = row ? Number(row.dataset.who) : null
+      if (last === next) return
+      last = next
+      clearTimeout(timer)
+      timer = setTimeout(() => { setFocus(next); setYear(null) }, SETTLE_MS)
     }
-    const move = e => { pointer = e.pointerType === 'touch' ? null : [e.clientX, e.clientY]; look(POINT_MS) }
-    const gone = () => { pointer = null; look(POINT_MS) }
-    const scroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => look(SCROLL_MS)) }
+    const move = e => { pointer = e.pointerType === 'touch' ? null : [e.clientX, e.clientY]; look() }
+    const gone = () => { pointer = null; look() }
+    const scroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look) }
     window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('scroll', scroll, { passive: true })
-    const tab = () => look(POINT_MS)
-    document.addEventListener('focusin', tab)
+    document.addEventListener('focusin', look)
     document.documentElement.addEventListener('pointerleave', gone)
     return () => {
       clearTimeout(timer)
@@ -454,7 +451,7 @@ export default function Peaks() {
       lit?.classList.remove('on')
       window.removeEventListener('pointermove', move)
       window.removeEventListener('scroll', scroll)
-      document.removeEventListener('focusin', tab)
+      document.removeEventListener('focusin', look)
       document.documentElement.removeEventListener('pointerleave', gone)
     }
   }, [list])

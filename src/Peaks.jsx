@@ -138,6 +138,7 @@ function Hero({ kind, best, faces, stat: i, focus, site, box, onYear }) {
         <line x1="0" x2={room} y1={y(0)} y2={y(0)} className="pk-zero" />
         {PLUS.has(i) && (!player || pts[pts.length - 1][0] < room - 60) && <text x={room} y={y(0) + 14} textAnchor="end">Average</text>}
         <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
+        {!player && grid && <g className="pk-field pk-pictured">{faces.map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
         {player && (
           <g key={`${player.who}${i}`}>
             <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />

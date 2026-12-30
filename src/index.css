@@ -886,6 +886,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-zero { stroke: #3d3a37; }
 .pk-field path { fill: none; stroke: #ece8e3; stroke-width: 1; stroke-linejoin: round; }
 .pk-field { opacity: .2; }
+/* The three pictured, a touch over the rest. */
+.pk-pictured { opacity: .3; }
 .pk-hero.on .pk-field { opacity: .05; }
 .pk-area { fill: #ece8e3; opacity: .045; }
 .pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }

@@ -15,7 +15,7 @@ import { useSeasonType } from './useSeasonType.js'
 // PEAKS: every player since 1964-65 by his best season, over Ben's historical LIFT. The
 // header is the first three and the best careers in the stat until a row is pointed at (or
 // scrolled to the top): then it's that player, his team's logo faint behind him, and his
-// career. Pointing along his career moves through it.
+// career. On a touch screen a finger along his career moves through it.
 // The table is each player's best season in the column it's sorted by, so another sort can
 // bring up another season.
 const COLS = [[LIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [PTS, 'PTS/75'], [RTS, 'rTS%'], [REB, 'REB/75'], [AST, 'AST/75']]
@@ -311,10 +311,9 @@ export default function Peaks() {
     was.current = list
   }, [list])
 
-  // In focus: the row pointed at (or tabbed to), else no one, the header plain. The way up to
-  // the header, and the header itself, keep who's in it, so his career can be pointed along.
-  // Scrolling changes nothing, so the list reads as a list; only a touch screen, with no
-  // pointer, takes the row scrolled up to the header.
+  // In focus: the row pointed at (or tabbed to), else no one, the header plain. Scrolling
+  // changes nothing, so the list reads as a list; only a touch screen, with no pointer, takes
+  // the row scrolled up to the header.
   useEffect(() => {
     const touch = window.matchMedia('(hover: none)').matches
     let pointer = null
@@ -323,7 +322,6 @@ export default function Peaks() {
     let at = 0
     const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
-      if (over && over.closest('.pk-hero, .pk-controls, .pk-table thead')) return
       let row = over && over.closest('.pk-row')
       if (!row && document.activeElement && document.activeElement.matches('.pk-row a:focus-visible')) row = document.activeElement.closest('.pk-row')
       if (!row && touch && table.current && window.scrollY > 4) {

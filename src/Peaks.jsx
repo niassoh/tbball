@@ -487,7 +487,7 @@ export default function Peaks() {
       {kind && <>
         <Hero kind={kind} names={data.players} best={everyone.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} onYear={setYear} site={player && siteOf(player)} box={hero} />
         <div className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
-          <span className="lbn-pick lbn-all" style={{ width: 98 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
+          <span className="lbn-pick lbn-all" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className="lbn-pick lbn-all"><Games label="Peaked in" options={DECADES} games={decade} set={setDecade} /></span>
         </div>
         <table ref={table} className="pk-table">

@@ -916,11 +916,19 @@ a:hover > .lineup-tile > * { filter: none; }
 @keyframes pk-hide { to { opacity: 0; } }
 @keyframes pk-area { from { opacity: 0; } }
 .pk-controls { height: 60px; }
+.pk-controls [aria-haspopup='dialog'] { height: 34px !important; font-size: 13px !important; }
+.pk-controls [aria-haspopup='dialog'] > span:last-child { color: #ece8e3 !important; font-size: 10px !important; }
 .pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 13px 'IBM Plex Mono', monospace; }
 .pk-table th, .pk-table td { padding: 0 10px; text-align: right; font-weight: 400; white-space: nowrap; }
-.pk-table thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 36px; background: #262422; box-shadow: inset 0 -1px 0 #3d3a37; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 500; }
-.pk-table thead button { height: 36px; margin: 0 -10px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.pk-table thead button:hover, .pk-table [aria-sort] { color: #ece8e3; font-weight: 600; }
+.pk-table thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 42px; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 14px; font-weight: 600; }
+/* The ones that sort are lit; the arrow, ahead of the name so that stays over its numbers, is
+   on the column in charge and any pointed at. */
+.pk-table thead button { position: relative; height: 34px; margin: 0 -10px 0 -22px; padding: 0 10px 0 22px; border: 0; background: none; color: #d6d0c9; font: inherit; cursor: pointer; }
+.pk-table thead button::before { content: '▼'; position: absolute; left: 8px; top: 0; font-size: 9px; line-height: 34px; opacity: 0; }
+.pk-table thead button:hover::before { opacity: .55; }
+.pk-table [aria-sort] button::before { opacity: 1; }
+.pk-table thead button:hover { background: #3a3734; color: #fff; }
+.pk-table [aria-sort] button { color: #fff; font-weight: 800; }
 .pk-table tr > :nth-child(1) { width: 44px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
 .pk-table tr > :nth-child(2) { width: 27%; text-align: left; }
 .pk-table tr > :nth-child(3) { width: 180px; text-align: left; }
@@ -945,6 +953,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-row.on .pk-spark .pk-under { fill: var(--team); stroke: none; opacity: .3; }
 .pk-row.on .pk-spark circle { fill: #fff; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
+@media (max-width: 1180px) { .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
 @media (max-width: 1000px) { .pk-table tr > :nth-child(n + 7) { display: none; } .pk-table tr > :nth-child(n + 4) { width: 82px; } .pk-table tr > :nth-child(3) { width: 160px; } .pk-table tr > :nth-child(2) { width: auto; } }
 @media (max-width: 720px) {
   .pk-table tr > :nth-child(n + 5) { display: none; }

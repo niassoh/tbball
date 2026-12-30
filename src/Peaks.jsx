@@ -30,9 +30,7 @@ const SIDE = 64
 // A row's height (index.css .pk-row), and how many go in or out of the page at a time.
 const ROW = 44
 const STEP = 10
-// A row pointed at shows at once. How long the pointer's off the rows before the header goes
-// plain (it crosses the headings on its way up there), and a touch screen's scroll has rested.
-const LEAVE_MS = 400
+// How long a touch screen's scroll has rested on a row before it's shown.
 const SCROLL_MS = 180
 
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
@@ -427,20 +425,17 @@ export default function Peaks() {
     was.current = list
   }, [list])
 
-  // In focus: the row pointed at (or tabbed to), else no one, the header plain. Scrolling
-  // changes nothing, so the list reads as a list; only a touch screen, with no pointer, takes
-  // the row scrolled up to the header. Looking up at the header keeps who's in it.
+  // In focus: the row last pointed at (or tabbed to); the header's plain till there's one, and
+  // leaving the list changes nothing. Nor does scrolling, so the list reads as a list; only a
+  // touch screen, with no pointer, takes the row scrolled up to the header.
   useEffect(() => {
     const touch = window.matchMedia('(hover: none)').matches
     let pointer = null
-    let timer = 0
     let rest = 0
     let last = null
-    let shown = null
     let at = 0
     const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
-      if (over && hero.current && hero.current.contains(over)) { clearTimeout(timer); last = shown; return }
       let row = over && over.closest('.pk-row')
       if (!row && document.activeElement && document.activeElement.matches('.pk-row a:focus-visible')) row = document.activeElement.closest('.pk-row')
       if (!row && touch && table.current && window.scrollY > 4) {
@@ -449,20 +444,14 @@ export default function Peaks() {
         if (table.current.tBodies[0].getBoundingClientRect().top < line - 20) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row')).find(Boolean)
       }
       const who = row ? Number(row.dataset.who) : null
-      if (last === who) return
+      if (last === who || (!row && !touch)) return
       last = who
-      clearTimeout(timer)
+      // Which way down the list he is from the last one: his picture comes in from there.
       const rank = row ? Number(row.cells[0].textContent) : 0
-      const show = () => {
-        // Which way down the list he is from the last one: his picture comes in from there.
-        hero.current.style.setProperty('--way', rank > at ? 1 : -1)
-        at = rank
-        shown = who
-        setFocus(who)
-        setYear(null)
-      }
-      if (who === null) timer = setTimeout(show, LEAVE_MS)
-      else show()
+      hero.current.style.setProperty('--way', rank > at ? 1 : -1)
+      at = rank
+      setFocus(who)
+      setYear(null)
     }
     const move = e => {
       if (e.pointerType === 'touch') return
@@ -471,20 +460,16 @@ export default function Peaks() {
       pointer = [e.clientX, e.clientY]
       look()
     }
-    const gone = () => { pointer = null; look() }
     const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS) }
     window.addEventListener('pointermove', move, { passive: true })
     if (touch) window.addEventListener('scroll', scroll, { passive: true })
-    const tab = () => look()
+    const tab = () => { pointer = null; look() }
     document.addEventListener('focusin', tab)
-    document.documentElement.addEventListener('pointerleave', gone)
     return () => {
-      clearTimeout(timer)
       clearTimeout(rest)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('scroll', scroll)
       document.removeEventListener('focusin', tab)
-      document.documentElement.removeEventListener('pointerleave', gone)
     }
   }, [list])
 

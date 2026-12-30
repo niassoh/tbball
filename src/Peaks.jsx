@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { fetchPlayers, headshotUrl } from './api.js'
+import { fetchPlayers, headshotUrl, jerseyUrl } from './api.js'
 import dataUrl from './data/peaks.json?url'
 import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
@@ -30,8 +30,9 @@ const SIDE = 64
 // A row's height (index.css .pk-row), and how many go in or out of the page at a time.
 const ROW = 44
 const STEP = 10
-// How long a row's pointed at, or a touch screen's scroll has rested on it, before it's shown.
-const POINT_MS = 40
+// A row pointed at shows at once. How long the pointer's off the rows before the header goes
+// plain (it crosses the headings on its way up there), and a touch screen's scroll has rested.
+const LEAVE_MS = 400
 const SCROLL_MS = 180
 
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
@@ -63,30 +64,20 @@ const nameSize = (name, room) => {
   return clamp((room / canvas.measureText(name.toUpperCase()).width) * 100, 24, 76)
 }
 
-// What it shows, crossfaded when `id` changes: the last fades out as the new one comes in.
-function Fade({ id, className, children }) {
-  const [s, set] = useState({ id, now: children, last: null, n: 0 })
-  if (s.id !== id) set({ id, now: children, last: s.now, n: s.n + 1 })
-  else if (s.now !== children) set({ ...s, now: children })
-  return (
-    <>
-      {s.last && <div key={s.n - 1} className={`${className} pk-out`} onAnimationEnd={e => e.target === e.currentTarget && set(v => ({ ...v, last: null }))}>{s.last}</div>}
-      <div key={s.n} className={`${className} pk-in`}>{children}</div>
-    </>
-  )
-}
-
 // NBA.com's photo, for a player the site has no picture of.
 const nbaPhoto = (id, size) => `https://cdn.nba.com/headshots/nba/latest/${size}/${id}.png`
 
+const portrait = (site, photo) => (photo ? nbaPhoto(photo, '520x380') : headshotUrl(site.slug, 400, site.headshotVersion, site.headshot))
+const load = src => Object.assign(new Image(), { fetchPriority: 'low', src })
+
 // His row's small picture, already here, till the large one is.
 function Portrait({ site, photo, jersey }) {
-  const [on, setOn] = useState(false)
-  const src = (px, nba) => (photo ? nbaPhoto(photo, nba) : headshotUrl(site.slug, px, site.headshotVersion, site.headshot))
+  const large = portrait(site, photo)
+  const [on, setOn] = useState(() => load(large).complete)
   return (
     <div className="pk-portrait">
-      {!on && <img src={src(100, '260x190')} alt="" />}
-      <img src={src(400, '1040x760')} alt="" onLoad={() => setOn(true)} style={on ? undefined : { visibility: 'hidden' }} />
+      {!on && <img src={photo ? nbaPhoto(photo, '260x190') : headshotUrl(site.slug, 100, site.headshotVersion, site.headshot)} alt="" />}
+      <img src={large} alt="" decoding="sync" onLoad={() => setOn(true)} style={on ? undefined : { visibility: 'hidden' }} />
       {!photo && site.headshot !== 'nba' && site.layers && <JerseyOverlay slug={site.slug} size={400} layers={site.layers} id={jersey} />}
     </div>
   )
@@ -261,17 +252,17 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
     <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': phone ? '42px' : grid ? '12px' : 0, '--rise': `${grid ? geo.h * 0.2 : 3}px` }} aria-live="off">
       <div className="pk-stage">
         {size && geo && <>
-          <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</Fade>
+          <div className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
           <div className="pk-who" style={{ width: who }}>
-            <Fade id={player ? player.who : 'none'} className="pk-face">
-              {player ? pictured && <Portrait site={site} photo={photo} jersey={photo ? null : worn(site, season)} />
+            <div className="pk-face">
+              {player ? pictured && <Portrait key={player.who} site={site} photo={photo} jersey={photo ? null : worn(site, season)} />
                 : grid && faces.map(({ p, site }) => <div key={p.who} className="pk-first3"><Portrait site={site} jersey={worn(site, p.peak)} /></div>)}
-            </Fade>
-            <Fade id={player ? player.who : 'none'} className="pk-name">
+            </div>
+            <div className="pk-name">
               <span className="pk-meta">{player ? <>{player.rank}<i />{span(player.seasons)}</> : <>1965<i />2026</>}</span>
               {cut > 0 && <span className="pk-first">{player.name.slice(0, cut)}</span>}
               <span className="pk-last" style={{ marginLeft: player ? undefined : '-.05em', fontSize: nameSize(last || 'Peaks', who - (!phone && pictured ? inset + face * (grid ? 0.84 : 0.72) : 0)) }}>{last || 'Peaks'}</span>
-            </Fade>
+            </div>
           </div>
           {career}
           <div className="pk-cloud" style={{ width: geo.w, height: geo.h, right: side, top: geo.top }}>
@@ -414,6 +405,21 @@ export default function Peaks() {
     return () => window.removeEventListener('scroll', at)
   }, [list])
 
+  // The header's pictures for the rows on screen, fetched before they're pointed at, once the
+  // scroll has rested: during it they'd hold up the rows' own.
+  useEffect(() => {
+    if (!list) return
+    const timer = setTimeout(() => {
+      for (const p of list.slice(first + (first && STEP), first + rows - 2 * STEP)) {
+        const site = siteOf(p)
+        const own = site && site.headshot
+        if (own || kind.photos[p.who]) load(portrait(site, own ? null : kind.photos[p.who]))
+        if (own && site.headshot !== 'nba' && site.layers) load(jerseyUrl(site.slug, 400, site.layers.v))
+      }
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [list, first, rows, siteOf, kind])
+
   // Another list starts from its top.
   const was = useRef(list)
   useLayoutEffect(() => {
@@ -430,9 +436,10 @@ export default function Peaks() {
     let timer = 0
     let rest = 0
     let last = null
-    const look = wait => {
+    let shown = null
+    const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
-      if (over && hero.current && hero.current.contains(over)) return
+      if (over && hero.current && hero.current.contains(over)) { clearTimeout(timer); last = shown; return }
       let row = over && over.closest('.pk-row')
       if (!row && document.activeElement && document.activeElement.matches('.pk-row a:focus-visible')) row = document.activeElement.closest('.pk-row')
       if (!row && touch && table.current && window.scrollY > 4) {
@@ -444,23 +451,22 @@ export default function Peaks() {
       if (last === who) return
       last = who
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        setFocus(who)
-        setYear(null)
-      }, wait)
+      const show = () => { shown = who; setFocus(who); setYear(null) }
+      if (who === null) timer = setTimeout(show, LEAVE_MS)
+      else show()
     }
     const move = e => {
       if (e.pointerType === 'touch') return
       // The browser also reports a move when the page scrolls under a still pointer.
       if (pointer && pointer[0] === e.clientX && pointer[1] === e.clientY) return
       pointer = [e.clientX, e.clientY]
-      look(POINT_MS)
+      look()
     }
-    const gone = () => { pointer = null; look(POINT_MS) }
-    const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS, 0) }
+    const gone = () => { pointer = null; look() }
+    const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS) }
     window.addEventListener('pointermove', move, { passive: true })
     if (touch) window.addEventListener('scroll', scroll, { passive: true })
-    const tab = () => look(POINT_MS)
+    const tab = () => look()
     document.addEventListener('focusin', tab)
     document.documentElement.addEventListener('pointerleave', gone)
     return () => {

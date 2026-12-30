@@ -859,8 +859,6 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-stage { position: relative; height: var(--hero-h); overflow: hidden; }
 .pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 260px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
 .pk-hero.on .pk-stage::before { opacity: 1; }
-.pk-in { animation: pk-show .12s ease-out both; }
-.pk-out { animation: pk-hide .12s ease-out both; }
 .pk-logo { position: absolute; inset: 0; pointer-events: none; }
 .pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
 .pk-who { position: absolute; left: 0; top: 0; bottom: 0; }
@@ -906,8 +904,6 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-near circle { fill: none; stroke: #ece8e3; stroke-width: 1.5; }
 .pk-dot { fill: #ece8e3; }
 .pk-stint line { stroke-width: 2; }
-@keyframes pk-show { from { opacity: 0; } }
-@keyframes pk-hide { to { opacity: 0; } }
 .pk-controls { height: 60px; }
 .pk-controls [aria-haspopup='dialog'] { height: 34px !important; font-size: 13px !important; }
 .pk-controls [aria-haspopup='dialog'] > span:last-child { color: #ece8e3 !important; font-size: 10px !important; }

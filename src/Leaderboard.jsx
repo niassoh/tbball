@@ -767,7 +767,7 @@ export default function Leaderboard() {
         <header className="head-row lbn-head" style={{ borderBottom: `1px solid ${RULE}` }}>
           <BrandMark />
           <SiteNav at="leaderboard" />
-          <label className="lbn-find">
+          <label className="head-find lbn-find">
             <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" /></svg>
             <input className="idx-input" value={find} onChange={e => setFind(e.target.value)} aria-label="Search players" placeholder="Search" spellCheck={false} />
             <button type="button" className="lbn-x" style={{ visibility: find ? 'visible' : 'hidden' }} onClick={() => setFind('')} aria-label="Clear the search">×</button>

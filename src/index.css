@@ -463,7 +463,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-x { flex: none; position: relative; width: 24px; height: 28px; margin-left: -24px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 14px; line-height: 1; cursor: pointer; }
 .lbn-find .lbn-x { margin-left: -6px; }
 .lbn-x:hover { color: #ece8e3; }
-.lbn-find { display: flex; align-items: center; gap: 10px; margin-left: auto; color: #a09a93; }
+/* The header's search takes all the room the nav leaves, down to the line: a click anywhere in it types. */
+.head-find { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; color: #a09a93; cursor: text; }
 /* Shorter than the players page's by the × and the tour button after it, so both start at the same place. */
 .lbn-find .idx-input { width: calc(clamp(110px, 16vw, 200px) - 66px); }
 .lbn .lb-cats { margin: 0; gap: 29px; overflow-x: auto; scrollbar-width: none; }

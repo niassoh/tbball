@@ -626,11 +626,13 @@ export default function PlayerIndex() {
       <div className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${EDGE}` }}>
         <BrandMark />
         <SiteNav at="players" />
-        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none', marginLeft: 'auto', marginRight: -4, color: DIM }}>
-          <circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        <input ref={search} className="idx-input" aria-label="Search players" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" spellCheck={false} />
+        <label className="head-find">
+          <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none' }}>
+            <circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <input ref={search} className="idx-input" aria-label="Search players" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" spellCheck={false} />
+        </label>
       </div>
       <div className="idx-logos-wrap" style={{ padding: '12px 0 4px' }}>
         <div role="group" aria-label="Filter by team" className="idx-logos">

@@ -2,7 +2,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMem
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchPlayers, headshotUrl } from './api.js'
 import dataUrl from './data/peaks.json?url'
-import BrandMark, { BrandHead } from './components/BrandMark.jsx'
+import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
@@ -242,11 +242,11 @@ function Hero({ kind, names, best, stat: i, focus, site, box, onYear }) {
           <p className="pk-key" style={{ right: side, width: geo.w, top: geo.h + 24 }}>Each dot is one player’s season, 1965 to 2026</p>
           <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</Fade>
           <div className="pk-who" style={{ width: who }}>
-            <Fade id={player ? player.who : 'none'} className="pk-face">{!player ? <BrandHead className="pk-brand" /> : site && site.headshot && <Portrait site={site} jersey={jerseyFor(kind.jerseys, site.layers, season[TEAM].split('/')[0], season[YEAR])} />}</Fade>
+            <Fade id={player ? player.who : 'none'} className="pk-face">{player && site && site.headshot && <Portrait site={site} jersey={jerseyFor(kind.jerseys, site.layers, season[TEAM].split('/')[0], season[YEAR])} />}</Fade>
             <Fade id={player ? player.who : 'none'} className="pk-name">
               <span className="pk-meta">{player ? <>{player.rank}<i />{span(player.seasons)}</> : <>1965<i />2026</>}</span>
               {cut > 0 && <span className="pk-first">{player.name.slice(0, cut)}</span>}
-              <span className="pk-last" style={{ fontSize: nameSize(last || 'Peaks', who - (!phone && (!player || (site && site.headshot)) ? face * 0.72 : 0)) }}>{last || 'Peaks'}</span>
+              <span className="pk-last" style={{ fontSize: nameSize(last || 'Peaks', who - (!phone && site && site.headshot ? face * 0.72 : 0)) }}>{last || 'Peaks'}</span>
             </Fade>
           </div>
           {career}

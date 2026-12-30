@@ -18,21 +18,10 @@ const RAYS = [-165, -135, -105, -75, -45, -15].map(a => {
   return `M${(74.05 + 28 * c).toFixed(1)} ${(52.6 + 28 * s).toFixed(1)}L${(74.05 + 37 * c).toFixed(1)} ${(52.6 + 37 * s).toFixed(1)}`
 }).join('')
 
-const Bulb = ({ seams, chord, clip = 'bm-ball' }) => <>
+const Bulb = ({ seams, chord }) => <>
   <path d={CHORD} stroke={chord} strokeWidth={2} />
-  <path d={SEAMS} stroke={seams} strokeWidth={3.4} clipPath={`url(#${clip})`} />
+  <path d={SEAMS} stroke={seams} strokeWidth={3.4} clipPath="url(#bm-ball)" />
 </>
-
-// Only its lines, large, where a player's portrait goes while no one's picked (Peaks.jsx).
-export const BrandHead = ({ className }) => (
-  <svg className={className} viewBox="0 0 134.1 147.86" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <clipPath id="bh-ball"><circle cx={74.05} cy={52.6} r={22.4} /></clipPath>
-    <path d={HEAD} />
-    <path d={BASE} />
-    <path d={GLASS} />
-    <Bulb seams="currentColor" chord="currentColor" clip="bh-ball" />
-  </svg>
-)
 
 export default function BrandMark() {
   return (

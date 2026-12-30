@@ -20,8 +20,8 @@ export default function SiteNav({ at }) {
   const pages = [
     ['players', 'PLAYERS', homePath],
     ['leaderboard', 'LEADERBOARD', withMode('/leaderboard', playoffs)],
-    ['peaks', 'PEAKS', withMode('/peaks', playoffs)],
     ['team-pages', 'TEAMS', withMode('/teams', playoffs), [['teams', 'TEAM STATS', withMode('/teams', playoffs)], ['units', 'UNITS', '/units']]],
+    ['peaks', 'PEAKS', withMode('/peaks', playoffs)],
     ['about', 'ABOUT', '/lift', [['lift', 'LIFT', '/lift'], ['glossary', 'GLOSSARY', '/glossary']]],
     ...(at === 'careers' ? [['careers', 'CAREERS', pathname + search]] : [])
   ]

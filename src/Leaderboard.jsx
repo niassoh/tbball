@@ -345,7 +345,7 @@ function BoardSkeleton() {
       <div className="lb-table-wrap" style={{ overflow: 'hidden' }}>
         <div style={{ height: 46, borderBottom: `1px solid ${RULE}` }} />
         {Array.from({ length: 30 }, (_, i) => (
-          <div key={i} style={{ height: 28, display: 'grid', gridTemplateColumns: '214px 118px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
+          <div key={i} style={{ height: 28, display: 'grid', gridTemplateColumns: '188px 118px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0 8px' }}><Skel w={20} h={20} round /><Skel w={SKEL_NAMES[i % SKEL_NAMES.length]} h={9} /></span>
             <span style={{ display: 'flex', gap: 12, padding: '0 7px' }}>{[22, 16, 30].map((w, j) => <Skel key={j} w={w} h={7} />)}</span>
             {[0, 1, 2, 3, 4].map(j => <span key={j} style={{ justifySelf: 'end', paddingRight: 7 }}><Skel w={34} h={8} /></span>)}

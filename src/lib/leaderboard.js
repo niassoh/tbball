@@ -2,6 +2,16 @@
 // lists its stats once (`labels`, with each stat's display rules in `stats`) and gives
 // each player his values (`v`) and percentiles (`p`) in that order.
 
+// A board's names by slug, "N. Jokić": the first name as an initial, so a name is found by
+// its last; whole for players the initial doesn't tell apart (Ausar and Amen Thompson).
+export const boardNames = players => {
+  const short = name => (name.includes(' ') ? `${name[0]}. ${name.slice(name.indexOf(' ') + 1)}` : name)
+  const names = new Map(players.map(p => [p.slug, p.name]))
+  const sharing = new Map()
+  for (const name of names.values()) sharing.set(short(name), (sharing.get(short(name)) || 0) + 1)
+  return new Map([...names].map(([slug, name]) => [slug, sharing.get(short(name)) > 1 ? name : short(name)]))
+}
+
 // The minutes column, sorted by as a stat is though it isn't one of the document's.
 export const MIN = 'MIN'
 

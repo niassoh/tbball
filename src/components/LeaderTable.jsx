@@ -4,7 +4,7 @@ import { headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
 import { MONO, fmt, heat } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
-import { MIN } from '../lib/leaderboard.js'
+import { MIN, boardNames } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
 import Gloss from './Gloss.jsx'
 
@@ -36,8 +36,6 @@ const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%,
 const NARROW = '(max-width: 600px)'
 // A style stat's shade: how far from the middle, in grey.
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
-// "N. Jokić": the first name as an initial, on a phone, so the column stays narrow.
-const short = name => (name.includes(' ') ? `${name[0]}. ${name.split(' ').slice(1).join(' ')}` : name)
 // His age and counts, a column each; the board sorts by his minutes too.
 const BIO = [['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], [MIN, p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
 
@@ -224,7 +222,7 @@ const sideRule = (doc, stats, i, color) => {
 // move (Leaderboard.jsx) only the newly drawn ones are made.
 // A traded player's opens into a row per team (`split`: whether it's open; `onSplit`), each
 // (`part`) under his name's place with the team's.
-const Row = memo(function Row({ p, selected, onPick, marked, onMark, doc, group, sortLabel, pct, narrow, lefts, bioCh, split, onSplit, part = false }) {
+const Row = memo(function Row({ p, name, selected, onPick, marked, onMark, doc, group, sortLabel, pct, narrow, lefts, bioCh, split, onSplit, part = false }) {
   const lock = lockOf(lefts, narrow)
   const yr = doc.many ? 1 : 0
   const lit = new Set(p.lit || [])
@@ -234,14 +232,14 @@ const Row = memo(function Row({ p, selected, onPick, marked, onMark, doc, group,
         {part ? <span style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 27, color: '#b8b2ab', fontSize: 11 }}><span aria-hidden="true" style={{ color: FAINT }}>└</span>with {p.team}</span> : <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} marked={marked} onMark={onMark} />}
           <span style={{ flex: 'none', display: 'flex', flexDirection: 'column' }}>
-            <span className="lb-name" style={{ width: narrow ? 84 : 170, lineHeight: '14px', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{narrow ? short(p.name) : p.name}</span>
+            <span className="lb-name" style={{ width: narrow ? 84 : 144, lineHeight: '14px', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
             <Under p={p} split={split} onSplit={onSplit} />
           </span>
           {p.era && <span style={{ flex: 'none', fontFamily: MONO, fontSize: 10.5, color: DIM, letterSpacing: '.04em' }}>’{p.era[0].slice(5)}{p.era[1] !== p.era[0] && `–’${p.era[1].slice(5)}`}</span>}
         </span>}
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: sortLabel === name ? INK : DIM, fontWeight: sortLabel === name ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
+      {BIO.map(([l, of], i) => <td key={l} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: sortLabel === l ? INK : DIM, fontWeight: sortLabel === l ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -402,6 +400,7 @@ function LeaderTable({ doc, partOf, group, rows, pager, sortLabel, reverse, onSo
   // Each detail column's widest value on the whole board (in characters: the table is
   // monospaced), so a page of short values doesn't narrow it.
   const bioCh = useMemo(() => BIO.map(([, of]) => Math.max(1, ...doc.players.map(p => String(of(p)).length))), [doc])
+  const names = useMemo(() => boardNames(doc.players), [doc])
   // The opened columns, and the group's columns with each one's sides after it.
   const [open, setOpen] = useState(() => new Set())
   const toggle = l => setOpen(o => {
@@ -466,7 +465,7 @@ function LeaderTable({ doc, partOf, group, rows, pager, sortLabel, reverse, onSo
           const open = !!partOf && !!p.teams && split.has(p.id)
           const row = { onPick, onMark, doc, group: shown, sortLabel, pct, narrow, lefts, bioCh }
           return [
-            <Row key={p.id} {...row} p={p} selected={picked === p.id} marked={marked.has(p.slug)} split={open} onSplit={partOf ? onSplit : undefined} />,
+            <Row key={p.id} {...row} p={p} name={names.get(p.slug)} selected={picked === p.id} marked={marked.has(p.slug)} split={open} onSplit={partOf ? onSplit : undefined} />,
             ...(open ? p.teams.map(t => partOf(p, t)).filter(Boolean).map(s => <Row key={`${p.id}|${s.team}`} {...row} p={s} part />) : [])
           ]
         })}

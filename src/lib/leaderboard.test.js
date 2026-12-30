@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { MIN, axisOf, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
+import { MIN, axisOf, boardNames, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
 
 const doc = {
   labels: ['BPM', 'cTOV%'],
@@ -26,6 +26,13 @@ describe('leaderboard', () => {
     expect(ranked(doc, rows, MIN).map(p => p.slug)).toEqual(['c', 'a', 'd', 'b'])
     expect(ranked(doc, rows, MIN, true).map(p => p.slug)).toEqual(['d', 'a', 'c', 'b'])
     expect(valueOf(doc, rows[0], MIN)).toBe(900)
+  })
+
+  test('names by their initial, whole where two players would share it', () => {
+    const on = names => [...boardNames(names.map(name => ({ slug: name, name }))).values()]
+    expect(on(['Ausar Thompson', 'Amen Thompson', 'Nikola Jokić', 'Walter Clayton Jr.', 'Nene'])).toEqual(['Ausar Thompson', 'Amen Thompson', 'N. Jokić', 'W. Clayton Jr.', 'Nene'])
+    // One player's several seasons don't clash with each other.
+    expect([...boardNames([{ slug: 'a', name: 'Seth Curry' }, { slug: 'a', name: 'Seth Curry' }]).values()]).toEqual(['S. Curry'])
   })
 
   test('median of the values there are', () => {

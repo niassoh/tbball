@@ -13,6 +13,7 @@ import { useSeasonType } from './useSeasonType.js'
 import { useDragScroll } from './useDragScroll.js'
 import { useNewNav } from './useNewNav.js'
 import { teamColor } from './lib/teams.js'
+import { asset } from './lib/static.js'
 import LeaderScatter from './components/LeaderScatter.jsx'
 import LeaderTable, { FilterMark } from './components/LeaderTable.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
@@ -283,7 +284,7 @@ const day = d => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`
 
 function Teams({ teams, team, set, bare }) {
   return (
-    <Popover name={`Team: ${team || 'all'}`} align={bare ? 'left' : 'right'} minWidth={280} width={bare ? undefined : TEAM_W} trigger={<>{!bare && <span style={{ ...label, fontWeight: 400 }}>Team</span>}{team || 'All teams'}</>}>
+    <Popover name={`Team: ${team || 'all'}`} align={bare ? 'left' : 'right'} minWidth={280} width={bare ? undefined : TEAM_W} trigger={<>{!bare && <span style={{ ...label, fontWeight: 400 }}>Team</span>}{bare && team && <img src={asset(`logos/color/sm/${team}.webp`)} alt="" width={16} height={16} style={{ flex: 'none', objectFit: 'contain' }} />}{team || 'All teams'}</>}>
       {close => (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', border: `1px solid ${EDGE}` }}>
           {[null, ...teams].map((t, i) => (

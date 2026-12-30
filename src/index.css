@@ -453,6 +453,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-peak:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 0) !important; }
 .lbn-runs:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(.83 .07 305) !important; }
 /* A team's own hue, every one at a lightness that reads on the page (the Nets' black, the navies). */
+/* As wide as ALL TEAMS, the logo and × in what the shorter code leaves, so what's after it stays put. */
+.lbn-team { width: 90.8px; }
 .lbn-team:not(.lbn-all) [aria-haspopup='dialog'] { color: oklch(from var(--team) .76 min(c, .13) h) !important; }
 /* A lit arrow: each can be changed. */
 .lbn-scope [aria-haspopup='dialog'] > span:last-child, .lbn-scope label > span { color: #c9c3bc !important; font-size: 8px !important; }

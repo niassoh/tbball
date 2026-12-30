@@ -870,6 +870,11 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-first3:nth-child(1) { right: 0; z-index: 1; width: 100%; height: 100%; filter: grayscale(.55) brightness(.8); }
 .pk-first3:nth-child(2) { right: 74%; }
 .pk-first3:nth-child(3) { right: -46%; }
+/* Depth from one player to the next: the pictures settle in the way the pointer's going down
+   the list (Peaks.jsx sets --way, 1 or -1), the nearer ones from further off. */
+.pk-logo img, .pk-face > * { --d: 9px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
+.pk-logo img, .pk-face > .pk-first3:not(:nth-child(1)) { --d: 3px; }
+@keyframes pk-settle { from { translate: 0 calc(var(--way, 0) * var(--d)); } }
 .pk-name { position: absolute; left: 0; bottom: var(--rise); display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
 .pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }

@@ -252,7 +252,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
     <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': phone ? '42px' : grid ? '12px' : 0, '--rise': `${grid ? geo.h * 0.2 : 3}px` }} aria-live="off">
       <div className="pk-stage">
         {size && geo && <>
-          <div className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
+          <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.png`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
           <div className="pk-who" style={{ width: who }}>
             <div className="pk-face">
               {player ? pictured && <Portrait key={player.who} site={site} photo={photo} jersey={photo ? null : worn(site, season)} />
@@ -437,6 +437,7 @@ export default function Peaks() {
     let rest = 0
     let last = null
     let shown = null
+    let at = 0
     const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
       if (over && hero.current && hero.current.contains(over)) { clearTimeout(timer); last = shown; return }
@@ -451,7 +452,15 @@ export default function Peaks() {
       if (last === who) return
       last = who
       clearTimeout(timer)
-      const show = () => { shown = who; setFocus(who); setYear(null) }
+      const rank = row ? Number(row.cells[0].textContent) : 0
+      const show = () => {
+        // Which way down the list he is from the last one: his picture comes in from there.
+        hero.current.style.setProperty('--way', rank > at ? 1 : -1)
+        at = rank
+        shown = who
+        setFocus(who)
+        setYear(null)
+      }
       if (who === null) timer = setTimeout(show, LEAVE_MS)
       else show()
     }

@@ -5,7 +5,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 ## On test
 
 - Leaderboard and Team stats: PEAK, beside SINGLE and COMBINED when more than one season is picked. Each player (or team) shows at his best season in the stat the table is sorted by, so sorting by another stat can show another season
-- Leaderboard, Team stats and Units: redesigned controls, only with `?nav=new` in the address (add it to any of the three; without it nothing changes). What's on the board reads as a line of dropdowns, the stat categories are one row of tabs over the table, and the last 30 days, regular season and playoffs are one choice. Windows over 1000px wide only
+- Leaderboard, Team stats and Units: redesigned controls. What's on the board reads as a line of dropdowns, the stat categories are one row of tabs over the table, and the last 30 days, regular season and playoffs are one choice. Windows over 1000px wide only
 - Team stats: a REG SEASON / PLAYOFFS switch, as on the Leaderboard. The sixteen playoff teams of every postseason since 1997, with spans, runs and Δ VS REG (playoffs minus regular season). The team card has a Playoffs section in place of Splits; its depth chart and units are still the regular season's
 - Team stats: the table drags sideways (or use the bar along its foot), and the team names stay put
 - Team stats: the table's rows are logo and name, without the three-letter code

@@ -6,7 +6,6 @@ import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
-import { reducedMotion } from './lib/jersey.js'
 import { AST, DEF, FLOOR, GUESSED, LIFT, MIN, OFF, PTS, REB, RTS, TEAM, WHO, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, siteFinder } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { asset } from './lib/static.js'
@@ -28,9 +27,11 @@ const DECADES = [['all', 'All time'], ...[2020, 2010, 2000, 1990, 1980, 1970, 19
 // chart's last dots.
 const NAME = 260
 const SIDE = 64
-const STEP = 40
+// A row's height (index.css .pk-row), and how many go in or out of the page at a time.
+const ROW = 44
+const STEP = 10
 // How long a row's pointed at, or a touch screen's scroll has rested on it, before it's shown.
-const POINT_MS = 70
+const POINT_MS = 40
 const SCROLL_MS = 180
 
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
@@ -78,12 +79,15 @@ function Fade({ id, className, children }) {
 // NBA.com's photo, for a player the site has no picture of.
 const nbaPhoto = (id, size) => `https://cdn.nba.com/headshots/nba/latest/${size}/${id}.png`
 
+// His row's small picture, already here, till the large one is.
 function Portrait({ site, photo, jersey }) {
   const [on, setOn] = useState(false)
+  const src = (px, nba) => (photo ? nbaPhoto(photo, nba) : headshotUrl(site.slug, px, site.headshotVersion, site.headshot))
   return (
-    <div className={`pk-portrait${on ? ' on' : ''}`}>
-      <img src={photo ? nbaPhoto(photo, '1040x760') : headshotUrl(site.slug, 400, site.headshotVersion, site.headshot)} alt="" onLoad={() => setOn(true)} />
-      {!photo && site.headshot !== 'nba' && site.layers && <JerseyOverlay slug={site.slug} size={400} layers={site.layers} id={jersey} animate />}
+    <div className="pk-portrait">
+      {!on && <img src={src(100, '260x190')} alt="" />}
+      <img src={src(400, '1040x760')} alt="" onLoad={() => setOn(true)} style={on ? undefined : { visibility: 'hidden' }} />
+      {!photo && site.headshot !== 'nba' && site.layers && <JerseyOverlay slug={site.slug} size={400} layers={site.layers} id={jersey} />}
     </div>
   )
 }
@@ -113,7 +117,7 @@ const landmarks = (rows, names, geo) => {
 }
 
 // Every qualified season as a dot, larger and brighter the better it was, at one scale both
-// ways, so it's never stretched. They gather over the first half second.
+// ways, so it's never stretched.
 function Cloud({ rows, geo }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -123,23 +127,13 @@ function Cloud({ rows, geo }) {
     el.height = geo.h * dpr
     const c = el.getContext('2d')
     c.scale(dpr, dpr)
-    const dots = rows.map((r, i) => [r, (i * 7919) % rows.length]).sort((a, b) => a[1] - b[1])
-    const step = reducedMotion() ? dots.length : Math.ceil(dots.length / 34)
-    let at = 0
-    let frame = 0
-    const draw = () => {
-      for (const end = Math.min(at + step, dots.length); at < end; at++) {
-        const [row] = dots[at]
-        const good = clamp(row[LIFT] / 7, 0, 1)
-        c.fillStyle = `rgba(214,207,198,${(0.16 + 0.6 * good).toFixed(2)})`
-        c.beginPath()
-        c.arc(geo.x(row[OFF]), geo.y(row[DEF]), 0.9 + 1.3 * good, 0, 7)
-        c.fill()
-      }
-      if (at < dots.length) frame = requestAnimationFrame(draw)
+    for (const row of rows) {
+      const good = clamp(row[LIFT] / 7, 0, 1)
+      c.fillStyle = `rgba(214,207,198,${(0.16 + 0.6 * good).toFixed(2)})`
+      c.beginPath()
+      c.arc(geo.x(row[OFF]), geo.y(row[DEF]), 0.9 + 1.3 * good, 0, 7)
+      c.fill()
     }
-    draw()
-    return () => cancelAnimationFrame(frame)
   }, [rows, geo])
   return <canvas ref={ref} style={{ width: geo.w, height: geo.h }} />
 }
@@ -290,7 +284,7 @@ function Hero({ kind, names, best, faces, stat: i, focus, site, box, onYear }) {
               <text x="0" y="8">↑ Better defense</text>
               <text x="0" y="-8">Each dot is a season</text>
               <g className={`pk-marks${near ? ' pk-hush' : ''}`}>
-                {marks.map((m, k) => <g key={m.text} style={{ '--i': k }}><circle cx={m.x} cy={m.y} r="2.5" /><text x={m.x + 8} y={m.y + 3.5}>{m.text}</text></g>)}
+                {marks.map(m => <g key={m.text}><circle cx={m.x} cy={m.y} r="2.5" /><text x={m.x + 8} y={m.y + 3.5}>{m.text}</text></g>)}
               </g>
               {player && (
                 <g key={player.who} className={near ? 'pk-hush' : undefined}>
@@ -337,18 +331,18 @@ function Head({ site, photo, team }) {
   const own = site && site.headshot
   const show = (own || photo) && !failed
   const src = show ? own ? headshotUrl(site.slug, 100, site.headshotVersion, site.headshot) : nbaPhoto(photo, '260x190') : team && asset(`logos/color/sm/${team}.webp`)
-  return <span className={`pk-head${show ? '' : ' pk-badge'}`}>{src && <img src={src} alt="" loading="lazy" decoding="async" onError={show ? () => setFailed(true) : undefined} />}</span>
+  return <span className={`pk-head${show ? '' : ' pk-badge'}`}>{src && <img src={src} alt="" width="32" height="32" decoding="async" onError={show ? () => setFailed(true) : undefined} />}</span>
 }
 
 // A player's line. The row goes to his page where the site has one; the name is the link.
 // The other stats' colour is where that season stands among all of them (the site's blue to orange).
-const Row = memo(function Row({ p, i, site, kind }) {
+const Row = memo(function Row({ p, i, site, kind, on }) {
   const navigate = useNavigate()
   const to = site && `/player/${site.slug}`
   const state = site && { preview: { name: site.name, headshot: site.headshot, headshotVersion: site.headshotVersion } }
   const team = logoTeam(p.peak[TEAM])
   return (
-    <tr className="pk-row" data-who={p.who} style={{ '--team': tint(team), cursor: site ? 'pointer' : undefined }}
+    <tr className={`pk-row${on ? ' on' : ''}`} data-who={p.who} style={{ '--team': tint(team), cursor: site ? 'pointer' : undefined }}
       onClick={site ? e => !e.target.closest('a') && navigate(to, { state }) : undefined}>
       <td>{p.rank}</td>
       <th scope="row">
@@ -372,10 +366,10 @@ export default function Peaks() {
   const [find, setFind] = useState('')
   const [focus, setFocus] = useState(null)
   const [year, setYear] = useState(null)
-  const [shown, setShown] = useState(STEP)
+  const [from, setFrom] = useState(0)
   const hero = useRef(null)
   const table = useRef(null)
-  const more = useRef(null)
+  const controls = useRef(null)
 
   useEffect(() => {
     fetch(dataUrl).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then(setData).catch(() => setData(false))
@@ -405,15 +399,27 @@ export default function Peaks() {
 
   const faces = useMemo(() => (everyone || []).slice(0, 40).map(p => ({ p, site: siteOf(p) })).filter(f => f.site && f.site.headshot && f.site.headshot !== 'nba').slice(0, 3), [everyone, siteOf])
 
-  // Another list starts from its top.
-  const [was, setWas] = useState(list)
-  if (was !== list) { setWas(list); setShown(STEP) }
+  // Only the rows near the screen are in the page, however long the list: all of them made
+  // each scroll and each face that arrived lay the whole table out again.
+  const rows = Math.ceil(window.innerHeight / ROW / STEP) * STEP + 4 * STEP
+  const first = list ? Math.max(0, Math.min(from, Math.ceil((list.length - rows) / STEP) * STEP)) : 0
   useEffect(() => {
-    if (!more.current) return
-    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setShown(n => n + STEP), { rootMargin: '900px' })
-    watch.observe(more.current)
-    return () => watch.disconnect()
-  }, [list, shown])
+    const at = () => {
+      if (!table.current) return
+      const above = -table.current.tBodies[0].getBoundingClientRect().top
+      setFrom(Math.max(0, Math.floor(above / ROW / STEP) - 1) * STEP)
+    }
+    at()
+    window.addEventListener('scroll', at, { passive: true })
+    return () => window.removeEventListener('scroll', at)
+  }, [list])
+
+  // Another list starts from its top.
+  const was = useRef(list)
+  useLayoutEffect(() => {
+    if (was.current && was.current !== list && table.current) window.scrollTo({ top: Math.min(window.scrollY, controls.current.offsetHeight), behavior: 'instant' })
+    was.current = list
+  }, [list])
 
   // In focus: the row pointed at (or tabbed to), else no one, the header plain. Scrolling
   // changes nothing, so the list reads as a list; only a touch screen, with no pointer, takes
@@ -421,9 +427,8 @@ export default function Peaks() {
   useEffect(() => {
     const touch = window.matchMedia('(hover: none)').matches
     let pointer = null
-    let lit = null
     let timer = 0
-    let frame = 0
+    let rest = 0
     let last = null
     const look = wait => {
       const over = pointer && document.elementFromPoint(...pointer)
@@ -435,15 +440,12 @@ export default function Peaks() {
         const line = table.current.tHead.rows[0].cells[1].getBoundingClientRect().bottom + 18
         if (table.current.tBodies[0].getBoundingClientRect().top < line - 20) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row')).find(Boolean)
       }
-      row = row || null
-      if (last === row) return
-      last = row
+      const who = row ? Number(row.dataset.who) : null
+      if (last === who) return
+      last = who
       clearTimeout(timer)
       timer = setTimeout(() => {
-        lit?.classList.remove('on')
-        row?.classList.add('on')
-        lit = row
-        setFocus(row && Number(row.dataset.who))
+        setFocus(who)
         setYear(null)
       }, wait)
     }
@@ -455,7 +457,7 @@ export default function Peaks() {
       look(POINT_MS)
     }
     const gone = () => { pointer = null; look(POINT_MS) }
-    const scroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => look(SCROLL_MS)) }
+    const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS, 0) }
     window.addEventListener('pointermove', move, { passive: true })
     if (touch) window.addEventListener('scroll', scroll, { passive: true })
     const tab = () => look(POINT_MS)
@@ -463,8 +465,7 @@ export default function Peaks() {
     document.documentElement.addEventListener('pointerleave', gone)
     return () => {
       clearTimeout(timer)
-      cancelAnimationFrame(frame)
-      lit?.classList.remove('on')
+      clearTimeout(rest)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('scroll', scroll)
       document.removeEventListener('focusin', tab)
@@ -486,11 +487,11 @@ export default function Peaks() {
       {data === false && <p className="pk-none">Unavailable</p>}
       {kind && <>
         <Hero kind={kind} names={data.players} best={everyone.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} onYear={setYear} site={player && siteOf(player)} box={hero} />
-        <div className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
+        <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick lbn-all" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className="lbn-pick lbn-all"><Games label="Peaked in" options={DECADES} games={decade} set={setDecade} /></span>
         </div>
-        <table ref={table} className="pk-table">
+        <table ref={table} className="pk-table" aria-rowcount={list.length + 1}>
           <thead>
             <tr>
               <th aria-label="Rank" /><th scope="col">Player</th><th scope="col">Career</th>
@@ -498,11 +499,12 @@ export default function Peaks() {
             </tr>
           </thead>
           <tbody key={`${i}${playoffs}${decade}`}>
-            {list.slice(0, shown).map(p => <Row key={p.who} p={p} i={i} site={siteOf(p)} kind={kind} />)}
+            {first > 0 && <tr aria-hidden="true" style={{ height: first * ROW }} />}
+            {list.slice(first, first + rows).map(p => <Row key={p.who} p={p} i={i} site={siteOf(p)} kind={kind} on={p.who === focus} />)}
+            {first + rows < list.length && <tr aria-hidden="true" style={{ height: (list.length - first - rows) * ROW }} />}
           </tbody>
         </table>
         {!list.length && <p className="pk-none">No players match</p>}
-        {shown < list.length && <div ref={more} />}
       </>}
     </main>
   )

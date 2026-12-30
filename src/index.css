@@ -857,17 +857,16 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk { --hero-h: clamp(200px, 30vh, 260px); }
 .pk-hero { position: sticky; top: var(--head-h); z-index: 5; background: #262422; box-shadow: -32px 0 #262422, 32px 0 #262422; }
 .pk-stage { position: relative; height: var(--hero-h); overflow: hidden; }
-.pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: radial-gradient(420px 260px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
+.pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 260px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
 .pk-hero.on .pk-stage::before { opacity: 1; }
-.pk-in { animation: pk-show .25s ease-out both; }
-.pk-out { animation: pk-hide .25s ease-out both; }
+.pk-in { animation: pk-show .12s ease-out both; }
+.pk-out { animation: pk-hide .12s ease-out both; }
 .pk-logo { position: absolute; inset: 0; pointer-events: none; }
 .pk-logo img { position: absolute; top: 50%; object-fit: contain; opacity: .05; transform: translate(-50%, -50%); }
 .pk-who { position: absolute; left: 0; top: 0; bottom: 0; }
 .pk-face { position: absolute; right: var(--inset); bottom: var(--lift); width: var(--size); height: var(--size); filter: saturate(.7) brightness(.86); }
-.pk-portrait { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; mask-image: linear-gradient(#000 52%, transparent 97%), linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-composite: intersect; }
-.pk-portrait.on { opacity: 1; }
-.pk-portrait > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pk-portrait { position: absolute; inset: 0; mask-image: linear-gradient(#000 52%, transparent 97%), linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-composite: intersect; }
+.pk-portrait > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The first three as on a podium: the first in the middle, the next two level behind him. */
 .pk-first3 { position: absolute; bottom: 0; width: 72%; height: 72%; filter: grayscale(.8) brightness(.5); }
 .pk-first3:nth-child(1) { right: 0; z-index: 1; width: 100%; height: 100%; filter: grayscale(.55) brightness(.8); }
@@ -878,43 +877,37 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
 .pk-first { font-size: 14px; font-weight: 500; color: #c9c3bc; }
 .pk-last { margin-top: 2px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-.pk-name.pk-out { animation-duration: .15s; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }
 .pk-zero { stroke: #3d3a37; }
 .pk-field path { fill: none; stroke: #ece8e3; stroke-width: 1; stroke-linejoin: round; }
-.pk-field { opacity: .2; transition: opacity .3s; }
+.pk-field { opacity: .2; }
 .pk-hero.on .pk-field { opacity: .05; }
 .pk-top { opacity: .75; }
 .pk-top circle { fill: #ece8e3; }
 .pk-hero svg .pk-top text { fill: #d6d0c9; }
-.pk-area { fill: #ece8e3; opacity: .045; animation: pk-area .25s both; }
-.pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; animation: pk-show .25s both; }
+.pk-area { fill: #ece8e3; opacity: .045; }
+.pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pk-cloud .pk-line { stroke-width: 1; opacity: .7; }
-.pk-mark { transition: transform .25s ease-out; animation: pk-show .25s both; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }
 .pk-hero svg .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
 .pk-cloud { position: absolute; }
-.pk-cloud canvas { display: block; transition: opacity .3s; }
+.pk-cloud canvas { display: block; }
 .pk-hero.on canvas { opacity: .5; }
 .pk-cloud svg { position: absolute; inset: 0; overflow: visible; }
 .pk-cloud svg > line { stroke: #4a4642; }
 /* The seasons named among the dots while no one's in focus. */
-.pk-marks { transition: opacity .3s; }
-.pk-marks > g { animation: pk-show .5s calc(.6s + var(--i) * 70ms) both; }
 .pk-marks circle { fill: #ece8e3; }
 .pk-hero svg .pk-marks text { fill: #d6d0c9; }
 .pk-hero.on .pk-marks { opacity: 0; }
 .pk-hush { opacity: .25; }
 .pk-near { pointer-events: none; }
 .pk-near circle { fill: none; stroke: #ece8e3; stroke-width: 1.5; }
-.pk-dot { fill: #ece8e3; animation: pk-show .25s both; }
+.pk-dot { fill: #ece8e3; }
 .pk-stint line { stroke-width: 2; }
-.pk-stint { animation: pk-show .25s both; }
 @keyframes pk-show { from { opacity: 0; } }
 @keyframes pk-hide { to { opacity: 0; } }
-@keyframes pk-area { from { opacity: 0; } }
 .pk-controls { height: 60px; }
 .pk-controls [aria-haspopup='dialog'] { height: 34px !important; font-size: 13px !important; }
 .pk-controls [aria-haspopup='dialog'] > span:last-child { color: #ece8e3 !important; font-size: 10px !important; }
@@ -937,7 +930,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-player > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pk-player small { display: block; margin-top: 1px; font: 10px 'IBM Plex Mono', monospace; letter-spacing: 0; color: #8f8983; }
 .pk-table a { color: inherit; }
-.pk-head { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #1b1a19; }
+.pk-head { contain: strict; flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #1b1a19; }
 .pk-head img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.75) brightness(.85); }
 .pk-badge img { padding: 6px; object-fit: contain; }
 .pk-spark { display: block; width: 109px; height: 28px; overflow: visible; }

@@ -2,18 +2,22 @@
 // lists its stats once (`labels`, with each stat's display rules in `stats`) and gives
 // each player his values (`v`) and percentiles (`p`) in that order.
 
+// The minutes column, sorted by as a stat is though it isn't one of the document's.
+export const MIN = 'MIN'
+
 // A player's value and percentile in a stat.
-export const valueOf = (doc, player, label) => player.v[doc.labels.indexOf(label)] ?? null
+export const valueOf = (doc, player, label) => (label === MIN ? player.mp : player.v[doc.labels.indexOf(label)]) ?? null
 export const pctlOf = (doc, player, label) => player.p[doc.labels.indexOf(label)] ?? null
 
 // Players best first in a stat (lowest first where lower is better), or the reverse;
 // those without a value last either way.
 export const ranked = (doc, players, label, reverse = false) => {
   const i = doc.labels.indexOf(label)
-  const sign = (doc.stats[label].lowerBetter ? 1 : -1) * (reverse ? -1 : 1)
+  const of = p => (label === MIN ? p.mp ?? null : p.v[i])
+  const sign = (label !== MIN && doc.stats[label].lowerBetter ? 1 : -1) * (reverse ? -1 : 1)
   return [...players].sort((a, b) => {
-    const x = a.v[i]
-    const y = b.v[i]
+    const x = of(a)
+    const y = of(b)
     if (x === null && y === null) return 0
     if (x === null) return 1
     if (y === null) return -1

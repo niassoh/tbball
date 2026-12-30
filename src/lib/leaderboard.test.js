@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { axisOf, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
+import { MIN, axisOf, median, pctlOf, quadrantOf, quantile, radiusOf, ranked, trendOf, valueOf } from './leaderboard.js'
 
 const doc = {
   labels: ['BPM', 'cTOV%'],
@@ -19,6 +19,13 @@ describe('leaderboard', () => {
     expect(ranked(doc, players, 'BPM').map(p => p.slug)).toEqual(['c', 'a', 'd', 'b'])
     expect(ranked(doc, players, 'BPM', true).map(p => p.slug)).toEqual(['d', 'a', 'c', 'b'])
     expect(ranked(doc, players, 'cTOV%').map(p => p.slug)).toEqual(['b', 'a', 'd', 'c'])
+  })
+
+  test('minutes sort as a stat does, most first, none last', () => {
+    const rows = [['a', 900], ['b', null], ['c', 1200], ['d', 40]].map(([slug, mp]) => ({ slug, mp, v: [], p: [] }))
+    expect(ranked(doc, rows, MIN).map(p => p.slug)).toEqual(['c', 'a', 'd', 'b'])
+    expect(ranked(doc, rows, MIN, true).map(p => p.slug)).toEqual(['d', 'a', 'c', 'b'])
+    expect(valueOf(doc, rows[0], MIN)).toBe(900)
   })
 
   test('median of the values there are', () => {

@@ -4,6 +4,7 @@ import { headshotUrl } from '../api.js'
 import { rowAge } from '../lib/age.js'
 import { MONO, fmt, heat } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
+import { MIN } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
 import Gloss from './Gloss.jsx'
 
@@ -37,8 +38,8 @@ const NARROW = '(max-width: 600px)'
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
 // "N. Jokić": the first name as an initial, on a phone, so the column stays narrow.
 const short = name => (name.includes(' ') ? `${name[0]}. ${name.split(' ').slice(1).join(' ')}` : name)
-// His counts, a column each.
-const BIO = [['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
+// His counts, a column each; the board sorts by his minutes too.
+const BIO = [['GP', p => p.gp ?? '—'], [MIN, p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
 
 // A rolling window's bracket, drawn a header at a time: a rule along the top of each of
 // its columns, turned down at the first and last, the window named once at its left.
@@ -240,7 +241,7 @@ const Row = memo(function Row({ p, selected, onPick, marked, onMark, doc, group,
         </span>}
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: DIM, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
+      {BIO.map(([name, of], i) => <td key={name} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: sortLabel === name ? INK : DIM, fontWeight: sortLabel === name ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -426,7 +427,14 @@ function LeaderTable({ doc, partOf, group, rows, pager, sortLabel, reverse, onSo
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}><span style={label}>Player</span>{pager}</span>
           </th>
           {doc.many && <th data-lock style={{ ...head, ...lock(0), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'left' }}><span style={label}>Yr</span></th>}
-          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'right', ...edge(i) }}><span style={label}>{name}</span></th>)}
+          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'right', ...edge(i), ...(sortLabel === name && { boxShadow: `inset 0 -2px 0 ${INK}` }) }} aria-sort={name !== MIN ? undefined : sortLabel === MIN ? (reverse ? 'ascending' : 'descending') : 'none'}>
+            {name !== MIN ? <span style={label}>{name}</span> : (
+              <button type="button" className="lb-head-cell" onClick={() => onSort(MIN)} title={sortLabel === MIN ? 'Sorted most first; click for fewest first' : 'Sort by minutes, most first'}
+                style={{ ...label, display: 'flex', width: '100%', justifyContent: 'flex-end', gap: 3, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', color: sortLabel === MIN ? INK : DIM }}>
+                {MIN}<span aria-hidden="true" style={{ width: 7, flex: 'none', textAlign: 'left', color: sortLabel === MIN ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
+              </button>
+            )}
+          </th>)}
           {shown.stats.map((l, i) => {
             const on = sortLabel === l
             const years = doc.stats[l].years

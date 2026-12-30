@@ -5,7 +5,7 @@ import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } fro
 import { agesText, liveAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
 import { MONO, thousands } from './lib/format.js'
-import { ranked, valueOf } from './lib/leaderboard.js'
+import { MIN, ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
 import { seasonsBetween, seasonsBrief, shortSeason, spanYears } from './lib/seasons.js'
@@ -601,7 +601,7 @@ export default function Leaderboard() {
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
-  const sortLabel = filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
+  const sortLabel = sort.label === MIN || filled(sort.label) ? sort.label : g && (g.stats.find(filled) || g.stats[0])
   // PEAK: each player at his best season in the sorted stat, so another sort can be another
   // season; one with the team and role picked, where he has one.
   const peak = many && !eraOn && each === 'peak'

@@ -97,6 +97,8 @@ const landmarks = (rows, names, geo) => {
     const y = geo.y(row[DEF])
     const box = [x - 4, y - 8, x + 12 + text.length * 6.1, y + 8]
     if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue
+    // Nor one its own neighbours would run through.
+    if (rows.filter(r => geo.x(r[OFF]) > x + 6 && geo.x(r[OFF]) < box[2] && Math.abs(geo.y(r[DEF]) - y) < 6).length > 5) continue
     taken.push(box)
     out.push({ x, y, text })
   }
@@ -161,7 +163,7 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
   // On a phone the chart shrinks to make room beside a player.
   const beside = geo ? Math.min(1, (size.w * 0.44) / geo.w) : 1
   const who = size && geo ? Math.min(size.w - geo.w * beside - 20, clamp(size.w * 0.42, 340, 580)) : 0
-  const face = size ? Math.min(size.h, who * 0.62) : 0
+  const face = size ? Math.min(size.h * 0.74, who * (beside < 1 ? 0.64 : 0.46)) : 0
   const marks = useMemo(() => geo && landmarks(kind.rows, names, geo), [kind, names, geo])
   // The season under the pointer on the chart, named.
   const seek = e => {
@@ -225,11 +227,11 @@ function Hero({ kind, names, stat: i, focus, site, box, onYear }) {
   }
   const through = player && player.seasons.filter(r => r[MIN] >= kind.floor).map(r => [geo.x(r[OFF]), geo.y(r[DEF])])
   return (
-    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - face / 2}px`, '--size': `${face}px` }} aria-live="off">
+    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - face / 2}px`, '--size': `${face}px`, '--lift': beside < 1 ? '64px' : 0 }} aria-live="off">
       <div className="pk-stage">
         {size && geo && <>
           <p className="pk-key">Each dot is one player’s season, 1965 to 2026</p>
-          <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - face / 2, width: size.h * 1.3, height: size.h * 1.3 }} />}</Fade>
+          <Fade id={team || 'none'} className="pk-logo">{team && <img src={asset(`logos/${team}.png`)} alt="" style={{ left: who - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</Fade>
           <div className="pk-who" style={{ width: who }}>
             <Fade id={player ? player.who : 'none'} className="pk-face">{player && site && site.headshot && <Portrait site={site} jersey={jerseyFor(kind.jerseys, site.layers, season[TEAM].split('/')[0], season[YEAR])} />}</Fade>
             {player && (

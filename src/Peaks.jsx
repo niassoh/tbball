@@ -321,9 +321,10 @@ export default function Peaks() {
     was.current = list
   }, [list])
 
-  // In focus: the row last pointed at (or tabbed to); the header's plain till there's one, and
-  // leaving the list changes nothing. Nor does scrolling, so the list reads as a list; only a
-  // touch screen, with no pointer, takes the row scrolled up to the header.
+  // In focus: the row pointed at (or tabbed to), else no one, the header plain. The way up to
+  // the header, and the header itself, keep who's in it, so his career can be pointed along.
+  // Scrolling changes nothing, so the list reads as a list; only a touch screen, with no
+  // pointer, takes the row scrolled up to the header.
   useEffect(() => {
     const touch = window.matchMedia('(hover: none)').matches
     let pointer = null
@@ -332,6 +333,7 @@ export default function Peaks() {
     let at = 0
     const look = () => {
       const over = pointer && document.elementFromPoint(...pointer)
+      if (over && over.closest('.pk-hero, .pk-controls, .pk-table thead')) return
       let row = over && over.closest('.pk-row')
       if (!row && document.activeElement && document.activeElement.matches('.pk-row a:focus-visible')) row = document.activeElement.closest('.pk-row')
       if (!row && touch && table.current && window.scrollY > 4) {
@@ -340,7 +342,7 @@ export default function Peaks() {
         if (table.current.tBodies[0].getBoundingClientRect().top < line - 20) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row')).find(Boolean)
       }
       const who = row ? Number(row.dataset.who) : null
-      if (last === who || (!row && !touch)) return
+      if (last === who) return
       last = who
       // Which way down the list he is from the last one: his picture comes in from there.
       const rank = row ? Number(row.cells[0].textContent) : 0
@@ -359,13 +361,15 @@ export default function Peaks() {
     const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS) }
     window.addEventListener('pointermove', move, { passive: true })
     if (touch) window.addEventListener('scroll', scroll, { passive: true })
-    const tab = () => { pointer = null; look() }
-    document.addEventListener('focusin', tab)
+    const gone = () => { pointer = null; look() }
+    document.addEventListener('focusin', gone)
+    document.documentElement.addEventListener('pointerleave', gone)
     return () => {
       clearTimeout(rest)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('scroll', scroll)
-      document.removeEventListener('focusin', tab)
+      document.removeEventListener('focusin', gone)
+      document.documentElement.removeEventListener('pointerleave', gone)
     }
   }, [list])
 

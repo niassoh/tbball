@@ -35,8 +35,9 @@ for (const [kind, games] of [['regular', 'regular season'], ['playoffs', 'playof
     const id = l[at.player_id]
     if (!index.has(id)) { index.set(id, players.length); if (hasPhoto[id]) photos[players.length] = hasPhoto[id]; players.push(l[at.player]) }
     const guessed = estimates(l, RATES)
+    // The file's playoff rows repeat the regular season's CORP: not theirs, so left out.
     const row = [index.get(id), Number(l[at.season].slice(0, 4)) + 1, l[at.team].split('/').map(t => CODE[t] || t).join('/'), Number(l[at.Min]),
-      num(l, 'hLIFT', 2), num(l, 'hLIFT_Off', 2), num(l, 'hLIFT_Def', 2), ...RATES.map(k => num(l, k, 1))]
+      num(l, 'hLIFT', 2), num(l, 'hLIFT_Off', 2), num(l, 'hLIFT_Def', 2), kind === 'regular' ? num(l, 'CORP', 1) : null, ...RATES.map(k => num(l, k, 1))]
     return [guessed ? [...row, guessed] : row, [...MORE.map(([k]) => num(l, k, k === 'G' ? 0 : 1)), estimates(l, MORE.map(([k]) => k))]]
   }).sort(([a], [b]) => a[0] - b[0] || a[1] - b[1])
   more[kind] = out[kind].map(([, m]) => m)

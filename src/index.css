@@ -914,8 +914,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table thead button:hover { background: #3a3734; color: #fff; }
 .pk-table [aria-sort] button { color: #fff; font-weight: 800; }
 .pk-table tr > :nth-child(1) { width: 44px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
-.pk-table tr > :nth-child(2) { width: 27%; text-align: left; }
-.pk-table tr > :nth-child(3) { width: 180px; text-align: left; }
+.pk-table tr > :nth-child(2) { width: 24%; text-align: left; }
+.pk-table tr > :nth-child(3) { width: 150px; text-align: left; }
 .pk-row { height: 44px; cursor: pointer; }
 .pk-player { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: Montserrat, sans-serif; font-size: 14px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: #c9c3bc; }
 .pk-player > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -940,17 +940,17 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-open { position: relative; }
 .pk-season { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; padding: 18px 8px 0 54px; background: #1f1d1c; text-align: left; font-family: 'IBM Plex Mono', monospace; }
 .pk-season > * { animation: pk-settle .18s cubic-bezier(.2, .7, .2, 1); --way: -1; --d: 6px; }
-.pk-when { flex: none; width: calc(27% + 158px); }
+.pk-when { flex: none; width: calc(24% + 130px); }
 .pk-when strong { display: block; font: 800 30px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #c9c3bc; }
 .pk-when > span { display: block; margin-top: 7px; font-size: 11px; color: #a09a93; }
 .pk-when a { display: inline-block; margin-top: 14px; color: #c9c3bc; font-size: 11px; text-decoration: none; }
 .pk-when a:hover { color: #fff; }
-.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px 0; margin: 0; border-top: 1px solid #544f4b; padding-top: 14px; }
+.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px 0; margin: 0; border-top: 1px solid #544f4b; padding-top: 14px; }
 .pk-season dt { font-size: 11px; color: #a09a93; }
 .pk-season dd { margin: 6px 0 0; font: 700 20px/1 Montserrat, sans-serif; letter-spacing: -.02em; color: #c9c3bc; }
-.pk-in1000, .pk-in720 { display: none; }
+.pk-in1180, .pk-in1000, .pk-in720 { display: none; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
-@media (max-width: 1180px) { .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
+@media (max-width: 1180px) { .pk-in1180 { display: block; } .pk-season dl { grid-template-columns: repeat(9, 1fr); } .pk-table tr > .pk-corp { display: none; } .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
 @media (max-width: 1000px) { .pk-table tr > :nth-child(n + 7) { display: none; } .pk-table tr > :nth-child(n + 4) { width: 82px; } .pk-table tr > :nth-child(3) { width: 160px; } .pk-table tr > :nth-child(2) { width: auto; } }
 @media (max-width: 1000px) { .pk-in1000 { display: block; } .pk-when { width: 238px; } .pk-season dl { grid-template-columns: repeat(7, 1fr); } }
 @media (max-width: 720px) {

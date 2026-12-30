@@ -1,11 +1,11 @@
 import { jerseyIn } from './jersey.js'
 
 // The PEAKS page's data (src/data/peaks.json, scripts/peaks-data.mjs): each season a row,
-// [player, year it ended, team, minutes, hLIFT, offense, defense, PTS/75, rTS%, REB/75, AST/75, estimated bits].
-export const [WHO, YEAR, TEAM, MIN, LIFT, OFF, DEF, PTS, RTS, REB, AST, GUESSED] = Array.from({ length: 12 }, (_, i) => i)
+// [player, year it ended, team, minutes, hLIFT, offense, defense, CORP, PTS/75, rTS%, REB/75, AST/75, estimated bits].
+export const [WHO, YEAR, TEAM, MIN, LIFT, OFF, DEF, CORP, PTS, RTS, REB, AST, GUESSED] = Array.from({ length: 13 }, (_, i) => i)
 // The rest of a season (src/data/peaks-more.json, a row for each of the above, then its estimated
 // bits): the file's column, its name here and whether less of it is better.
-export const MORE = [['G', 'Games'], ['CORP', 'CORP'], ['TS_pct', 'TS%'], ['ORB_pct', 'ORB%'], ['DRB_pct', 'DRB%'], ['STL_per75', 'STL/75'], ['BLK_per75', 'BLK/75'], ['TOV_per75', 'TOV/75', true], ['TOV_pct', 'TOV%', true], ['PF_per75', 'PF/75', true]]
+export const MORE = [['G', 'Games'], ['TS_pct', 'TS%'], ['ORB_pct', 'ORB%'], ['DRB_pct', 'DRB%'], ['STL_per75', 'STL/75'], ['BLK_per75', 'BLK/75'], ['TOV_per75', 'TOV/75', true], ['TOV_pct', 'TOV%', true], ['PF_per75', 'PF/75', true]]
 // A season's minutes to count as a peak, and to be on the chart.
 export const FLOOR = { regular: 1000, playoffs: 300 }
 

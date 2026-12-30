@@ -7,7 +7,7 @@ import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
-import { AST, DEF, FLOOR, GUESSED, LIFT, MIN, MORE, OFF, PTS, REB, RTS, TEAM, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, siteFinder, turn } from './lib/peaks.js'
+import { AST, CORP, DEF, FLOOR, GUESSED, LIFT, MIN, MORE, OFF, PTS, REB, RTS, TEAM, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, siteFinder, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { asset } from './lib/static.js'
 import { teamColor } from './lib/teams.js'
@@ -19,7 +19,7 @@ import { useSeasonType } from './useSeasonType.js'
 // him, and the chart is his career. On a touch screen a finger along his career moves through it.
 // The table is each player's best season in the column it's sorted by, so another sort can
 // bring up another season; clicking a row opens the rest of that season's stats under it.
-const COLS = [[LIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [PTS, 'PTS/75'], [RTS, 'rTS%'], [REB, 'REB/75'], [AST, 'AST/75']]
+const COLS = [[LIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [CORP, 'CORP'], [PTS, 'PTS/75'], [RTS, 'rTS%'], [REB, 'REB/75'], [AST, 'AST/75']]
 const RATES = [PTS, RTS, REB, AST]
 const PLUS = new Set([LIFT, OFF, DEF, RTS])
 const GAMES = [['regular', 'Reg season'], ['playoffs', 'Playoffs']]
@@ -36,7 +36,7 @@ const SCROLL_MS = 180
 const signed = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
 // A season's stat, ≈ where the file estimates it (some rates before 1980).
 const guessed = (r, i) => RATES.includes(i) && ((r[GUESSED] >> RATES.indexOf(i)) & 1) === 1
-const read = (r, i) => (r[i] === null ? '–' : `${guessed(r, i) ? '≈' : ''}${PLUS.has(i) ? signed(r[i]) : r[i].toFixed(1)}`)
+const read = (r, i) => (r[i] === null ? '–' : `${guessed(r, i) ? '≈' : ''}${PLUS.has(i) ? signed(r[i]) : r[i].toFixed(1).replace('-', '−')}`)
 const seasonOf = r => `${r[YEAR] - 1}–${String(r[YEAR]).slice(2)}`
 const yy = y => `’${String(y).slice(2)}`
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -215,7 +215,7 @@ const Row = memo(function Row({ p, i, site, kind, on, open, toggle }) {
         </span>
       </th>
       <td><Spark p={p} i={i} range={kind.range[i]} longest={kind.longest} /></td>
-      {COLS.map(([c]) => <td key={c} className={c === i ? 'pk-sorted' : undefined} style={c === i || p.peak[c] === null ? undefined : { color: colText(standing(kind.sorted[c], p.peak[c])) }} title={guessed(p.peak, c) ? 'Estimated' : undefined}>{read(p.peak, c)}</td>)}
+      {kind.cols.map(([c]) => <td key={c} className={`${c === i ? 'pk-sorted' : ''}${c === CORP ? ' pk-corp' : ''}`} style={c === i || p.peak[c] === null ? undefined : { color: colText(standing(kind.sorted[c], p.peak[c])) }} title={guessed(p.peak, c) ? 'Estimated' : undefined}>{read(p.peak, c)}</td>)}
     </tr>
   )
 })
@@ -233,7 +233,7 @@ function Season({ p, site, kind, more, height }) {
     return (all.filter(m => (less ? m[j] > v : m[j] < v)).length / all.length) * 100
   }
   const cells = [
-    ...COLS.slice(1).map(([c, name]) => ({ name, v: read(r, c), color: r[c] === null ? undefined : colText(standing(kind.sorted[c], r[c])), row: c === OFF || c === DEF ? 'pk-in720' : 'pk-in1000' })),
+    ...kind.cols.slice(1).map(([c, name]) => ({ name, v: read(r, c), color: r[c] === null ? undefined : colText(standing(kind.sorted[c], r[c])), row: c === OFF || c === DEF ? 'pk-in720' : c === CORP ? 'pk-in1180' : 'pk-in1000' })),
     ...MORE.slice(1).map(([, name, less], k) => {
       const v = rest ? rest[k + 1] : null
       return { name, v: v === null ? '–' : `${(rest[MORE.length] >> (k + 1)) & 1 ? '≈' : ''}${v.toFixed(1)}`, color: v === null ? undefined : colText(beats(v, k + 1, less)) }
@@ -260,7 +260,9 @@ export default function Peaks() {
   const [data, setData] = useState(null)
   const [more, setMore] = useState(null)
   const [site, setSite] = useState(null)
-  const [i, setStat] = useState(LIFT)
+  const [stat, setStat] = useState(LIFT)
+  // CORP is the regular season's alone.
+  const i = playoffs && stat === CORP ? LIFT : stat
   const [decade, setDecade] = useState('all')
   const [find, setFind] = useState('')
   const [focus, setFocus] = useState(null)
@@ -288,7 +290,7 @@ export default function Peaks() {
     const all = data[playoffs ? 'playoffs' : 'regular']
     const by = careers(all)
     const rows = all.filter(r => r[MIN] >= floor)
-    return { floor, by, all, jerseys: data.jerseys, photos: data.photos, longest: Math.max(...[...by.values()].map(s => s.length)),
+    return { floor, by, all, cols: playoffs ? COLS.filter(([c]) => c !== CORP) : COLS, jerseys: data.jerseys, photos: data.photos, longest: Math.max(...[...by.values()].map(s => s.length)),
       sorted: Object.fromEntries(COLS.map(([c]) => [c, rows.map(r => r[c]).filter(v => v !== null).sort((a, b) => a - b)])),
       range: Object.fromEntries(COLS.map(([c]) => [c, extent(rows, c)])) }
   }, [data, playoffs])
@@ -423,7 +425,7 @@ export default function Peaks() {
           <thead>
             <tr>
               <th aria-label="Rank" /><th scope="col">Player</th><th scope="col">Career</th>
-              {COLS.map(([c, name]) => <th key={c} scope="col" aria-sort={c === i ? 'descending' : undefined}><button type="button" onClick={() => setStat(c)}>{name}</button></th>)}
+              {kind.cols.map(([c, name]) => <th key={c} scope="col" className={c === CORP ? 'pk-corp' : undefined} aria-sort={c === i ? 'descending' : undefined}><button type="button" onClick={() => setStat(c)}>{name}</button></th>)}
             </tr>
           </thead>
           <tbody key={`${i}${playoffs}${decade}`}>

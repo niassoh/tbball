@@ -765,11 +765,12 @@ export default function Leaderboard() {
           <BrandMark />
           <SiteNav at="leaderboard" />
           <label className="lbn-find">
-            <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.6" /></svg>
-            <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" placeholder="Find a player" spellCheck={false} />
-            {find && <button type="button" className="lbn-x" onClick={() => setFind('')} aria-label="Clear the search">×</button>}
+            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" /></svg>
+            <input className="idx-input" value={find} onChange={e => setFind(e.target.value)} aria-label="Search players" placeholder="Search" spellCheck={false} />
+            <button type="button" className="lbn-x" style={{ visibility: find ? 'visible' : 'hidden' }} onClick={() => setFind('')} aria-label="Clear the search">×</button>
           </label>
-          {doc && <span className="lbn-tour"><TourButton bare onClick={() => setTouring(true)} /></span>}
+          {/* Keeps its place while the board loads, so the search beside it doesn't move. */}
+          <span className="lbn-tour" style={{ visibility: doc ? 'visible' : 'hidden' }}><TourButton bare onClick={() => setTouring(true)} /></span>
         </header>
         <div className="lbn-bar">
           <div className="lbn-scope" role="group" aria-label="What’s on the board">

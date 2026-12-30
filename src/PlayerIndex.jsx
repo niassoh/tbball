@@ -626,13 +626,11 @@ export default function PlayerIndex() {
       <div className="head-row" style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 'var(--head-h)', borderBottom: `1px solid ${EDGE}` }}>
         <BrandMark />
         <SiteNav at="players" />
-        <span aria-hidden="true" style={{ flex: 'none', width: 1, height: 20, margin: '0 8px 0 auto', background: RULE }} />
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none', color: DIM }}>
+        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flex: 'none', marginLeft: 'auto', marginRight: -4, color: DIM }}>
           <circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" />
         </svg>
-        <input ref={search} className="idx-input" aria-label="Search players" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" spellCheck={false}
-          style={{ width: 'clamp(110px, 22vw, 300px)', minWidth: 0, padding: '10px 0', background: 'transparent', border: 'none', color: INK, fontFamily: MONO, fontSize: 'clamp(16px, 2vw, 22px)', letterSpacing: '.02em', outline: 'none', caretColor: 'var(--accent)' }} />
+        <input ref={search} className="idx-input" aria-label="Search players" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" spellCheck={false} />
       </div>
       <div className="idx-logos-wrap" style={{ padding: '12px 0 4px' }}>
         <div role="group" aria-label="Filter by team" className="idx-logos">

@@ -297,6 +297,9 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
    scrolled near (their sizes are held meanwhile), so the first screen paints sooner. */
 .idx-later { content-visibility: auto; contain-intrinsic-size: auto 290px; }
 .idx-later-row { content-visibility: auto; contain-intrinsic-size: auto 33px; }
+/* The players page's search, and the Leaderboard's. A touch screen's is 16px: under that iOS zooms the page in. */
+.idx-input { width: clamp(110px, 16vw, 200px); min-width: 0; padding: 10px 0; background: transparent; border: 0; outline: none; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .02em; caret-color: var(--accent); }
+@media (pointer: coarse) { .idx-input { font-size: 16px; } }
 .idx-input::placeholder { color: #7a746e; }
 .lineup-tile { transition: border-color .15s; }
 .lineup-tile > * { filter: saturate(.45) brightness(.88); transition: filter .2s; }
@@ -455,9 +458,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-scope [aria-haspopup='dialog'] > span:last-child, .lbn-scope label > span { color: #c9c3bc !important; font-size: 8px !important; }
 .lbn-x { width: 24px; height: 28px; margin-left: -6px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 14px; line-height: 1; cursor: pointer; }
 .lbn-x:hover { color: #ece8e3; }
-.lbn-find { display: flex; align-items: center; gap: 8px; width: 220px; margin-left: auto; height: 30px; box-sizing: border-box; padding: 0 0 0 10px; border: 1px solid #544f4b; color: #a09a93; }
-.lbn-find:focus-within { border-color: #a09a93; }
-.lbn-find .lb-find { flex: 1; min-width: 0; width: 0; padding: 0; background: transparent; border: 0; outline: none; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 11px; caret-color: var(--accent); }
+.lbn-find { display: flex; align-items: center; gap: 10px; margin-left: auto; color: #a09a93; }
 .lbn .lb-cats { margin: 0; gap: 29px; overflow-x: auto; scrollbar-width: none; }
 .lbn .lb-family { position: relative; gap: 14px; border-bottom: 0; }
 .lbn .lb-family + .lb-family::before { content: ''; position: absolute; left: -15px; top: 8px; bottom: 8px; width: 1px; background: #544f4b; }
@@ -468,7 +469,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-display { display: flex; align-items: center; gap: 8px; flex: none; }
 /* RAW | PCTL cut to Δ's measure: its height, type and padding, and its colour while on. */
 .lbn-display button { padding: 0 9px !important; font-size: 10px !important; letter-spacing: .08em !important; }
-.lbn-display > button { height: 28px !important; }
+.lbn-display > button, .lbn .lb-side [aria-haspopup='dialog'] { height: 24px !important; }
+.lbn-display [role='group'] button, .lbn [aria-label='Chart overlays'] button { height: 22px !important; }
 .lbn-display [role='group'] button:last-child[aria-pressed='true'] { color: var(--accent) !important; }
 @media (max-width: 1140px) { .lbn .lb-cats { column-gap: 23px; } .lbn .lb-family { gap: 9px; } .lbn .lb-family + .lb-family::before { left: -12px; } .lbn .lb-cat { font-size: 11px; } }
 /* Loading (Leaderboard.jsx): the first board comes up over its shimmering shape; another

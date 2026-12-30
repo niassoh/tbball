@@ -345,10 +345,10 @@ function BoardSkeleton() {
       <div className="lb-table-wrap" style={{ overflow: 'hidden' }}>
         <div style={{ height: 46, borderBottom: `1px solid ${RULE}` }} />
         {Array.from({ length: 30 }, (_, i) => (
-          <div key={i} style={{ height: 26, display: 'grid', gridTemplateColumns: '32px 184px 210px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
+          <div key={i} style={{ height: 28, display: 'grid', gridTemplateColumns: '32px 184px 126px repeat(5, minmax(0, 1fr))', alignItems: 'center', borderBottom: `1px solid ${RULE}` }}>
             <span style={{ justifySelf: 'center' }}><Skel w={12} h={7} /></span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0 8px 0 4px' }}><Skel w={20} h={20} round /><Skel w={SKEL_NAMES[i % SKEL_NAMES.length]} h={9} /></span>
-            <span style={{ display: 'flex', gap: 12, padding: '0 7px' }}>{[26, 18, 16, 16, 30].map((w, j) => <Skel key={j} w={w} h={7} />)}</span>
+            <span style={{ display: 'flex', gap: 12, padding: '0 7px' }}>{[22, 16, 30].map((w, j) => <Skel key={j} w={w} h={7} />)}</span>
             {[0, 1, 2, 3, 4].map(j => <span key={j} style={{ justifySelf: 'end', paddingRight: 7 }}><Skel w={34} h={8} /></span>)}
           </div>
         ))}

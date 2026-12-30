@@ -5,6 +5,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 ## On test
 
 - Leaderboard: click AGE, GP or MIN to sort by it, either way round
+- Leaderboard: each player's team and position sit on a small line under his name in place of two columns, so more stats fit
 - Leaderboard: players an initial wouldn't tell apart get more of the first name (Aus. Thompson, Amen Thompson), and every name fits
 - PEAKS, a new page: every player since 1964-65 by his best season, from Ben's historical LIFT (hLIFT). Point at a player and the header's faces turn to him, with his career beside them; click him for the rest of that season's stats and, from 1996-97, the way to his page at that season; each row has his face (NBA.com's photo for those before the site's own) and career line; click a column to rank by each player's best season in it. CORP is regular season only. Regular season (1,000+ minutes) or playoffs (300+), all time or by decade
 - Leaderboard and Team stats: PEAK, beside SINGLE and COMBINED when more than one season is picked. Each player (or team) shows at his best season in the stat the table is sorted by, so sorting by another stat can show another season

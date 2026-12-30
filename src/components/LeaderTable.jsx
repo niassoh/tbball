@@ -8,9 +8,8 @@ import { boardNames } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
 import Gloss from './Gloss.jsx'
 
-// The Leaderboard's table, compact: rank (in the sorted stat, among the whole season),
-// the player, his team, position, offensive role, age, games and minutes that season, then the picked
-// group's stats; the player and his details take the room the board's widest values need
+// The Leaderboard's table, compact: rank (in the sorted stat, among the whole season), the player (his team and position small under his name), his age, games and minutes that season,
+// then the picked group's stats; the player and his details take the room the board's widest values need
 // (the whole board's, so turning a page doesn't move them), the stats share the rest; the rank, player and his details stay put when the stats scroll
 // sideways. A header sorts by its stat, best first, and again for worst first. A
 // header keeps one size whatever the group or sort: two lines at most, the sorted one
@@ -41,11 +40,8 @@ const RANK_W = 32
 const NARROW = '(max-width: 600px)'
 // A style stat's shade: how far from the middle, in grey.
 const plain = p => `rgba(201,195,188,${((Math.abs(p - 50) / 50) * 0.32).toFixed(2)})`
-// His details, the first two words (left-aligned), the rest counts. His offensive role
-// (Ben's, whole) opens from his position at once on a point (Gloss). The counts sort the board
-// as a stat does (lib/leaderboard.js OWN); `MOST`: what comes first, and last.
-const BIO = [['TM', p => p.team], ['POS', p => p.pos || '—'], ['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
-const WORDS = 2
+// His age and counts, a column each, sorted by as a stat is (lib/leaderboard.js OWN); `MOST`: what's first, and last.
+const BIO = [['AGE', p => rowAge(p) ?? '—'], ['GP', p => p.gp ?? '—'], ['MIN', p => (p.mp === null ? '—' : p.mp.toLocaleString())]]
 const MOST = { AGE: ['oldest', 'youngest'], GP: ['most games', 'fewest'], MIN: ['most minutes', 'fewest'] }
 
 // A rolling window's bracket, drawn a header at a time: a rule along the top of each of
@@ -203,7 +199,7 @@ function Without({ p, parts, mins, doc }) {
   )
 }
 
-const CELL = { height: 26, padding: '0 7px', borderBottom: `1px solid ${RULE}`, whiteSpace: 'nowrap' }
+const CELL = { height: 28, padding: '0 7px', borderBottom: `1px solid ${RULE}`, whiteSpace: 'nowrap' }
 // A group with offense and defense stats (Footprint's, by `side`) parts them: a rule down
 // the first defensive column's left, and over each side's first header its name.
 const sideAt = (doc, group, i) => (i >= 0 && i < group.stats.length ? doc.stats[group.stats[i]].side : undefined)
@@ -241,12 +237,15 @@ const Row = memo(function Row({ p, name, rank, selected, onPick, marked, onMark,
       <td style={{ ...CELL, ...stick(RANK_W), padding: '0 8px 0 4px', borderRight: `1px solid ${RULE}` }}>
         {part ? <span style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 27, color: '#b8b2ab', fontSize: 11 }}><span aria-hidden="true" style={{ color: FAINT }}>└</span>with {p.team}</span> : <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} marked={marked} onMark={onMark} />}
-          <span title={p.name} style={{ width: narrow ? 84 : 144, flex: 'none', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+          <span style={{ flex: 'none', display: 'flex', flexDirection: 'column' }}>
+            <span style={{ width: narrow ? 84 : 144, lineHeight: '14px', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+            <Under p={p} split={split} onSplit={onSplit} />
+          </span>
           {p.era && <span style={{ flex: 'none', fontFamily: MONO, fontSize: 10.5, color: DIM, letterSpacing: '.04em' }}>’{p.era[0].slice(5)}{p.era[1] !== p.era[0] && `–’${p.era[1].slice(5)}`}</span>}
         </span>}
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([l, of], i) => <td key={l} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: i < WORDS ? 'left' : 'right', color: i < WORDS ? '#b8b2ab' : sortLabel === l ? INK : DIM, fontWeight: sortLabel === l ? 600 : 400, fontSize: i < WORDS ? 10.5 : 11.5, ...edge(i) }}>{l === 'POS' && p.role ? <Gloss term="Offensive role" note={p.role}>{of(p)}</Gloss> : l === 'TM' && onSplit && p.teams ? <Split open={split} p={p} toggle={onSplit} /> : of(p)}</td>)}
+      {BIO.map(([l, of], i) => <td key={l} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: sortLabel === l ? INK : DIM, fontWeight: sortLabel === l ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -263,6 +262,17 @@ const Row = memo(function Row({ p, name, rank, selected, onPick, marked, onMark,
     </tr>
   )
 })
+
+// Under his name: his team (a traded player's opens his teams) and position. His
+// offensive role (Ben's, whole) opens from his position at once on a point (Gloss).
+function Under({ p, split, onSplit }) {
+  return (
+    <span className="lb-under" style={{ lineHeight: '11px', fontSize: 9, letterSpacing: 0 }}>
+      {onSplit && p.teams ? <Split open={split} p={p} toggle={onSplit} /> : p.team}
+      {p.pos && <> · {p.role ? <Gloss term="Offensive role" note={p.role}>{p.pos}</Gloss> : p.pos}</>}
+    </span>
+  )
+}
 
 // '2 TM', opening his row into one per team.
 function Split({ open, p, toggle }) {
@@ -395,7 +405,7 @@ function LeaderTable({ doc, partOf, group, rows, pager, rank, sortLabel, reverse
   const yr = doc.many ? 1 : 0
   // Each detail column's widest value on the whole board (in characters: the table is
   // monospaced), so a page of short values doesn't narrow it.
-  const bioCh = useMemo(() => BIO.map(([name, of]) => Math.max(1, ...doc.players.map(p => String(of(p)).length + (name === 'TM' && p.teams ? 2 : 0)))), [doc])
+  const bioCh = useMemo(() => BIO.map(([, of]) => Math.max(1, ...doc.players.map(p => String(of(p)).length))), [doc])
   const names = useMemo(() => boardNames(doc.players), [doc])
   // The opened columns, and the group's columns with each one's sides after it.
   const [open, setOpen] = useState(() => new Set())
@@ -422,13 +432,11 @@ function LeaderTable({ doc, partOf, group, rows, pager, rank, sortLabel, reverse
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}><span style={label}>Player</span>{pager}</span>
           </th>
           {doc.many && <th data-lock style={{ ...head, ...lock(0), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'left' }}><span style={label}>Yr</span></th>}
-          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: i < WORDS ? 'left' : 'right', ...edge(i), ...(sortLabel === name && { boxShadow: `inset 0 -2px 0 ${INK}` }) }} aria-sort={i < WORDS ? undefined : sortLabel === name ? (reverse ? 'ascending' : 'descending') : 'none'}>
-            {i < WORDS ? <span style={label}>{name}</span> : (
-              <button type="button" className="lb-head-cell" onClick={() => onSort(name)} title={sortLabel === name ? `Sorted ${MOST[name][reverse ? 1 : 0]} first; click for ${MOST[name][reverse ? 0 : 1]} first` : `Sort ${MOST[name][0]} first`}
-                style={{ ...label, display: 'flex', width: '100%', justifyContent: 'flex-end', gap: 3, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', color: sortLabel === name ? INK : DIM }}>
-                {name}<span aria-hidden="true" style={{ width: 7, flex: 'none', textAlign: 'left', color: sortLabel === name ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
-              </button>
-            )}
+          {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'right', ...edge(i), ...(sortLabel === name && { boxShadow: `inset 0 -2px 0 ${INK}` }) }} aria-sort={sortLabel === name ? (reverse ? 'ascending' : 'descending') : 'none'}>
+            <button type="button" className="lb-head-cell" onClick={() => onSort(name)} title={sortLabel === name ? `Sorted ${MOST[name][reverse ? 1 : 0]} first; click for ${MOST[name][reverse ? 0 : 1]} first` : `Sort ${MOST[name][0]} first`}
+              style={{ ...label, display: 'flex', width: '100%', justifyContent: 'flex-end', gap: 3, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', color: sortLabel === name ? INK : DIM }}>
+              {name}<span aria-hidden="true" style={{ width: 7, flex: 'none', textAlign: 'left', color: sortLabel === name ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
+            </button>
           </th>)}
           {shown.stats.map((l, i) => {
             const on = sortLabel === l

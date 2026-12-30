@@ -290,7 +290,7 @@ function Teams({ teams, team, set, bare }) {
         <div className="lb-teams">
           {[null, ...teams].map(t => (
             <button key={t || 'all'} type="button" aria-pressed={t === team} aria-label={TEAM_NAMES[t]} title={TEAM_NAMES[t]} onClick={() => { set(t); close() }}>
-              {t && <img src={asset(`logos/color/sm/${t}.webp`)} alt="" width={24} height={24} />}
+              {t && <img src={asset(`logos/color/sm/${t}.webp`)} alt="" width={16} height={16} />}
               {t || 'All teams'}
             </button>
           ))}

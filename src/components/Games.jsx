@@ -7,10 +7,11 @@ const EDGE = '#544f4b'
 
 // Which games a board reads, in the redesigned controls (useNewNav): one of `options`
 // ([id, name]), `games` the one on; `short`: shorter names for the line itself, by id.
-export default function Games({ options, games, set, short = {} }) {
+// `label`: what it picks, where that isn't games (PEAKS' decade).
+export default function Games({ options, games, set, short = {}, label = 'Games' }) {
   const name = options.find(([id]) => id === games)[1]
   return (
-    <Popover name={`Games: ${name}`} minWidth={150} trigger={short[games] || name}>
+    <Popover name={`${label}: ${name}`} minWidth={150} trigger={short[games] || name}>
       {close => (
         <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${EDGE}` }}>
           {options.map(([id, text], i) => (

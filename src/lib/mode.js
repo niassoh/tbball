@@ -23,5 +23,5 @@ export const searchInMode = (search, playoffs) => {
 }
 
 // Pages the mode means nothing on (the players index): no switch, no playoffs styling,
-// no ?playoffs in their URL. Player pages, the leaderboard, team stats and careers have it.
-export const modeless = pathname => !pathname.startsWith('/player/') && pathname !== '/leaderboard' && pathname !== '/teams' && pathname !== '/careers'
+// no ?playoffs in their URL. Player pages, the leaderboard, team stats, peaks and careers have it.
+export const modeless = pathname => !pathname.startsWith('/player/') && pathname !== '/leaderboard' && pathname !== '/teams' && pathname !== '/peaks' && pathname !== '/careers'

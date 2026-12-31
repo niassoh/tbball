@@ -937,9 +937,13 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table > thead button:disabled::before { content: none; }
 .pk-table > thead small { display: block; font-size: 8.5px; line-height: 12px; font-weight: 500; color: #8f8983; }
 .pk-table [aria-sort] button { color: #fff; font-weight: 800; }
-/* Over the next column's header, which its name runs into. */
+/* A group's name is centred over its columns, their widths a share of the first's: hLIFT's four
+   and CORP (the playoffs have three), the box score's eight. */
+.pk-table { --impact: 463%; --box: 800%; }
+.pk-table.pk-po { --impact: 300%; }
+.pk-div .pk-group { width: var(--box); }
 .pk-table > thead th:has(.pk-group) { z-index: 5; }
-.pk-group { position: absolute; left: 10px; top: 5px; font: 9px 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8f8983; }
+.pk-group { position: absolute; left: 0; top: 5px; width: var(--impact); text-align: center; pointer-events: none; font: 9px 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8f8983; }
 /* The first three columns are as wide as an opened player's first five, and the stats share
    their widths, so his seasons sit under them. */
 .pk-table > * > tr > :nth-child(1) { width: 38px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
@@ -951,7 +955,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table > thead .pk-box { background: #2a2826; }
 .pk-div { border-left: 1px solid #544f4b; }
 .pk-table td { color: #c9c3bc; }
-.pk-table td i { display: inline-block; min-width: 26px; margin-left: 4px; font-size: 10px; font-style: normal; text-align: left; color: #7a746e; }
+.pk-table td i { display: inline-block; width: 30px; margin-left: 4px; font-size: 10px; font-style: normal; text-align: left; color: #7a746e; }
 .pk-row { height: 46px; cursor: pointer; }
 .pk-row > * { box-shadow: inset 0 -1px 0 #35322f; }
 /* A face the row's whole height, and his name in three lines beside it: a long last name is
@@ -959,6 +963,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-player { --head: 45px; --big: 16px; display: flex; align-items: center; gap: 10px; }
 .pk-player button { min-width: 0; padding: 0; border: 0; background: none; color: #c9c3bc; font: 9px/11px 'IBM Plex Mono', monospace; text-align: left; cursor: pointer; }
 .pk-player small, .pk-player strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* A ranked stat's name ends where its numbers do, the ranks hanging past them. */
+.pk-seasons thead .pk-wide, .pk-table > thead .pk-wide { padding-right: 40px; }
 .pk-player small { font-size: inherit; letter-spacing: .02em; color: #a09a93; }
 .pk-player small:first-child { text-transform: uppercase; letter-spacing: .06em; }
 .pk-player strong { font: 800 min(var(--big), 250px / var(--n))/17px Montserrat, sans-serif; letter-spacing: -.02em; text-transform: uppercase; color: #ece8e3; }
@@ -993,9 +999,9 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-seasons .pk-in > * { background: #34302d; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
 /* Narrower, the box score goes a few columns at a time; an opened player's has them all, scrolled across. */
-@media (max-width: 1305px) { .pk-table > * > tr > .pk-rel { display: none; } .pk-seasons { min-width: 1210px; } }
-@media (max-width: 1140px) { .pk-table > * > tr > .pk-own { display: none; } }
-@media (max-width: 975px) { .pk-table > * > tr > :is(.pk-box, .pk-corp) { display: none; } }
+@media (max-width: 1305px) { .pk-table { --box: 500%; } .pk-table > * > tr > .pk-rel { display: none; } .pk-seasons { min-width: 1210px; } }
+@media (max-width: 1140px) { .pk-table { --box: 200%; } .pk-table > * > tr > .pk-own { display: none; } }
+@media (max-width: 975px) { .pk-table:not(.pk-po) { --impact: 400%; } .pk-table > * > tr > :is(.pk-box, .pk-corp) { display: none; } }
 @media (max-width: 812px) {
   .pk-name { bottom: 26px; }
   .pk-name h1 { font-size: 44px; }
@@ -1013,3 +1019,4 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-spark { width: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }
+  .pk-table.pk-table { --impact: 100%; }

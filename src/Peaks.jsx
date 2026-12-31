@@ -460,7 +460,7 @@ export default function Peaks() {
             {LENGTHS.map(([n, name]) => <button key={n} type="button" aria-pressed={len === n} onClick={() => setLen(n)}>{name}</button>)}
           </span>
         </div>
-        <table ref={table} className="pk-table" aria-rowcount={shown.length + 1}>
+        <table ref={table} className={`pk-table${playoffs ? ' pk-po' : ''}`} aria-rowcount={shown.length + 1}>
           <thead>
             <tr>
               <th aria-label="Rank" />

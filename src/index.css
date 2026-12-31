@@ -879,19 +879,22 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-turn[data-spot='1'] { transform: translateX(60%) scale(.72); }
 .pk-turn[data-spot='-2'] { transform: translateX(-95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
 .pk-turn[data-spot='2'] { transform: translateX(95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
-/* With no one pointed at, the three rest muted and every 6.2s a soft band of their full colour
-   glides over them, left to right: a second, lit copy of them (.pk-shine) seen through a mask
-   that moves. Each one's career glows as the band crosses his face. */
+/* With no one pointed at, the three rest muted and every 6.6s a soft band of their full colour
+   glides over them, left to right, easing into motion: a second, lit copy of them (.pk-shine) seen through a
+   mask. The mask slides one way and the copy the other, so it stays put over them: moving the
+   mask itself has the browser repaint every frame. Each one's career glows as the band crosses his face. */
 .pk-hero:not(.on) .pk-turn[data-spot='0'] { filter: grayscale(.4) brightness(.72); }
 .pk-hero:not(.on) .pk-turn:is([data-spot='-1'], [data-spot='1']) { filter: grayscale(.65) brightness(.47); }
 .pk-hero:not(.on) .pk-shine .pk-turn[data-spot='0'] { filter: brightness(1.02); }
 .pk-hero:not(.on) .pk-shine .pk-turn:is([data-spot='-1'], [data-spot='1']) { filter: brightness(.88); }
-.pk-shine { position: absolute; inset: 0; z-index: 3; pointer-events: none; mask: linear-gradient(100deg, transparent 43.5%, #000 50%, transparent 56.5%) 64.3% 0 / 300% 100% no-repeat; animation: pk-shine 6.2s .6s linear infinite backwards; }
-@keyframes pk-shine { 0% { mask-position: 64.3% 0; } 100% { mask-position: 14.8% 0; } }
-.pk-glint path { fill: none; stroke: color-mix(in srgb, var(--team) 40%, #ece8e3); stroke-width: 2; stroke-linejoin: round; opacity: 0; animation: pk-arc 6.2s .6s ease-in-out infinite backwards; }
-.pk-glint [data-spot='0'] { animation-delay: 1.7s; }
-.pk-glint [data-spot='1'] { animation-delay: 2.8s; }
-@keyframes pk-arc { 0%, 69%, 100% { opacity: 0; } 32% { opacity: .8; } }
+.pk-shine, .pk-shine > div { position: absolute; inset: 0; transform: translateX(calc(var(--way-in) * -30%)); animation: pk-shine 6.6s .6s cubic-bezier(.3, .1, .7, .7) infinite; }
+.pk-shine { --way-in: 1; z-index: 3; pointer-events: none; mask: linear-gradient(100deg, transparent 30%, #000 50%, transparent 70%); }
+.pk-shine > div { --way-in: -1; }
+@keyframes pk-shine { 0% { transform: translateX(calc(var(--way-in) * -23%)); } 100% { transform: translateX(calc(var(--way-in) * 65%)); } }
+.pk-glint path { fill: none; stroke: color-mix(in srgb, var(--team) 40%, #ece8e3); stroke-width: 2; stroke-linejoin: round; opacity: 0; animation: pk-arc 6.6s .6s ease-in-out infinite backwards; }
+.pk-glint [data-spot='0'] { animation-delay: 1.8s; }
+.pk-glint [data-spot='1'] { animation-delay: 2.9s; }
+@keyframes pk-arc { 0%, 73%, 100% { opacity: 0; } 39% { opacity: .8; } }
 /* The logo and an opened season settle in the way the pointer's going down the list
    (Peaks.jsx sets --way, 1 or -1). */
 .pk-logo img { --d: 3px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }

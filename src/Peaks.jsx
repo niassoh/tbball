@@ -196,7 +196,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
           <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.png`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
           <div className="pk-who" style={{ width: who }}>
             {pictured}
-            {!player && <div className="pk-shine">{pictured}</div>}
+            {!player && <div className="pk-shine"><div>{pictured}</div></div>}
             <div className="pk-name">
               <h1><small>Historical</small> LIFT</h1>
               <span className="pk-meta">{years[0]}<i />{years[1]}</span>

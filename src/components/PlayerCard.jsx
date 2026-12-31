@@ -9,7 +9,7 @@ import { rollingStat } from '../lib/span.js'
 import { starsText } from '../lib/lonestar.js'
 import { jerseysOver, splitIds } from '../lib/jersey.js'
 import { asset } from '../lib/static.js'
-import { initials } from '../lib/teams.js'
+import NoFace from './NoFace.jsx'
 import { useSeasonType } from '../useSeasonType.js'
 import FootprintGlyph from './FootprintGlyph.jsx'
 import RoleGlyph from './RoleGlyph.jsx'
@@ -298,7 +298,7 @@ function Alone({ scenario: s }) {
 
 // One unit: his teammates in it (faces and surnames), its net rating, minutes and rank
 // among the league's units of its size.
-function Unit({ unit, title }) {
+function Unit({ unit, title, team }) {
   if (!unit) return <span style={{ ...label, color: FAINT }}>{title} · —</span>
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
@@ -307,7 +307,7 @@ function Unit({ unit, title }) {
         <span style={{ display: 'flex', flex: 'none' }}>
           {unit.mates.map((m, i) => (
             <span key={m.slug || m.name} style={{ width: 20, height: 20, marginLeft: i ? -6 : 0, borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, border: '1px solid #544f4b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 7, color: DIM }}>
-              {m.headshot ? <img src={headshotUrl(m.slug, 100, m.headshotVersion, m.headshot)} alt="" width={20} height={20} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : initials(m.name || '?')}
+              {m.headshot ? <img src={headshotUrl(m.slug, 100, m.headshotVersion, m.headshot)} alt="" width={20} height={20} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={team} />}
             </span>
           ))}
         </span>
@@ -398,7 +398,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
             and INACTIVE otherwise (held to its width while it's read). */}
         <span aria-hidden="true" style={{ width: 7, height: 7, background: active ? 'var(--accent)' : '#5a5550', transition: 'background .2s' }} />
         <span style={{ ...label, minWidth: 62, color: active ? INK : DIM }}>{active === null ? '' : active ? 'Active' : 'Inactive'}</span>
-        <span style={{ ...label, color: DIM }}>{doc.type === 'recent' ? 'last 30 days' : doc.combined && spanText ? `${spanText} combined` : season.replace('-', '–')}{doc.type === 'delta' ? (against ? ` − ${against}` : ' playoffs − reg') : playoffs ? ' playoffs' : ''}</span>
+        <span style={{ ...label, color: DIM }}>{doc.window ? 'last 30 days' : doc.combined && spanText ? `${spanText} combined` : season.replace('-', '–')}{doc.type === 'delta' ? (against ? ` − ${against}` : ' playoffs − reg') : playoffs ? ' playoffs' : ''}</span>
         <Link to={playerPath(pl.slug)} state={{ season }} style={{ ...label, marginLeft: 'auto', color: INK, border: `1px solid ${EDGE}`, padding: '5px 8px' }}>Full profile →</Link>
         <button type="button" aria-label="Close the card" onClick={onClose} style={{ width: 23, height: 23, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 11, cursor: 'pointer', lineHeight: 1 }}>×</button>
       </div>
@@ -416,7 +416,7 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
                 {pl.headshot === 'jersey' && layers && (split ? <SplitJersey slug={pl.slug} size={400} layers={layers} ids={split} /> : <JerseyOverlay slug={pl.slug} size={400} layers={layers} id={worn[worn.length - 1]} />)}
               </div>
             )
-            : initials(pl.name)}
+            : <NoFace team={pl.team} />}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           {/* One height for the line and the icon readout that takes its place, so the name never moves. */}
@@ -501,10 +501,10 @@ export default function PlayerCard({ doc, player: pl, rank, sortLabel, onClose, 
         {units
           ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 16, rowGap: 10 }}>
-              <Unit title="Best 2-man" unit={units['2'] && units['2'].best} />
-              <Unit title="Most-used 2-man" unit={units['2'] && units['2'].mostUsed} />
-              <Unit title="Best 3-man" unit={units['3'] && units['3'].best} />
-              <Unit title="Most-used 3-man" unit={units['3'] && units['3'].mostUsed} />
+              <Unit title="Best 2-man" team={lineups && lineups.team} unit={units['2'] && units['2'].best} />
+              <Unit title="Most-used 2-man" team={lineups && lineups.team} unit={units['2'] && units['2'].mostUsed} />
+              <Unit title="Best 3-man" team={lineups && lineups.team} unit={units['3'] && units['3'].best} />
+              <Unit title="Most-used 3-man" team={lineups && lineups.team} unit={units['3'] && units['3'].mostUsed} />
             </div>
           )
           : <span style={{ ...label, color: FAINT }}>{profile === null ? 'Loading' : 'No units on file this season'}</span>}

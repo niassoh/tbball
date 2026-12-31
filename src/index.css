@@ -435,7 +435,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-scope { grid-area: scope; }
 .lbn-display { grid-area: display; justify-self: end; }
 .lbn .lb-cats { grid-area: cats; min-width: 0; }
-@media (min-width: 1400px) { .lbn-bar { grid-template: 'scope scope' 'cats display' / minmax(0, 1fr) auto; column-gap: 24px; } }
+@media (min-width: 1480px) { .lbn-bar { grid-template: 'scope scope' 'cats display' / minmax(0, 1fr) auto; column-gap: 24px; } }
 .lbn-scope { display: flex; align-items: center; flex: none; margin-left: -8px; }
 .lbn-pick { display: inline-flex; align-items: center; height: 28px; }
 .lbn-pick + .lbn-pick { position: relative; margin-left: 20px; }
@@ -552,6 +552,13 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-split:hover, .lb-split[aria-expanded='true'], .st-split:hover, .st-split[aria-expanded='true'] { color: #ece8e3; }
 /* A row's face, its mark on the chart (LeaderTable Face): lit under the pointer. */
 .lb-face { cursor: pointer; transition: box-shadow .15s ease; }
+/* A team's row, its button opening its players. */
+.lb-club { display: flex; align-items: center; gap: 7px; width: 100%; height: 27px; padding: 0 2px 0 0; border: 0; background: transparent; color: #ece8e3; font: 700 12px Montserrat, sans-serif; text-align: left; cursor: pointer; }
+.lb-club span { overflow: hidden; text-overflow: ellipsis; }
+.lb-club svg { flex: none; margin-left: auto; color: #7a746e; }
+.lb-row:hover .lb-club svg, .lb-club[aria-expanded='true'] svg { color: #ece8e3; }
+/* An opened team's players, set in under it along a rule down from its logo. */
+.lb-of { height: 28px; margin-left: 9px; padding-left: 11px; border-left: 1px solid #544f4b; }
 .lb-face:hover { border-color: #ece8e3 !important; }
 .lb-face:focus-visible, .lb-mark:focus-visible { outline: 1px solid #ece8e3; outline-offset: 3px; }
 /* A marked player's tile on the chart (LeaderScatter Mark): forward under the pointer. */
@@ -597,6 +604,11 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-filter { opacity: .35; transition: opacity .15s, color .15s; }
 .lb-table th:hover .lb-filter, .lb-filter:focus-visible, .lb-filter[aria-expanded="true"], .lb-filter-on { opacity: 1; }
 .lb-filter:hover { color: #ece8e3 !important; }
+/* A change under the pointer: what it was, dim, over what it is (useDeltaCells.js). */
+.lb-table td[data-was] { position: relative; color: transparent !important; }
+.lb-table td[data-was]::before, .lb-table td[data-was]::after { position: absolute; right: 7px; font-size: 10.5px; line-height: 12px; }
+.lb-table td[data-was]::before { content: attr(data-was); bottom: 50%; color: rgba(236, 232, 227, .68); font-weight: 400; }
+.lb-table td[data-was]::after { content: attr(data-now); top: 50%; color: #ece8e3; font-weight: 700; }
 .lb-expand:hover { color: #ece8e3 !important; }
 /* The chart hidden (and no card open): the table takes the board's width, a rail beside it
    to bring the chart back. */

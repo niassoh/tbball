@@ -40,7 +40,7 @@ export const boardNames = players => {
 // document's.
 export const OWN = { AGE: p => p.age, GP: p => p.gp, MIN: p => p.mp }
 
-// A player's value and percentile in a stat.
+// A player's (or a team's) value and percentile in a stat.
 export const valueOf = (doc, player, label) => (OWN[label] ? OWN[label](player) : player.v[doc.labels.indexOf(label)]) ?? null
 export const pctlOf = (doc, player, label) => player.p[doc.labels.indexOf(label)] ?? null
 

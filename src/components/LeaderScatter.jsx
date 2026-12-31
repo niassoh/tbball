@@ -6,6 +6,7 @@ import { MONO, col, fmt, ord } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
 import { axisOf, median, pctlOf, quadrantOf, radiusOf, trendOf, valueOf } from '../lib/leaderboard.js'
 import { initials } from '../lib/teams.js'
+import NoFace from './NoFace.jsx'
 import { asset } from '../lib/static.js'
 import Popover from './Popover.jsx'
 
@@ -23,7 +24,7 @@ import Popover from './Popover.jsx'
 // row under the pointer (`hot`) rings its dot with just his face and surname, so the chart
 // stays in view as the table is read. A click opens his card. Under it: the season,
 // both medians, how many players, and how many are in the top right.
-// TEAMS in its header groups them (teamsOf): each team's logo at its players' minutes-weighted
+// TEAMS (the page's switch) groups them (teamsOf): each team's logo at its players' minutes-weighted
 // average, the dots ash behind (a player's dot or row answers nothing). A logo under the pointer lights
 // its players white with a hairline from the logo to each, and the strip under the chart
 // becomes that team's; a click on a logo keeps it lit. Turning TEAMS on gathers them (GATHER):
@@ -158,16 +159,17 @@ function Mark({ p, cx, cy, color, onEnter, onLeave, onClick }) {
 const stintsOf = p => Object.entries(minutesBy(p)).filter(([team]) => /^[A-Z]{3}$/.test(team || ''))
 const playsFor = (p, team) => stintsOf(p).some(([t]) => t === team)
 
-// The live dots by team: each team's players and its minutes-weighted average on each axis,
-// in the axes' own units, and each player's weight in it (`share`, by id: his minutes there
-// over the team's).
-const teamsOf = pts => {
+// The live dots by team, for the teams in the table (`clubs`: lib/board.js teamBoard, the rows
+// its table has): each team's players, its values on the axes, and each player's weight in it
+// (`share`, by id: his minutes there over the team's).
+const teamsOf = (pts, clubs, x, y) => {
   const by = new Map()
   for (const d of pts) for (const [team, mp] of stintsOf(d.p)) by.set(team, [...(by.get(team) || []), { d, mp: mp || 1e-6 }])
-  return [...by].map(([team, xs]) => {
+  return clubs.players.filter(c => by.has(c.team)).map(c => {
+    const xs = by.get(c.team)
     const sum = xs.reduce((a, x) => a + x.mp, 0)
-    return { team, ds: xs.map(x => x.d), share: new Map(xs.map(x => [x.d.p.id, x.mp / sum])), vx: xs.reduce((a, x) => a + x.mp * x.d.vx, 0) / sum, vy: xs.reduce((a, x) => a + x.mp * x.d.vy, 0) / sum }
-  })
+    return { team: c.team, ds: xs.map(x => x.d), share: new Map(xs.map(x => [x.d.p.id, x.mp / sum])), vx: valueOf(clubs, c, x), vy: valueOf(clubs, c, y) }
+  }).filter(t => t.vx !== null && t.vy !== null)
 }
 
 // The stats a board can chart: those with values in it (the last 30 days leave some out).
@@ -286,7 +288,7 @@ function Tip({ doc, d, x, y, left, top, note }) {
     <div style={{ position: 'absolute', left, top, width: TIP_W, pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', border: '1px solid #837d76', boxShadow: '0 10px 28px rgba(0,0,0,.55)', padding: 10, display: 'flex', flexDirection: 'column', gap: 9 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
         <span style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, border: '1px solid #544f4b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 9, color: DIM }}>
-          {p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={34} height={34} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : initials(p.name)}
+          {p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={34} height={34} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={p.team} />}
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
           <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.005em', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
@@ -312,22 +314,28 @@ function Mini({ p, left, top, flip }) {
   return (
     <div style={{ position: 'absolute', left, top, maxWidth: MINI_W, transform: flip ? 'translateX(-100%)' : 'none', pointerEvents: 'none', zIndex: 5, display: 'flex', alignItems: 'center', gap: 5, padding: '2px 7px 2px 2px', background: 'rgba(31, 29, 28, .94)', border: '1px solid #837d76' }}>
       <span style={{ width: 18, height: 18, flex: 'none', borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 7, color: DIM }}>
-        {p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={18} height={18} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : initials(p.name)}
+        {p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={18} height={18} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={p.team} />}
       </span>
       <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{surname(p)}</span>
     </div>
   )
 }
 
-export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, onPick, seasonLabel, marked, onUnmarkAll }) {
+export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, onPick, seasonLabel, marked, onUnmarkAll, clubs }) {
+  const byTeam = !!clubs
   const box = useRef(null)
   const [size, setSize] = useState({ w: 480, h: 420 })
   const [hover, setHover] = useState(null)
-  const [byTeam, setByTeam] = useState(false)
   const [teamHover, setTeamHover] = useState(null)
   const [pinned, setPinned] = useState(null)
   // Set as TEAMS turns on: the gathering plays once, then its motes go.
   const [gather, setGather] = useState(false)
+  const [wasByTeam, setWasByTeam] = useState(byTeam)
+  if (byTeam !== wasByTeam) {
+    setWasByTeam(byTeam)
+    setGather(byTeam && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setPinned(null)
+  }
   // TREND: the least-squares line through the filtered players (Y on X, each counting the
   // same) over the chart as it is, its r by the legend. Drawn on the chart's own axes (each
   // half from its median, some in √), it bends where those do.
@@ -395,8 +403,8 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const at = run && run.find(p => p.id === key)
   const hv = key && (byId.get(key) || (at && valueOf(doc, at, x) !== null && valueOf(doc, at, y) !== null && { p: at, vx: valueOf(doc, at, x), vy: valueOf(doc, at, y) }))
   const trail = hv && run && run.length > 1 ? [...run].sort((a, b) => (a.season < b.season ? -1 : 1)).map(p => ({ p, vx: valueOf(doc, p, x), vy: valueOf(doc, p, y) })).filter(d => d.vx !== null && d.vy !== null) : null
-  const teams = useMemo(() => (byTeam ? teamsOf(pts.filter(d => shown.has(d.p.id))) : []), [byTeam, pts, shown])
-  const lit = byTeam ? teamHover || pinned : null
+  const teams = useMemo(() => (clubs ? teamsOf(pts.filter(d => shown.has(d.p.id)), clubs, x, y) : []), [clubs, pts, shown, x, y])
+  const lit = byTeam ? teamHover || (hot && hot.split('|')[0]) || pinned : null
   const litTeam = teams.find(t => t.team === lit)
   const faces = litTeam ? facesOf(litTeam.ds, px, py, radius, { x: px(litTeam.vx), y: py(litTeam.vy) }, w, h) : []
   // Marked players on the board, each one's tile on his point or pushed just off it. Under
@@ -455,12 +463,8 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={x} set={v => setAxis('x', v)} />
         <AxisPicker doc={doc} axis="Y" value={y} set={v => setAxis('y', v)} />
-        {/* Two ways to read the chart, either or both: each team as a point, and the fit line. */}
         <div role="group" aria-label="Chart overlays" style={{ marginLeft: 'auto', display: 'flex', border: `1px solid ${EDGE}`, flex: 'none' }}>
-          <button type="button" data-tour="teams" aria-pressed={byTeam} onClick={() => { setGather(!byTeam && !window.matchMedia('(prefers-reduced-motion: reduce)').matches); setByTeam(v => !v); setPinned(null) }} title="Each team at its players' minutes-weighted average" style={modeKey(byTeam)}>
-            TEAMS<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.1" /><circle cx="6" cy="3.9" r="1.15" fill="currentColor" /><circle cx="4" cy="7.4" r="1.15" fill="currentColor" /><circle cx="8" cy="7.4" r="1.15" fill="currentColor" /></svg>
-          </button>
-          <button type="button" aria-pressed={trend} onClick={() => setTrend(v => !v)} title={`Least-squares line: who has more ${y} than his ${x} predicts, or less`} style={{ ...modeKey(trend), borderLeft: `1px solid ${EDGE}` }}>
+          <button type="button" aria-pressed={trend} onClick={() => setTrend(v => !v)} title={`Least-squares line: who has more ${y} than his ${x} predicts, or less`} style={modeKey(trend)}>
             TREND<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1v9.5H11" fill="none" stroke="currentColor" strokeWidth="1.1" opacity=".6" /><path d="M3.5 8.5L10.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
           </button>
         </div>

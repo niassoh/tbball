@@ -99,7 +99,7 @@ export const boardOver = (docs, { each = false, run = null } = {}) => {
   const teams = [...new Set(docs.flatMap(d => d.teams.map(t => t.team)))]
   let rows
   if (each && !run) {
-    rows = docs.flatMap(d => d.teams.map(t => ({ team: t.team, name: t.name, id: `${t.team}|${d.season}`, season: d.season, span: shortSeason(d.season), v: labels.map(l => valueIn(d, t, l)), p: labels.map(l => { const k = d.labels.indexOf(l); return k < 0 ? null : t.p[k] ?? null }) })))
+    rows = docs.flatMap(d => d.teams.map(t => ({ team: t.team, name: t.name, id: `${t.team}|${d.season}`, season: d.season, span: shortSeason(d.season), v: labels.map(l => valueIn(d, t, l)), was: t.was && labels.map(l => t.was[d.labels.indexOf(l)] ?? null), p: labels.map(l => { const k = d.labels.indexOf(l); return k < 0 ? null : t.p[k] ?? null }) })))
   } else {
     const spans = run ? docs.slice(0, Math.max(0, docs.length - run + 1)).map((_, i) => docs.slice(i, i + run)) : [docs]
     rows = spans.flatMap(span => teams.filter(team => !run || span.every(d => d.teams.some(t => t.team === team))).map(team => over(team, span)))
@@ -129,14 +129,15 @@ export const teamChange = (now, prev) => {
   const minus = (a, b) => (a === null || a === undefined || b === null || b === undefined ? null : a - b)
   const teams = now.teams.filter(t => before.has(t.team)).map(t => ({
     ...t,
-    v: now.labels.map((l, k) => (SUMMED.has(l) ? t.v[k] : minus(t.v[k], valueIn(prev, before.get(t.team), l))))
+    v: now.labels.map((l, k) => (SUMMED.has(l) ? t.v[k] : minus(t.v[k], valueIn(prev, before.get(t.team), l)))),
+    was: now.labels.map(l => valueIn(prev, before.get(t.team), l))
   }))
   const pools = now.labels.map((_, k) => teams.map(t => t.v[k]))
   const some = l => pools[now.labels.indexOf(l)].some(x => x !== null && x !== undefined)
   return {
     ...now,
     groups: now.groups.map(g => ({ ...g, stats: g.stats.filter(some) })).filter(g => g.stats.length),
-    stats: Object.fromEntries(now.labels.map(l => [l, SUMMED.has(l) ? now.stats[l] : { ...now.stats[l], relative: true }])),
+    stats: Object.fromEntries(now.labels.map(l => [l, SUMMED.has(l) ? now.stats[l] : { ...now.stats[l], relative: true, signed: !!now.stats[l].relative }])),
     league: Object.fromEntries(now.labels.map(l => [l, SUMMED.has(l) ? now.league[l] ?? null : minus(now.league[l], prev.league[l])])),
     teams: teams.map(t => ({ ...t, p: t.v.map((x, k) => percentileOf(x, pools[k], !!now.stats[now.labels[k]].lowerBetter)) }))
   }

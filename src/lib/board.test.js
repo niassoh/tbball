@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fmt } from './format.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, percentileOf, qualified, rowOn, seasonChange, seasonsBefore, singleYear, stintsOf, withPlayer } from './board.js'
+import { behind, bestEras, combined, combinedDelta, eachSeason, eras, peakRows, percentileOf, qualified, rowOn, seasonChange, seasonsBefore, singleYear, stintsOf, teamBoard, withPlayer, withWas } from './board.js'
 import { ranked } from './leaderboard.js'
 
 // Two seasons' documents: BPM, and C&S 3% weighted by C&S 3s/36.
@@ -12,6 +12,15 @@ const s1 = doc('2023-24', [P('a', 1000, [2, 40, 1]), P('b', 2000, [0, 30, 4])])
 const s2 = doc('2024-25', [P('a', 3000, [6, 30, 3]), P('c', 500, [-1, null, 0])])
 
 describe('board', () => {
+  test('by team, players average by their minutes there, a shooting stat by its attempts too', () => {
+    const b = teamBoard(s1, [...s1.players, P('d', 1000, [6, 50, 5], { team: '2 TM', teams: ['BOS', 'LAC'], splits: [{ team: 'BOS', gp: 3, mp: 250 }, { team: 'LAC', gp: 7, mp: 750 }] })])
+    const [bos, lac] = ['BOS', 'LAC'].map(t => b.players.find(p => p.id === t))
+    expect([bos.gp, bos.mp, lac.gp, lac.mp]).toEqual([3, 3250, 1, 750])
+    expect(bos.v[0]).toBeCloseTo((2 * 1000 + 6 * 250) / 3250)
+    expect(bos.v[1]).toBeCloseTo((40 * 1000 + 30 * 8000 + 50 * 1250) / 10250)
+    expect([lac.v[0], lac.p[0], bos.p[0]]).toEqual([6, 50, 0])
+    expect(lac.members.map(p => [p.slug, p.gp, p.mp])).toEqual([['d', 7, 750]])
+  })
   test('a peak is each player’s best season in the ranked stat, another stat’s another season', () => {
     const b = eachSeason([s1, s2])
     const peak = (l, fits) => peakRows(ranked(b, b.players, l), p => p.slug, fits).map(p => p.id)
@@ -190,6 +199,22 @@ describe('board', () => {
     expect(d.type).toBe('delta')
     // At the top half by minutes, c (100 minutes before) qualifies only now and b only before.
     expect(seasonChange(now, before, 0.5).players.map(p => p.id)).toEqual(['a'])
+  })
+
+  test('behind a change: the two values, signed as the stat is, window stats season against season', () => {
+    const at = (season, players) => ({ season, type: 'regular', labels: ['BPM', 'C&S 3%', '1yr C&S 3%', 'Age'], stats: { BPM: { dec: 1, relative: true }, 'C&S 3%': { dec: 1, years: 3 }, '1yr C&S 3%': { dec: 1 }, Age: { dec: 1, neutral: true } }, groups: [], players })
+    const before = at('2023-24', [P('a', 2000, [-1, 30, 20, 24])])
+    const now = at('2024-25', [P('a', 2500, [4, 36, 40, 25])])
+    const d = seasonChange(now, before, 1)
+    expect(behind(d, d.players[0], 'BPM')).toEqual(['−1.0', '+4.0'])
+    expect(behind(d, d.players[0], 'C&S 3%')).toEqual(['20.0', '40.0'])
+    expect(behind(d, d.players[0], 'Age')).toBe(null)
+    // One season's playoffs less its regular season, subtracted before it gets here.
+    const po = withWas({ ...now, type: 'delta', players: [P('a', 300, [2, 5, 5, 25])] }, before)
+    expect(behind(po, po.players[0], 'BPM')).toEqual(['−1.0', '+1.0'])
+    expect(behind(po, po.players[0], 'C&S 3%')).toEqual(['20.0', '25.0'])
+    const span = combinedDelta([{ ...now, type: 'playoffs' }], [{ ...before, season: '2024-25' }])
+    expect(behind(span, span.players[0], 'BPM')).toEqual(['−1.0', '+4.0'])
   })
 
   test('season change: a combined span against the seasons before it, set against his own there', () => {

@@ -3,6 +3,7 @@
 // `stats`, `groups`, and players with values `v` and percentiles `p` in label order),
 // each row with an `id` (his slug, or slug|season when a player has a row per season)
 // and the `season` it stands for (the span's last, for a combined row).
+import { fmt } from './format.js'
 import { quantile } from './leaderboard.js'
 import { SHOT_VOLUME, liftOver } from './span.js'
 import { mainRole } from './role.js'
@@ -186,6 +187,58 @@ const combineOne = (entries, labels, stats = {}) => {
   }
 }
 
+// The board by team (the Leaderboard's TEAMS): each team's row its players' averaged, by their
+// minutes there, a shooting stat by its attempts as well (SHOT_VOLUME; not on a board of
+// changes, whose attempts are changes too), Lonestar's minutes added up and its changes taken
+// from the averaged sides. A player who moved counts for each of his teams, at his values over
+// all of them. Percentiles are among the teams, `gp` is how many players a team has here, and
+// `members` are their rows, with their minutes there.
+export const teamBoard = (doc, players) => {
+  const by = new Map()
+  for (const p of players) {
+    for (const [team, mp] of Object.entries(stintsOf(p))) {
+      if (!/^[A-Z]{3}$/.test(team)) continue
+      const split = (p.splits || []).find(s => s.team === team)
+      by.set(team, [...(by.get(team) || []), { ...p, mp, gp: split ? split.gp : p.gp, share: p.mp ? mp / p.mp : 0 }])
+    }
+  }
+  const { labels, stats } = doc
+  const changes = !!doc.change || doc.type === 'delta'
+  const { vol } = columnsOf(doc, labels, stats)
+  const mean = (rows, of, weigh) => {
+    let sum = 0
+    let weight = 0
+    for (const p of rows) {
+      const x = of(p)
+      const w = weigh(p)
+      if (x === null || x === undefined || !w) continue
+      sum += x * w
+      weight += w
+    }
+    return weight ? sum / weight : null
+  }
+  const rows = [...by].map(([team, members]) => {
+    const v = labels.map((l, k) => {
+      const of = p => p.v[k]
+      if (changes || vol[k] === null) {
+        if (changes || !stats[l].sum) return mean(members, of, p => p.mp)
+        const there = members.filter(p => of(p) !== null)
+        return there.length ? there.reduce((a, p) => a + of(p) * p.share, 0) : null
+      }
+      return mean(members, of, p => (stats[l].weight ? p.share : p.mp) * (p.v[vol[k]] || 0))
+    })
+    if (!changes) {
+      labels.forEach((l, k) => {
+        if (!stats[l].diff) return
+        const [a, b] = stats[l].diff.map(x => v[labels.indexOf(x)])
+        v[k] = a === null || b === null ? null : a - b
+      })
+    }
+    return { id: team, slug: team, name: team, team, members, age: mean(members, p => p.age, p => p.mp), gp: new Set(members.map(p => p.slug)).size, mp: Math.round(members.reduce((a, p) => a + p.mp, 0)), v, p: [] }
+  })
+  return { ...doc, many: false, eras: undefined, players: ranked(labels, stats, rows) }
+}
+
 // How many of an ascending list sit below v (strict), or at or below it.
 const countBelow = (sorted, v, strict) => {
   let lo = 0
@@ -264,6 +317,32 @@ export const bestEras = (doc, x, y) => {
   return { ...doc, players: [...best.values()].map(b => b.p) }
 }
 
+// The two values behind a change, its earlier one first, as text (a Δ board's cell on hover):
+// each row carries what it was (`was`), and what it is is that and the change. Signed as the
+// stat itself is (`signed`), every change being. Null without them.
+export const behind = (doc, row, label) => {
+  const k = doc.labels.indexOf(label)
+  const was = row.was ? row.was[k] : null
+  const by = row.v[k]
+  const { signed } = doc.stats[label]
+  if (signed === undefined || was === null || was === undefined || by === null) return null
+  const stat = { ...doc.stats[label], relative: signed }
+  return [fmt(stat, was), fmt(stat, was + by)]
+}
+
+// A season's playoffs minus its regular season comes subtracted already: the regular season's
+// values (`regular`, its document) put on its rows, for `behind`.
+export const withWas = (doc, regular) => {
+  const rs = singleYear(regular)
+  const at = positionsOf(rs)
+  const rows = new Map(rs.players.map(p => [p.slug, p]))
+  return {
+    ...doc,
+    stats: Object.fromEntries(doc.labels.map(l => [l, rs.stats[l] && !KEPT.has(l) ? { ...doc.stats[l], signed: !!rs.stats[l].relative } : doc.stats[l]])),
+    players: doc.players.map(p => (rows.has(p.slug) ? { ...p, was: doc.labels.map(l => rows.get(p.slug).v[at.get(l)] ?? null) } : p))
+  }
+}
+
 // Playoffs minus regular season over a span, one row per playoff player: his combined
 // playoffs against his combined regular seasons in the same seasons (the runs' own
 // seasons), ranked among the changes; games and minutes are the playoffs'.
@@ -277,10 +356,10 @@ export const combinedDelta = (playoffDocs, regularDocs) => {
     if (!regular.length) continue
     const po = combineOne(runs, meta.labels)
     const rs = combineOne(regular, meta.labels)
-    players.push({ ...po, season: meta.season, v: po.v.map((x, k) => (meta.labels[k] === 'Age' ? x : x === null || rs.v[k] === null ? null : x - rs.v[k])), p: [] })
+    players.push({ ...po, season: meta.season, v: po.v.map((x, k) => (meta.labels[k] === 'Age' ? x : x === null || rs.v[k] === null ? null : x - rs.v[k])), was: rs.v, p: [] })
   }
   const last = regularDocs[regularDocs.length - 1]
-  const stats = Object.fromEntries(meta.labels.map(l => [l, { ...meta.stats[l], relative: true, years: last.stats[l] ? last.stats[l].years : null }]))
+  const stats = Object.fromEntries(meta.labels.map(l => [l, { ...meta.stats[l], relative: true, signed: l === 'Age' ? undefined : !!meta.stats[l].relative, years: last.stats[l] ? last.stats[l].years : null }]))
   return { ...meta, type: 'delta', combined: true, stats, players: ranked(meta.labels, stats, players) }
 }
 
@@ -310,9 +389,9 @@ export const seasonChange = (doc, prev, top) => {
       const then = b.v[at.get(l)] ?? null
       return KEPT.has(l) ? p.v[k] : p.v[k] === null || then === null ? null : p.v[k] - then
     })
-    return { ...p, id: p.slug, against: b.seasons ? [b.seasons[0], b.seasons[b.seasons.length - 1]] : [was.season, was.season], lit: undefined, stars: undefined, v, p: [] }
+    return { ...p, id: p.slug, against: b.seasons ? [b.seasons[0], b.seasons[b.seasons.length - 1]] : [was.season, was.season], lit: undefined, stars: undefined, v, was: now.labels.map(l => b.v[at.get(l)] ?? null), p: [] }
   })
-  const stats = Object.fromEntries(now.labels.map(l => [l, KEPT.has(l) ? now.stats[l] : { ...now.stats[l], relative: true }]))
+  const stats = Object.fromEntries(now.labels.map(l => [l, KEPT.has(l) ? now.stats[l] : { ...now.stats[l], relative: true, signed: !!now.stats[l].relative }]))
   return { ...now, type: 'delta', change: true, stats, players: ranked(now.labels, stats, players) }
 }
 

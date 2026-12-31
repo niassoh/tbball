@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
 import { agesText, liveAges } from './lib/age.js'
-import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, withPlayer } from './lib/board.js'
+import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, teamBoard, withPlayer, withWas } from './lib/board.js'
 import { MONO, thousands } from './lib/format.js'
 import { OWN, ranked, valueOf } from './lib/leaderboard.js'
 import { ROLES, hasRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
 import { seasonsBetween, seasonsBrief, shortSeason, spanYears } from './lib/seasons.js'
+import { ERAS, agesParam, filtersParam, readAges, readEach, readFilters, readShare, readSpan, spanParam } from './lib/view.js'
 import { useSeasonType } from './useSeasonType.js'
+import { useViewUrl } from './useViewUrl.js'
 import { useDragScroll } from './useDragScroll.js'
 import { useNewNav } from './useNewNav.js'
 import { TEAM_NAMES, teamColor } from './lib/teams.js'
@@ -72,6 +74,8 @@ const AXES = {
 // A group's sort to begin with where it isn't its first stat: Impact's is overall LIFT.
 const SORTS = { impact: 'LIFT' }
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+// What a row is.
+const ROWS = [['players', 'Players'], ['teams', 'Teams']]
 // A board longer than any one season's (eras, many seasons) comes in pages of PAGE rows.
 const LONG = 600
 const PAGE = 200
@@ -223,6 +227,7 @@ const FIRST_AGE = 25
 // (`cut`: the fewest a row on show has, as the MIN column reads them, to the hundred).
 const roundish = n => (n < 100 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100)
 const TOPS = [[1, 'All'], [0.75, 'Top 75%'], [0.5, 'Top 50%'], [0.25, 'Top 25%']]
+const SHARES = TOPS.map(([share]) => share)
 function Minutes({ top, cut, set, playoffs, bare }) {
   const least = top === 1 ? 'All minutes' : cut === null ? `Top ${top * 100}% by minutes` : `≈${thousands(roundish(cut))}+ minutes`
   return (
@@ -370,30 +375,33 @@ export default function Leaderboard() {
   // per player over the span; the minutes qualifier the reader picked (null: the view's
   // default, `top` below), cleared by a new span or a switch of mode or of runs.
   const [params] = useSearchParams()
-  const [span, setSpan] = useState(() => (params.get('season') ? { from: params.get('season'), to: params.get('season') } : null))
-  const [each, setEach] = useState(false)
-  const [chosenTop, setTop] = useState(null)
+  const [span, setSpan] = useState(() => readSpan(params.get('season')))
+  const [each, setEach] = useState(() => readEach(params.get('rows')))
+  const [chosenTop, setTop] = useState(() => readShare(params.get('minutes'), SHARES))
   // Season documents fetched so far, by kind and season (false: none for it).
   const [cache, setCache] = useState({})
-  // ?group=rim opens on that group (the Glossary's links); one it doesn't have, on the first.
-  // ?season=2024-25&role=Connector opens on that season with that role picked (a profile's role).
+  // Every pick opens as the address has it (?group=rim, the Glossary's links; ?season=2024-25
+  // &role=Connector, a profile's role) and is kept there (useViewUrl, below); a group or stat
+  // the board doesn't have gives way to the first.
   const start = params.get('group') || 'impact'
   const [group, setGroup] = useState(start)
-  const [sort, setSort] = useState({ label: SORTS[start] || null, reverse: false })
-  const [axes, setAxes] = useState({ x: (AXES[start] || [])[0], y: (AXES[start] || [])[1] })
-  const [team, setTeam] = useState(null)
+  const [sort, setSort] = useState({ label: params.get('sort') || SORTS[start] || null, reverse: params.has('reverse') })
+  const [axes, setAxes] = useState({ x: params.get('x') || (AXES[start] || [])[0], y: params.get('y') || (AXES[start] || [])[1] })
+  const [team, setTeam] = useState(params.get('team'))
+  // Rows by team, in the table and on the chart (lib/board.js teamBoard).
+  const [byTeam, setByTeam] = useState(params.has('teams'))
   const [role, setRole] = useState(() => (ROLES.includes(params.get('role')) ? params.get('role') : null))
-  const [find, setFind] = useState('')
+  const [find, setFind] = useState(params.get('find') || '')
   // On a phone the controls past the seasons fold behind one button (index.css .lb-more).
   const [more, setMore] = useState(false)
   const [picked, setPicked] = useState(null)
-  const [delta, setDelta] = useState(false)
-  const [recent, setRecent] = useState(false)
+  const [delta, setDelta] = useState(params.has('change'))
+  const [recent, setRecent] = useState(params.has('recent'))
   // Eras' length (3, 5 or 7 seasons), or null for seasons; the ages picked by age, or null.
-  const [era, setEra] = useState(null)
+  const [era, setEra] = useState(() => ERAS.find(n => String(n) === params.get('runs')) || null)
   const toggle = useCallback(k => setPicked(p => (p === k || (each === 'peak' && !era && p && p.split('|')[0] === k.split('|')[0]) ? null : k)), [each, era])
-  const [ages, setAges] = useState(null)
-  const [mode, setMode] = useState('raw')
+  const [ages, setAges] = useState(() => readAges(params.get('ages'), AGES))
+  const [mode, setMode] = useState(params.get('cells') === 'pctl' ? 'pctl' : 'raw')
   const [hot, setHot] = useState(null)
   const [chart, setChart] = useState(true)
   // The chart at twice the table's width instead of two-thirds of it (its rail's ‹ and ›).
@@ -429,9 +437,11 @@ export default function Leaderboard() {
     setHot(null)
   }
 
+  const wasPlayoffs = useRef(playoffs)
   useEffect(() => {
     let live = true
-    setTop(null)
+    if (wasPlayoffs.current !== playoffs) setTop(null)
+    wasPlayoffs.current = playoffs
     fetchLeaderboardSeasons(playoffs).then(d => {
       if (!live) return
       const list = d ? d.seasons : []
@@ -463,16 +473,17 @@ export default function Leaderboard() {
   // default: the top three-quarters for one playoff season, else the top half (one regular
   // season too: its sheet has no minutes floor).
   const top = chosenTop ?? (playoffs && !eraOn && !ageOn && !many ? 0.75 : 0.5)
-  const kinds = windowed ? ['recent'] : !playoffs ? ['regular'] : !delta || eraOn || ageOn ? ['playoffs'] : many && !each ? ['playoffs', 'regular'] : ['delta']
+  const kinds = windowed ? ['recent'] : !playoffs ? ['regular'] : !delta || eraOn || ageOn ? ['playoffs'] : many && !each ? ['playoffs', 'regular'] : ['delta', 'regular']
   // The regular season's Δ sets the span against the seasons before it: the one before each
   // of its seasons, or for a combined span as many as it has (`need`), off while the site
-  // doesn't have them all; none for runs, ages or the last 30 days.
+  // doesn't have them all; none for runs or ages. The last 30 days' sets them against their
+  // whole season.
   const counted = !playoffs && !windowed && !eraOn && !ageOn && inSpan.length > 0
   const need = many && !each ? inSpan.length : 1
-  const prior = counted ? seasonsBefore(seasons, inSpan[0], need) : []
+  const prior = windowed ? (seasons || []).slice(-1) : counted ? seasonsBefore(seasons, inSpan[0], need) : []
   const before = delta ? prior.length : 0
   const changeTop = before ? top : null
-  const wantedKey = windowed ? 'recent|window' : kinds.flatMap(kind => [...(before ? prior : []), ...inSpan].map(x => `${kind}|${x}`)).join()
+  const wantedKey = windowed ? `${before ? `regular|${prior[0]},` : ''}recent|window` : kinds.flatMap(kind => [...(before ? prior : []), ...inSpan].map(x => `${kind}|${x}`)).join()
   const missingKey = wantedKey ? wantedKey.split(',').filter(k => !(k in cache)).join() : ''
   useEffect(() => {
     if (!missingKey) return
@@ -508,7 +519,7 @@ export default function Leaderboard() {
     }
     // Over many seasons the shooting stats are each season's own: their rolling windows
     // would overlap.
-    const loaded = docsOf(wanted[0].split('|')[0])
+    const loaded = docsOf(wanted[0].split('|')[0]).map(d => (d.type === 'delta' && cache[`regular|${d.season}`] ? withWas(d, cache[`regular|${d.season}`]) : d))
     if (!loaded.length) return false
     const docs = loaded.length > 1 ? loaded.map(singleYear) : loaded
     // By age, each season keeps its players at those ages.
@@ -579,7 +590,7 @@ export default function Leaderboard() {
       return { ...row, mp: mp === null ? null : Math.round(mp) }
     }
   }, [board, ownMin])
-  const soloDoc = useMemo(() => (!doc || !team || !partOf ? doc : { ...doc, players: doc.players.map(p => (p.teams || []).includes(team) ? partOf(p, team) || p : p) }), [doc, team, partOf])
+  const soloDoc = useMemo(() => (!doc || !team || byTeam || !partOf ? doc : { ...doc, players: doc.players.map(p => (p.teams || []).includes(team) ? partOf(p, team) || p : p) }), [doc, team, byTeam, partOf])
   const cut = useMemo(() => {
     const ms = !doc || top >= 1 ? [] : doc.players.map(p => p.mp).filter(m => m !== null && m !== undefined)
     return ms.length ? ms.reduce((a, b) => Math.min(a, b)) : null
@@ -608,9 +619,9 @@ export default function Leaderboard() {
   const peak = many && !eraOn && each === 'peak'
   const teamDoc = useMemo(() => {
     if (!soloDoc || !peak || !soloDoc.many || !sortLabel) return soloDoc
-    const fits = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role))
+    const fits = p => (!team || byTeam || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role))
     return { ...soloDoc, players: peakRows(ranked(soloDoc, soloDoc.players, sortLabel), p => p.slug, fits) }
-  }, [soloDoc, peak, sortLabel, team, role])
+  }, [soloDoc, peak, sortLabel, team, byTeam, role])
   const pair = g && axesOf(g)
   // An axis on a stat with no values here (the last 30 days lack some) gives way too.
   const x = filled(axes.x) ? axes.x : pair && pair[0]
@@ -622,9 +633,9 @@ export default function Leaderboard() {
     const [ax, ay] = axesOf(next)
     setAxes({ x: ax, y: ay })
   }
-  const onSort = useCallback(l => setSort(s => ({ label: l, reverse: s.label === l ? !s.reverse : false })), [])
+  const onSort = useCallback(l => setSort(s => ({ label: l, reverse: sortLabel === l && !s.reverse })), [sortLabel])
   // Percentile filters by stat (label -> the top share kept), across groups and boards.
-  const [filters, setFilters] = useState({})
+  const [filters, setFilters] = useState(() => readFilters(params.getAll('top'), SHARES))
   const setFilter = useCallback((l, share) => setFilters(f => {
     const next = { ...f }
     if (share) next[l] = share
@@ -632,10 +643,31 @@ export default function Leaderboard() {
     return next
   }), [])
   const filtered = useMemo(() => new Set(Object.keys(filters)), [filters])
+  // The view, in the address (lib/view.js), what's the board's own left out.
+  const latest = seasons && seasons[seasons.length - 1]
+  const plainSort = g && (filled(SORTS[g.id]) ? SORTS[g.id] : g.stats.find(filled) || g.stats[0])
+  useViewUrl({
+    season: !windowed && !eraOn && !ageOn && span && (span.from !== latest || span.to !== latest) && spanParam(span),
+    recent: windowed && '1',
+    runs: eraOn && String(eraOn),
+    ages: ageOn && agesParam(ageOn),
+    rows: many && !eraOn && (each === 'peak' ? 'peak' : each && 'single'),
+    change: delta && (playoffs ? !eraOn && !ageOn : !!before) && '1',
+    minutes: chosenTop !== null && String(chosenTop * 100),
+    teams: byTeam && '1',
+    team, role, find: find.trim(),
+    group: g && g !== tabs[0] && g.id,
+    sort: sortLabel !== plainSort && sortLabel,
+    reverse: sort.reverse && '1',
+    top: filtersParam(filters),
+    x: pair && x !== pair[0] && x,
+    y: pair && y !== pair[1] && y,
+    cells: mode !== 'raw' && mode
+  }, !!doc && !loading)
   // A new season, group or sort starts the table at its top; only a new group (other
   // columns) starts it at its left as well, so a sort keeps the stats in view.
   const gid = g ? g.id : null
-  useEffect(() => { if (wrap.current) wrap.current.scrollTo({ top: 0 }) }, [span, playoffs, delta, windowed, each, eraOn, ageOn, top, gid, sortLabel, sort.reverse])
+  useEffect(() => { if (wrap.current) wrap.current.scrollTo({ top: 0 }) }, [span, playoffs, delta, windowed, each, eraOn, ageOn, top, gid, sortLabel, sort.reverse, byTeam])
   useEffect(() => { if (wrap.current) wrap.current.scrollTo({ left: 0 }) }, [gid])
 
   const q = fold(find.trim())
@@ -654,15 +686,30 @@ export default function Leaderboard() {
   const sieve = useMemo(() => (!teamDoc ? [] : Object.entries(filters).map(([l, share]) => [teamDoc.labels.indexOf(l), 100 - share * 100]).filter(([k]) => k >= 0)), [teamDoc, filters])
   const { rank, rows, shown } = useMemo(() => {
     if (!sorted) return { rank: new Map(), rows: [], shown: new Set() }
-    const keep = p => (!team || p.team === team || (p.teams || []).includes(team)) && (!role || hasRole(p.role, role)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)
+    // By team, only the role narrows the players averaged; the rest narrow the teams (clubs).
+    const keep = p => (!role || hasRole(p.role, role)) && (byTeam || ((!team || p.team === team || (p.teams || []).includes(team)) && (!q || fold(p.name).includes(q)) && sieve.every(([k, least]) => p.p[k] !== null && p.p[k] !== undefined && p.p[k] >= least)))
     const list = sorted.list.filter(keep)
     return { rank: sorted.rank, rows: list, shown: new Set(list.map(p => p.id)) }
-  }, [sorted, team, role, q, sieve])
+  }, [sorted, team, byTeam, role, q, sieve])
+  // The teams: ranked among them all, then those the team picked, the search (a team's name, or
+  // a player of its) and the columns' filters keep. Over a player's many rows, his one is the
+  // best in the sorted stat, with its years beside his name.
+  const clubs = useMemo(() => {
+    if (!byTeam || !teamDoc) return null
+    const board = teamBoard(teamDoc, rows)
+    const players = board.players.map(t => (!teamDoc.many && !teamDoc.eras ? t : { ...t, members: peakRows(ranked(teamDoc, t.members, sortLabel), p => p.slug).map(p => ({ ...p, era: p.era || [p.season, p.season] })) }))
+    const best = ranked(board, players, sortLabel)
+    const fits = t => (!team || t.team === team) && (!q || fold(`${TEAM_NAMES[t.team] || ''} ${t.team}`).includes(q) || t.members.some(p => fold(p.name).includes(q))) && sieve.every(([k, least]) => t.p[k] !== null && t.p[k] >= least)
+    return {
+      rank: new Map(best.map((t, i) => [t.id, valueOf(board, t, sortLabel) === null ? null : i + 1])),
+      doc: { ...board, players: (sort.reverse ? ranked(board, players, sortLabel, true) : best).filter(fits) }
+    }
+  }, [byTeam, teamDoc, rows, sortLabel, sort.reverse, team, q, sieve])
   // A long board (eras, many seasons) comes a page at a time, and the chart draws that page:
   // thousands of rows and dots at once make the table and chart crawl. A new list (another
   // sort, filter or span) starts at its first page.
   const [paging, setPaging] = useState({ rows: null, n: 0 })
-  const pages = rows.length > LONG ? Math.ceil(rows.length / PAGE) : 1
+  const pages = !byTeam && rows.length > LONG ? Math.ceil(rows.length / PAGE) : 1
   const pageN = paging.rows === rows ? Math.min(paging.n, pages - 1) : 0
   const drawn = useMemo(() => (pages > 1 ? rows.slice(pageN * PAGE, (pageN + 1) * PAGE) : rows), [rows, pages, pageN])
   useEffect(() => { if (wrap.current) wrap.current.scrollTo({ top: 0 }) }, [pageN])
@@ -727,8 +774,8 @@ export default function Leaderboard() {
         example: '**MINUTES** up top does the same for minutes, across the whole board.' },
       { title: 'More filters', target: ['.lb [data-tour="header-filters"]', '.lb [data-tour="display"]'],
         text: 'Up here: the **last 30 days**, **regular season or playoffs**, and **Δ VS PREV**, each value as its change from the season before.' },
-      { title: 'Teams', target: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], mark: ['.lb button[aria-label^="Team:"]', '.lb [data-tour="teams"]'], action: () => setChart(true),
-        text: '**Team** narrows the board to one team; **TEAMS** turns the chart into each team\'s average.' }
+      { title: 'Teams', target: ['.lb button[aria-label^="Team:"]', '.lb [aria-label="Rows"]'], mark: ['.lb button[aria-label^="Team:"]', '.lb [aria-label="Rows"]'],
+        text: '**Team** narrows the board to one team; **TEAMS** turns the table and chart into each team\'s average.' }
     ]
   }
 
@@ -752,7 +799,7 @@ export default function Leaderboard() {
         extra={<Eras era={eraOn} set={n => { setEra(n); setTop(null); if (n) setAges(null) }} playoffs={playoffs} />} />
     )
     : <Skel w={SEASONS_W} h={30} />
-  const deltaToggle = <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs}
+  const deltaToggle = <DeltaToggle on={delta && (playoffs ? !eraOn && !ageOn : !!before)} set={setDelta} disabled={playoffs ? !!eraOn || !!ageOn : !prior.length} playoffs={playoffs} recent={windowed}
     n={counted ? need : 1} lacking={counted && !prior.length ? { first: inSpan[0], earliest: seasons[0] } : null} />
   const categories = doc ? <Groups groups={tabs} active={tab} pick={choose} filtered={filtered} views={alts.length ? [[tab, 'Without top star'], ...alts.map(x => [x.id, 'Without top two', 'Top two'])] : []} view={g.id} room={newNav ? null : boardW} slot={catSlot} /> : null
   const games = playoffs ? 'playoffs' : recent ? 'recent' : 'regular'
@@ -786,6 +833,7 @@ export default function Leaderboard() {
             </> : <Skel w={330} h={14} />}
           </div>
           <span className="lbn-display" data-tour="display">
+            <ModeSwitch name="Rows" options={ROWS} mode={byTeam ? 'teams' : 'players'} setMode={v => setByTeam(v === 'teams')} height={26} />
             <ModeSwitch mode={mode} setMode={setMode} height={26} />
             {deltaToggle}
           </span>
@@ -825,6 +873,7 @@ export default function Leaderboard() {
           </label>
           {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={TEAM_W} h={30} />}
           {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={ROLE_W} h={30} />}
+          <ModeSwitch name="Rows" options={ROWS} mode={byTeam ? 'teams' : 'players'} setMode={v => setByTeam(v === 'teams')} />
           <ModeSwitch mode={mode} setMode={setMode} />
           {doc && <TourButton onClick={() => setTouring(true)} />}
         </span>
@@ -839,9 +888,9 @@ export default function Leaderboard() {
           {/* Many seasons (a long span, or eras' every one) fill it as they come in. */}
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
-            <LeaderTable doc={teamDoc} partOf={team ? null : partOf} group={g} rows={drawn} pager={pager} rank={rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
+            <LeaderTable doc={clubs ? clubs.doc : teamDoc} byTeam={byTeam} partOf={team ? null : partOf} group={g} rows={clubs ? clubs.doc.players : drawn} pager={pager} rank={clubs ? clubs.rank : rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
               picked={player ? player.id : picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
-            {!rows.length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'No players match'}</div>}
+            {!(clubs ? clubs.doc.players : rows).length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || (byTeam ? 'No teams match' : 'No players match')}</div>}
           </div>
           {/* The chart folded away: a rail at the table's right edge brings it back. */}
           {!chart && !player && (
@@ -865,7 +914,7 @@ export default function Leaderboard() {
             {player
               ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={teamDoc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
               : x && y
-                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} marked={marked} onUnmarkAll={unmarkAll} />
+                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} marked={marked} onUnmarkAll={unmarkAll} clubs={clubs && clubs.doc} />
                 : <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'Nothing to chart'}</div>}
           </div>}
         </div>

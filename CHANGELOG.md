@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard: PLAYERS | TEAMS, beside RAW | PCTL in place of the chart's own TEAMS button, makes the rows teams, on the chart too: each its players' average by minutes, shaded and ranked against the other teams. Click a team for its players. Search and the column filters then narrow the teams
 - Leaderboard: click AGE, GP or MIN to sort by it, either way round
 - Leaderboard: each player's team and position sit on a small line under his name in place of two columns, so more stats fit
 - Leaderboard, Team stats and Units: the address keeps what's picked (seasons, runs, ages, minutes, team, role, search, category, sort, column filters, chart axes, raw or percentile), so any view can be linked to

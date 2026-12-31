@@ -1,3 +1,4 @@
+import { ERAS } from '../lib/view.js'
 import { MONO } from '../lib/format.js'
 
 // The season picker's panel controls for a board over many seasons, the Leaderboard's
@@ -28,7 +29,6 @@ export function Each({ each, set, tips = ['A row for each of his seasons', 'His 
 // playoff runs. A lit length again, or a season picked on the strip, goes back to seasons.
 // On the Leaderboard, turning runs on sets the minutes qualifier to the top half. `who`:
 // whose runs (the Team board's, a team's).
-const ERAS = [3, 5, 7]
 export function Eras({ era, set, playoffs = false, who = 'player' }) {
   const rule = <span style={{ flex: 1, height: 1, background: EDGE }} />
   return (

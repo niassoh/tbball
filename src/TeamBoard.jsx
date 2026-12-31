@@ -3,11 +3,12 @@ import { useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchTeamboard, fetchTeamboardSeasons } from './api.js'
 import { MONO, fmt, heat, ord, thousands } from './lib/format.js'
 import { ranked } from './lib/leaderboard.js'
-import { peakRows, seasonsBefore } from './lib/board.js'
+import { behind, peakRows, seasonsBefore } from './lib/board.js'
 import { seasonsBetween, seasonsBrief, shortSeason } from './lib/seasons.js'
 import { asset } from './lib/static.js'
 import { boardOver, placeOf, teamChange, tiedOf, trophiesOf } from './lib/teamboard.js'
 import { UNIT_GROUPS, minutesCut } from './lib/unitsView.js'
+import { ERAS, readEach, readShare, readSpan, spanParam } from './lib/view.js'
 import Games from './components/Games.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
@@ -20,10 +21,12 @@ import SiteNav from './components/SiteNav.jsx'
 import TeamCard from './components/TeamCard.jsx'
 import Popover from './components/Popover.jsx'
 import UnitsBoard from './components/UnitsBoard.jsx'
+import { useDeltaCells } from './useDeltaCells.js'
 import { useDragScroll } from './useDragScroll.js'
 import { useLeagueUnits } from './useLeagueUnits.js'
 import { useNewNav } from './useNewNav.js'
 import { useSeasonType } from './useSeasonType.js'
+import { useViewUrl } from './useViewUrl.js'
 
 // The Team board: each team's season from the team sheet (thinking-bball
 // lib/teamboard.js), 1996-97 on (the Units page 2013-14 on, the seasons with units), the
@@ -91,14 +94,21 @@ const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, te
 // The rank's column, as wide as the held team column sits from the left (index.css .tb-hold).
 const RANK = { width: 30, minWidth: 30, maxWidth: 30, boxSizing: 'border-box', textAlign: 'center', padding: 0 }
 
+// The team's and record's columns, the same in every group.
+const TEAM = { width: 172, minWidth: 172, maxWidth: 172, boxSizing: 'border-box' }
+const WL = { width: 58, minWidth: 58, maxWidth: 58, boxSizing: 'border-box' }
 // Wins and losses read together, in the W–L column.
-const RECORD = ['Wins', 'Losses']
+const RECORD = ['Wins', 'Losses', 'Wins last month', 'Losses last month']
+// The record beside a group's stats: Last Month's is that month's own.
+const recordOf = id => (id === 'last-month' ? RECORD.slice(2) : RECORD.slice(0, 2))
 const UNIT_SIZES = [2, 3, 4, 5]
 // UNITS' minutes qualifier, as the Leaderboard's MIN: all the league's units in the pool
 // (lib/unitsView.js minutesCut), or the top half, quarter or tenth of them by minutes
 // (a tenth, so a season's strictest asks well past the league floor). `cut`: what the pick asks, in minutes.
 const TOPS = [[1, 'All'], [0.5, 'Top 50%'], [0.25, 'Top 25%'], [0.1, 'Top 10%']]
 const UNIT_TOP = 0.5
+// What the board's first sorted by: the sheet's best read of how good a team is.
+const BEST = 'Adjusted Win Pace'
 function UnitMinutes({ top, set, cut, bare }) {
   return (
     <Popover name={`Unit minutes: ${top === 1 ? 'all' : `top ${top * 100}%`}`} minWidth={240} width={bare ? undefined : 94} trigger={bare ? (top === 1 ? 'All minutes' : cut ? `${thousands(Math.round(cut))}+ minutes` : `Top ${top * 100}% by minutes`) : <><span style={{ ...label, fontWeight: 400 }}>Min</span>{top === 1 ? 'All' : `${top * 100}%`}</>}>
@@ -131,15 +141,26 @@ function SizeSelect({ k, set }) {
 }
 // RAW | RANK: a cell's value, or its place among the 30 ("1st", "4th", a shared one "T-6th").
 const MODES = [['raw', 'Raw'], ['rank', 'Rank']]
+// The play types' columns by play: [name, [[stat, its own part]]], "Def Iso-Post Share" and
+// "Def Iso-Post PPC" as Iso-Post's Share and PPC (the tab says whose).
+const PLAY_H = 23
+const playsOf = stats => {
+  const plays = new Map()
+  for (const l of stats) {
+    const [, name, part] = /^(?:Def )?(.+) (\S+)$/.exec(l) || [null, l, l]
+    plays.set(name, [...(plays.get(name) || []), [l, part]])
+  }
+  return [...plays]
+}
+
 // A row of the table; memoized, so a hover redraws only the rows it lights and unlights
 // (hundreds over a span or runs).
-const Row = memo(function Row({ t, doc, shown, sortLabel, rankView, on, rank, setHot, onPick }) {
+const Row = memo(function Row({ t, doc, gid, shown, sortLabel, rankView, on, rank, setHot, onPick }) {
   const at = l => doc.labels.indexOf(l)
-  const wins = at('Wins')
-  const losses = at('Losses')
+  const [wins, losses] = recordOf(gid).map(at)
   const stat = l => ({ ...doc.stats[l], relative: !!doc.stats[l].relative || RELATIVE.test(l) })
   return (
-    <tr key={t.id} className="lb-row" aria-selected={on} onMouseEnter={() => setHot(t.id)} onMouseLeave={() => setHot(null)} onClick={() => onPick(t.id)} style={{ cursor: 'pointer' }}>
+    <tr key={t.id} data-id={t.id} className="lb-row" aria-selected={on} onMouseEnter={() => setHot(t.id)} onMouseLeave={() => setHot(null)} onClick={() => onPick(t.id)} style={{ cursor: 'pointer' }}>
       <td className="tb-hold" style={{ ...td, ...RANK, zIndex: 1, color: DIM, fontSize: 11 }}>{rank}</td>
       <td className="tb-hold" style={{ ...td, zIndex: 1, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
@@ -156,7 +177,7 @@ const Row = memo(function Row({ t, doc, shown, sortLabel, rankView, on, rank, se
         const p = t.p[at(l)]
         const shade = v === null || p === null ? undefined : doc.stats[l].neutral ? plain(p) : heat(p)
         return (
-          <td key={l} style={{ ...td, background: shade, color: v === null ? FAINT : INK, fontWeight: sortLabel === l ? 600 : 400 }}>
+          <td key={l} data-cell={l} style={{ ...td, background: shade, color: v === null ? FAINT : INK, fontWeight: sortLabel === l ? 600 : 400 }}>
             {v === null ? '—' : rankView ? `${tiedOf(doc, t, l) ? 'T-' : ''}${ord(placeOf(doc, t, l))}` : fmt(stat(l), v)}
           </td>
         )
@@ -172,29 +193,43 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
   const rank = useMemo(() => new Map(ranked(doc, doc.teams, sort.label).map((t, i) => [t.id, i + 1])), [doc, sort.label])
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 8px 6px', borderBottom: `1px solid ${RULE}`, background: '#262422', textAlign: 'right', verticalAlign: 'bottom' }
   const foot = { ...td, position: 'sticky', bottom: 0, zIndex: 2, background: '#2c2a28', borderTop: `1px solid ${EDGE}`, borderBottom: 0 }
+  // The play types' tabs: each play once, bracketed over its columns.
+  const plays = /playtype$/.test(group.id) && playsOf(shown)
+  const over = plays ? { rowSpan: 2 } : {}
+  const statHead = (l, short) => {
+    const on = sort.label === l
+    return (
+      <th key={l} style={{ ...head, ...(short && { top: PLAY_H, height: 46 - PLAY_H, padding: '3px 8px 6px' }), minWidth: 72, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none' }} aria-sort={on ? (sort.reverse ? 'ascending' : 'descending') : 'none'}>
+        <button type="button" className="lb-head-cell" onClick={() => onSort(l)} aria-label={short && l} title={[doc.stats[l].desc, on ? 'Sorted best first; click for worst first' : 'Sort by this stat, best first'].filter(Boolean).join(' · ')}
+          style={{ ...label, display: 'inline-flex', alignItems: 'flex-end', gap: 3, maxWidth: 96, padding: 0, border: 0, background: 'transparent', color: on ? INK : DIM, textAlign: 'right', lineHeight: 1.25, whiteSpace: 'normal', cursor: 'pointer' }}>
+          {short || l.replace(/ last month$/, '')}<span aria-hidden="true" style={{ width: 7, flex: 'none', color: INK }}>{on ? (sort.reverse ? '↑' : '↓') : ''}</span>
+        </button>
+      </th>
+    )
+  }
+  const body = useDeltaCells((id, l) => {
+    const t = rows.find(x => x.id === id)
+    return t ? behind(RELATIVE.test(l) && doc.change ? { ...doc, stats: { [l]: { ...doc.stats[l], signed: true } } } : doc, t, l) : null
+  })
   return (
     <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr>
-          <th className="tb-hold" style={{ ...head, ...RANK, zIndex: 3, padding: '15px 0 6px' }}><span style={label}>#</span></th>
-          <th className="tb-hold" style={{ ...head, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
-          <th style={{ ...head, width: '1%' }}><span style={label}>W–L</span></th>
-          {shown.map(l => {
-            const on = sort.label === l
-            return (
-              <th key={l} style={{ ...head, minWidth: 72, boxShadow: on ? `inset 0 -2px 0 ${INK}` : 'none' }} aria-sort={on ? (sort.reverse ? 'ascending' : 'descending') : 'none'}>
-                <button type="button" className="lb-head-cell" onClick={() => onSort(l)} title={[doc.stats[l].desc, on ? 'Sorted best first; click for worst first' : 'Sort by this stat, best first'].filter(Boolean).join(' · ')}
-                  style={{ ...label, display: 'inline-flex', alignItems: 'flex-end', gap: 3, maxWidth: 96, padding: 0, border: 0, background: 'transparent', color: on ? INK : DIM, textAlign: 'right', lineHeight: 1.25, whiteSpace: 'normal', cursor: 'pointer' }}>
-                  {l}<span aria-hidden="true" style={{ width: 7, flex: 'none', color: INK }}>{on ? (sort.reverse ? '↑' : '↓') : ''}</span>
-                </button>
-              </th>
-            )
-          })}
+          <th {...over} className="tb-hold" style={{ ...head, ...RANK, zIndex: 3, padding: '15px 0 6px' }}><span style={label}>#</span></th>
+          <th {...over} className="tb-hold" style={{ ...head, ...TEAM, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
+          <th {...over} style={{ ...head, ...WL }}><span style={label}>W–L</span></th>
+          {plays ? plays.map(([name, stats]) => (
+            <th key={name} scope="colgroup" colSpan={stats.length} style={{ ...head, height: PLAY_H, padding: '6px 6px 0', borderBottom: 0, textAlign: 'center' }}>
+              <span style={{ ...label, display: 'block', color: '#c9c3bc', whiteSpace: 'nowrap', lineHeight: '13px' }}>{name}</span>
+              <span aria-hidden="true" style={{ display: 'block', height: 3, border: `1px solid ${EDGE}`, borderBottom: 0 }} />
+            </th>
+          )) : shown.map(l => statHead(l))}
         </tr>
+        {plays && <tr>{plays.flatMap(([, stats]) => stats.map(([l, short]) => statHead(l, short)))}</tr>}
       </thead>
-      <tbody>
+      <tbody ref={body}>
         {rows.map(t => (
-          <Row key={t.id} t={t} doc={doc} shown={shown} sortLabel={sort.label} rankView={rankView} on={t.id === hot || t.id === picked} rank={rank.get(t.id)} setHot={setHot} onPick={onPick} />
+          <Row key={t.id} t={t} doc={doc} gid={group.id} shown={shown} sortLabel={sort.label} rankView={rankView} on={t.id === hot || t.id === picked} rank={rank.get(t.id)} setHot={setHot} onPick={onPick} />
         ))}
       </tbody>
       <tfoot>
@@ -213,12 +248,11 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
 
 export default function TeamBoard() {
   const [params, setParams] = useSearchParams()
-  const [opening] = useState(() => params.get('season'))
+  const [opening] = useState(() => readSpan(params.get('season')))
   const [made, setDoc] = useState(null)
-  const [group, setGroup] = useState('overview')
-  // Ranked by luck-adjusted win pace to begin with: the sheet's best read of how good a team is.
-  const [sort, setSort] = useState({ label: 'Adjusted Win Pace', reverse: false }) // a past season, without one: its first stat (`by`)
-  const [mode, setMode] = useState('raw')
+  const [group, setGroup] = useState(params.get('group') || 'overview')
+  const [sort, setSort] = useState({ label: params.get('sort') || BEST, reverse: params.has('reverse') }) // a past season, without one: its first stat (`by`)
+  const [mode, setMode] = useState(params.get('cells') === 'rank' ? 'rank' : 'raw')
   const [hot, setHot] = useState(null)
   const [picked, setPicked] = useState(() => params.get('team'))
   const close = useCallback(() => setPicked(null), [])
@@ -229,9 +263,9 @@ export default function TeamBoard() {
   const playoffs = inPlayoffs && !unitsMode
   const newNav = useNewNav()
   const navigate = useNavigate()
-  const [unitK, setUnitK] = useState(3)
-  const [unitGroup, setUnitGroup] = useState('overview')
-  const [unitTop, setUnitTop] = useState(UNIT_TOP)
+  const [unitK, setUnitK] = useState(() => UNIT_SIZES.find(k => String(k) === params.get('size')) || 3)
+  const [unitGroup, setUnitGroup] = useState(() => (UNIT_GROUPS.find(x => x.id === params.get('group')) || UNIT_GROUPS[0]).id)
+  const [unitTop, setUnitTop] = useState(() => readShare(params.get('minutes'), TOPS.map(([s]) => s)) || UNIT_TOP)
   const unitsOf = unitsMode ? params.get('team') : null
   const setUnitsOf = useCallback(team => setParams(p => {
     const next = new URLSearchParams(p)
@@ -248,18 +282,18 @@ export default function TeamBoard() {
   // The span on show; over many seasons a row per team-season (`each`) or one per team;
   // runs' length (3, 5 or 7), or null for the span.
   const [span, setSpan] = useState(null)
-  const [each, setEach] = useState(false)
-  const [era, setEra] = useState(null)
+  const [each, setEach] = useState(() => readEach(params.get('rows')))
+  const [era, setEra] = useState(() => ERAS.find(n => String(n) === params.get('runs')) || null)
   const toggle = useCallback(k => setPicked(p => (p === k || (each === 'peak' && !era && p && p.split('|')[0] === k.split('|')[0]) ? null : k)), [each, era])
-  const [delta, setDelta] = useState(false)
+  const [delta, setDelta] = useState(params.has('change'))
   // Season documents fetched so far, by season, a postseason's under po|season (false: none for it).
   const [docs, setDocs] = useState({})
   const keyOf = s => (playoffs ? `po|${s}` : s)
   useEffect(() => {
     Promise.all([fetchTeamboardSeasons(), fetchTeamboardSeasons(true)]).then(([d, po]) => {
       setIndex({ ...d, playoffs: po.seasons })
-      const start = d.seasons.includes(opening) ? opening : d.seasons[d.seasons.length - 1]
-      setSpan({ from: start, to: start })
+      const last = d.seasons[d.seasons.length - 1]
+      setSpan(opening && d.seasons.includes(opening.from) && d.seasons.includes(opening.to) ? opening : { from: last, to: last })
     }, () => setDoc(false))
   }, [opening])
   // Onto the Units page or the playoffs, a span past either end of their seasons is held to them.
@@ -303,7 +337,7 @@ export default function TeamBoard() {
   const g = made ? made.groups.find(x => x.id === group) || made.groups[0] : null
   // A group the view lacks (Last month over many seasons) falls back to the first; so does
   // its sort.
-  const by = g && g.stats.includes(sort.label) ? sort : g && { label: g.stats.find(l => !['Wins', 'Losses'].includes(l)), reverse: false }
+  const by = g && g.stats.includes(sort.label) ? sort : g && { label: g.stats.find(l => !RECORD.includes(l)), reverse: false }
   // PEAK: each team at its best season in the sorted stat, the open card following it there.
   const peak = wanted.length > 1 && !era && each === 'peak'
   const peakBy = peak && by ? by.label : null
@@ -325,10 +359,20 @@ export default function TeamBoard() {
   // Dragged sideways like the Leaderboard's.
   const wrap = useRef(null)
   useDragScroll(wrap, !!doc && !unitsMode)
+  // The view, in the address (lib/view.js), what's the board's own left out: the seasons, or
+  // runs; the rows, group, sort and cells, and the open card (`team`); on the Units page, the
+  // units' own picks, its card there already (setUnitsOf).
+  const latest = seasons && seasons[seasons.length - 1]
+  const seasonParam = span && (span.from !== latest || span.to !== latest) && spanParam(span)
+  const plainSort = g && (g.stats.includes(BEST) ? BEST : g.stats.find(l => !RECORD.includes(l)))
+  useViewUrl(unitsMode
+    ? { season: seasonParam, group: unitGroup !== UNIT_GROUPS[0].id && unitGroup, size: unitK !== 3 && String(unitK), minutes: unitTop !== UNIT_TOP && String(unitTop * 100) }
+    : { season: !era && seasonParam, runs: era && String(era), rows: wanted.length > 1 && !era && (each === 'peak' ? 'peak' : each && 'single'), change: changing && '1', group: g && g !== made.groups[0] && g.id,
+        sort: by && (by.reverse || by.label !== plainSort) && by.label, reverse: by && by.reverse && '1', cells: mode !== 'raw' && mode, team: row && row.id }, !!doc && !!span)
   const choose = id => {
     const next = doc.groups.find(x => x.id === id)
     setGroup(id)
-    if (!next.stats.includes(sort.label)) setSort({ label: next.stats.find(l => !['Wins', 'Losses'].includes(l)), reverse: false })
+    if (!next.stats.includes(sort.label)) setSort({ label: next.stats.find(l => !RECORD.includes(l)), reverse: false })
   }
   const seasonsBox = seasons && span
     ? (
@@ -398,7 +442,7 @@ export default function TeamBoard() {
               : <TeamScatter doc={doc} hot={hot} setHot={setHot} onPick={setPicked} />}
           </div>
           <div ref={wrap} className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
-            <Table doc={doc} group={g} sort={by} onSort={l => setSort(s => ({ label: l, reverse: s.label === l ? !s.reverse : false }))} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={row ? row.id : picked} onPick={toggle} />
+            <Table doc={doc} group={g} sort={by} onSort={l => setSort({ label: l, reverse: by.label === l && !by.reverse })} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={row ? row.id : picked} onPick={toggle} />
           </div>
         </div>
       )}

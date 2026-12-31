@@ -9,18 +9,19 @@ import SiteNav from './components/SiteNav.jsx'
 import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, rankIn, siteFinder, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { searchInMode } from './lib/mode.js'
+import NoFace from './components/NoFace.jsx'
 import { asset } from './lib/static.js'
 import { teamColor } from './lib/teams.js'
 import { useSeasonType } from './useSeasonType.js'
 
-// HISTORICAL LIFT (/peaks, HISTORICAL in the nav): every player since 1964-65 by his best season, his best 3, 5 or 7 in a row or his
+// HISTORICAL LIFT (/historical, HISTORICAL in the nav): every player since 1964-65 by his best season, his best 3, 5 or 7 running or his
 // career, over Ben's historical LIFT. The header is the first three and the best careers in the
 // stat until a row is pointed at (or scrolled to the top): then the faces turn till he's in
 // front, his team's logo faint behind him, and the chart is his career, the part the row is of
 // lit. On a touch screen a finger along his career moves through it. The table is each player's
 // best in the column it's sorted by, so another sort can bring up other seasons; clicking a
 // row opens every season he has.
-const COLS = [[HLIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [LIFT, 'LIFT', '1996–97 on'], [CORP, 'CORP', 'one season'],
+const COLS = [[HLIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [LIFT, 'LIFT', '1996–97 on'], [CORP, 'CORP'],
   [PTS, 'PTS/75'], [RTS, 'rTS%', 'vs league'], [ORB, 'ORB%'], [DRB, 'DRB%'], [TOV, 'TOV%'], [RORB, 'rORB%', 'vs league'], [RDRB, 'rDRB%', 'vs league'], [RTOV, 'rTOV%', 'vs league']]
 // Those with the rank in their league beside them.
 const RANKED = new Set([HLIFT, OFF, DEF, LIFT])
@@ -82,8 +83,19 @@ const tint = team => {
   return !c ? '#7a746e' : c === '#000000' ? '#c4ced4' : c
 }
 
-// NBA.com's photo, for a player the site has no picture of.
-const nbaPhoto = (id, size) => `https://cdn.nba.com/headshots/nba/latest/${size}/${id}.png`
+// Our own portraits of players from before the site's, by name: a 400px file dropped in
+// src/portraits as <first-last>.webp is on the page. Kareem Abdul-Jabbar's is a photo till
+// he's drawn: "Magic Johnson and Kareem Abdul-Jabbar 1980", El Gráfico, public domain,
+// Wikimedia Commons.
+const DRAWN = Object.fromEntries(Object.entries(import.meta.glob('./portraits/*.webp', { eager: true, query: '?url', import: 'default' }))
+  .map(([file, url]) => [file.slice(12, -5), url]))
+const drawnOf = name => DRAWN[name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')]
+
+// How far in from the chart's left the careers fade up.
+const EDGE = 90
+
+// NBA.com's photo (by his id there), for a player the site has no picture of, or ours (its address).
+const nbaPhoto = (photo, size) => (typeof photo === 'string' ? photo : `https://cdn.nba.com/headshots/nba/latest/${size}/${photo}.png`)
 
 const portrait = (site, photo) => (photo ? nbaPhoto(photo, '520x380') : headshotUrl(site.slug, 400, site.headshotVersion, site.headshot))
 const load = src => Object.assign(new Image(), { fetchPriority: 'low', src })
@@ -113,7 +125,16 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     return () => watch.disconnect()
   }, [box])
 
-  const player = focus && focus.player
+  // The page opens with the header lifting into place (index.css .pk-first): it
+  // runs its course before the header turns to whoever's pointed at, and comes once.
+  const [opening, setOpening] = useState(true)
+  const [first, setFirst] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setOpening(false), 2000)
+    return () => clearTimeout(t)
+  }, [])
+  const player = !opening && focus && focus.player
+  if (player && first) setFirst(false)
   const season = player && (player.seasons.find(r => r[YEAR] === focus.year) || player.top)
   const team = season && logoTeam(season[TEAM])
   const grid = size && size.w >= 860
@@ -158,13 +179,21 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
         <text x={room} y="12" textAnchor="end">{player && <tspan className="pk-named">{player.name}{'  '}</tspan>}{statName}{room < 300 ? '' : ` by season${player ? '' : ', top 25'}`}</text>
         <line x1="0" x2={room} y1={y(0)} y2={y(0)} className="pk-zero" />
         {PLUS.has(i) && (!player || pts[pts.length - 1][0] < room - 60) && <text x={room} y={y(0) + 14} textAnchor="end">Average</text>}
-        <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
-        {!player && grid && <g className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
-        {!player && <g className="pk-glint">{faces.filter(f => (grid ? Math.abs(f.spot) < 2 : f.spot === 0)).map(({ p, spot }) => <path key={p.who} data-spot={spot} d={path(line(played(p)))} style={{ '--team': tint(logoTeam(p.top[TEAM])) }} />)}</g>}
+        <mask id="pk-edge" maskUnits="userSpaceOnUse" x="0" y="0" width={room} height={size.h}>
+          <linearGradient id="pk-in"><stop offset="0" stopColor="#000" /><stop offset="1" stopColor="#fff" /></linearGradient>
+          <rect width={EDGE} height={size.h} fill="url(#pk-in)" /><rect x={EDGE} width={room} height={size.h} fill="#fff" />
+        </mask>
+        <g mask="url(#pk-edge)" className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
+        {!player && grid && <g mask="url(#pk-edge)" className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
+        {!player && <g mask="url(#pk-edge)" className="pk-glint">{faces.filter(f => (grid ? Math.abs(f.spot) < 2 : f.spot === 0)).map(({ p, spot }) => {
+          const d = path(line(played(p)))
+          return <g key={p.who} data-spot={spot} style={{ '--team': tint(logoTeam(p.top[TEAM])) }}><path d={d} /><path d={d} /></g>
+        })}</g>}
         {player && (
-          <g key={`${player.who}${i}`}>
-            <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />
-            <path d={path(pts)} className="pk-line" />
+          <g key={`${player.who}${i}`} className="pk-career">
+            <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} mask="url(#pk-edge)" className="pk-area" />
+            <path d={path(pts)} mask="url(#pk-edge)" className="pk-line" />
+            {own.length > 0 && <g className="pk-hum">{[19, 14, 10, 7, 4].map(w => <path key={w} d={path(lit)} className="pk-halo" style={{ strokeWidth: w }} />)}</g>}
             {own.length > 0 && <path d={path(lit)} className="pk-line pk-lit" />}
             {stints.map(({ t, from, to }) => (
               <g key={from} className="pk-stint">
@@ -185,12 +214,12 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const pictured = (
     <div className="pk-face">
       {faces.filter(f => grid || f.spot === 0).map(({ p, site, photo, spot }) => (
-        <div key={p.who} className="pk-turn" data-spot={spot}><Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} /></div>
+        <div key={p.who} className="pk-turn" data-spot={spot}>{!site && !photo ? <div className="pk-portrait"><NoFace team={logoTeam(p.top[TEAM])} /></div> : <Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} />}</div>
       ))}
     </div>
   )
   return (
-    <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': grid || !size ? '8px' : '28px' }} aria-live="off">
+    <section ref={box} className={`pk-hero${player ? ' on' : ''}${first ? ' pk-first' : ''}${opening ? ' pk-opening' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': grid || !size ? '8px' : '28px' }} aria-live="off">
       <div className="pk-stage">
         {size && <>
           <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.png`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
@@ -198,7 +227,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             {pictured}
             {!player && <div className="pk-shine"><div>{pictured}</div></div>}
             <div className="pk-name">
-              <h1><small>Historical</small> LIFT</h1>
+              <h1><small>Historical</small> <span>LIFT</span></h1>
               <span className="pk-meta">{years[0]}<i />{years[1]}</span>
             </div>
           </div>
@@ -221,18 +250,18 @@ function Spark({ p, i, range, longest }) {
   return (
     <svg className="pk-spark" viewBox="0 0 140 36" aria-hidden="true">
       <path d={path(pts)} />
+      <path d={path(lit)} className="pk-halo" />
       <path d={path(lit)} className="pk-lit" />
     </svg>
   )
 }
 
-// A player's face, or his team's logo where neither the site nor NBA.com has one.
+// A player's face, or NoFace where neither the site nor NBA.com has one.
 function Head({ site, photo, team }) {
   const [failed, setFailed] = useState(false)
   const own = site && site.headshot
   const show = (own || photo) && !failed
-  const src = show ? own ? headshotUrl(site.slug, 100, site.headshotVersion, site.headshot) : nbaPhoto(photo, '260x190') : team && asset(`logos/color/sm/${team}.webp`)
-  return <span className={`pk-head${show ? '' : ' pk-badge'}`}>{src && <img src={src} alt="" decoding="async" onError={show ? () => setFailed(true) : undefined} />}</span>
+  return <span className="pk-head">{show ? <img src={own ? headshotUrl(site.slug, 100, site.headshotVersion, site.headshot) : nbaPhoto(photo, '260x190')} alt="" decoding="async" onError={() => setFailed(true)} /> : <NoFace team={team} />}</span>
 }
 
 // A stat, and its rank among its pool where it has one.
@@ -248,7 +277,7 @@ const Row = memo(function Row({ p, i, at, site, kind, pool, on, open, toggle }) 
   const [first, ...rest] = p.name.split(' ')
   const last = rest.join(' ') || first
   return (
-    <tr className={`pk-row${on ? ' on' : ''}${p.rank ? '' : ' pk-low'}`} data-who={p.who} data-at={at} style={{ '--team': tint(team) }} onClick={() => toggle(p.who)}>
+    <tr className={`pk-row${on ? ' on' : ''}${p.rank ? '' : ' pk-low'}`} data-who={p.who} data-at={at} style={{ '--team': tint(team), '--at': at }} onClick={() => toggle(p.who)}>
       <td>{p.rank || '–'}</td>
       <th scope="row">
         <span className="pk-player">
@@ -311,8 +340,8 @@ export default function Peaks() {
   const flip = params.has('reverse')
   const [len] = LENGTHS.find(([, name]) => name.toLowerCase() === params.get('over')) || LENGTHS[0]
   const [find, setFind] = useState('')
-  // CORP and LIFT are the regular season's alone, and CORP one season's.
-  const none = c => (playoffs && (c === CORP || c === LIFT)) || (len !== 1 && c === CORP)
+  // CORP and LIFT are the regular season's alone.
+  const none = c => playoffs && (c === CORP || c === LIFT)
   const i = none(stat) ? HLIFT : stat
   const [focus, setFocus] = useState(null)
   const [year, setYear] = useState(null)
@@ -334,7 +363,7 @@ export default function Peaks() {
     const all = data[playoffs ? 'playoffs' : 'regular']
     const by = careers(all)
     const rows = all.filter(r => r[MIN] >= floor)
-    return { floor, by, all, cols: playoffs ? COLS.filter(([c]) => c !== CORP && c !== LIFT) : COLS, pools: Map.groupBy(rows, r => r[YEAR]), jerseys: data.jerseys, photos: data.photos, longest: Math.max(...[...by.values()].map(s => s.length)),
+    return { floor, by, all, cols: playoffs ? COLS.filter(([c]) => c !== CORP && c !== LIFT) : COLS, pools: Map.groupBy(rows, r => r[YEAR]), jerseys: data.jerseys, photos: { ...data.photos, ...Object.fromEntries(data.players.map((name, who) => [who, drawnOf(name)]).filter(([, url]) => url)) }, longest: Math.max(...[...by.values()].map(s => s.length)),
       sorted: Object.fromEntries(COLS.map(([c]) => [c, rows.map(r => r[c]).filter(v => v !== null).sort((a, b) => a - b)])),
       range: Object.fromEntries(COLS.map(([c]) => [c, extent(rows, c)])) }
   }, [data, playoffs])
@@ -361,7 +390,11 @@ export default function Peaks() {
     return q ? [...rows.filter(hit), ...low.filter(hit).sort((a, b) => a.name.localeCompare(b.name))] : rows
   }, [list, low, flip, find])
   const byWho = useMemo(() => new Map(shown ? shown.map((p, at) => [p.who, { ...p, at }]) : []), [shown])
-  const siteOf = useCallback(p => site && site(p.name, p.seasons[0][YEAR], p.seasons[p.seasons.length - 1][YEAR]), [site])
+  // One we've drawn shows that over the site's picture.
+  const siteOf = useCallback(p => {
+    const s = site && site(p.name, p.seasons[0][YEAR], p.seasons[p.seasons.length - 1][YEAR])
+    return s && drawnOf(p.name) ? { ...s, headshot: null } : s
+  }, [site])
 
   // Only the rows near the screen are in the page, however long the list: all of them made
   // each scroll and each face that arrived lay the whole table out again.
@@ -462,7 +495,9 @@ export default function Peaks() {
   const faces = useMemo(() => {
     if (!list) return []
     const seen = p => { const s = siteOf(p); return s && s.headshot ? { site: s } : kind.photos[p.who] ? { photo: kind.photos[p.who] } : null }
-    return turn(player ? shown : list, player ? player.at : 0, seen).map(([p, spot]) => ({ p, spot, ...seen(p) }))
+    const got = turn(player ? shown : list, player ? player.at : Math.max(0, list.findIndex(seen)), seen).map(([p, spot]) => ({ p, spot, ...seen(p) }))
+    // One pointed at with no picture has NoFace; only the faces beside him are passed over for it.
+    return player && !seen(player) ? [{ p: player, spot: 0 }, ...got] : got
   }, [list, shown, player, siteOf, kind])
   return (
     <main className="page-main pk" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad) 96px' }}>

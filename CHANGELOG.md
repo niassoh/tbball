@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Team stats: Last Month shows each team's record over those 30 days, not its season's
 - Leaderboard: the search that narrows the table is in its PLAYER head; the one at the top right finds any player or team in the library and opens his page
 - Historical LIFT: over a run or a career, a player's colour and logo are the team he played most for in it, not his best season's
 - Leaderboard: PLAYERS | TEAMS, beside RAW | PCTL in place of the chart's own TEAMS button, makes the rows teams, on the chart too: each its players' average by minutes, shaded and ranked against the other teams. Click a team for its players. Search and the column filters then narrow the teams

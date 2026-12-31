@@ -56,8 +56,9 @@ function Name({ text, query, whole = false }) {
 // always shown under it, `onPick` called when one is picked. `onChoose(slug)`: players only,
 // handed to it rather than opened (Careers' channels), the field reading `placeholder` and
 // focusable from outside through `inputRef`; `autoFocus` focuses it as it appears and
-// `onDone` hears when it's left (a pick, Escape, a click elsewhere).
-export default function PlayerSearch({ profile, sheet = false, onPick, onChoose, placeholder = 'SEARCH PLAYERS/TEAMS', disabled = false, inputRef, autoFocus = false, onDone }) {
+// `onDone` hears when it's left (a pick, Escape, a click elsewhere). `quiet`: no box, as the
+// players page's search looks (the Leaderboard's header).
+export default function PlayerSearch({ profile, sheet = false, quiet = false, onPick, onChoose, placeholder = quiet ? 'Search' : 'SEARCH PLAYERS/TEAMS', disabled = false, inputRef, autoFocus = false, onDone }) {
   const [players, setPlayers] = useState(null)
   const [teams, setTeams] = useState(null)
   const [query, setQuery] = useState('')
@@ -112,7 +113,7 @@ export default function PlayerSearch({ profile, sheet = false, onPick, onChoose,
   }
 
   return (
-    <div className={sheet ? undefined : 'player-search-wrap'} style={sheet ? { flex: 1, minWidth: 0 } : { position: 'relative', flex: '1 1 220px', maxWidth: 300, minWidth: 0 }}>
+    <div className={sheet ? undefined : `player-search-wrap${quiet ? ' ps-quiet' : ''}`} style={sheet ? { flex: 1, minWidth: 0 } : { position: 'relative', flex: '1 1 220px', maxWidth: 300, minWidth: 0 }}>
       <div className="search-box" style={{ display: 'flex', alignItems: 'center', gap: 2, border: `1px solid ${showing ? INK : '#a09a93'}`, background: '#2c2a28', paddingLeft: 9 }}>
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style={{ flex: 'none' }}>
           <circle cx="5" cy="5" r="3.75" fill="none" stroke="#b8b2ab" strokeWidth="1.5" />
@@ -131,7 +132,7 @@ export default function PlayerSearch({ profile, sheet = false, onPick, onChoose,
           className="player-search"
           style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: '#ece8e3', fontFamily: MONO, fontSize: 11, letterSpacing: '.08em', padding: '8px 8px' }}
         />
-        {!sheet && <span title="Press / to search" style={{ fontFamily: MONO, fontSize: 10, color: '#b8b2ab', border: '1px solid #837d76', padding: '0 5px', marginRight: 7 }}>/</span>}
+        {!sheet && !quiet && <span title="Press / to search" style={{ fontFamily: MONO, fontSize: 10, color: '#b8b2ab', border: '1px solid #837d76', padding: '0 5px', marginRight: 7 }}>/</span>}
       </div>
       {showing && (
         // Hangs off the field as one white-framed block: names with the first name lighter

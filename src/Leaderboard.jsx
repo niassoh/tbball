@@ -20,6 +20,7 @@ import LeaderScatter from './components/LeaderScatter.jsx'
 import LeaderTable, { FilterMark } from './components/LeaderTable.jsx'
 import ModeSwitch from './components/ModeSwitch.jsx'
 import PlayerCard from './components/PlayerCard.jsx'
+import PlayerSearch from './components/PlayerSearch.jsx'
 import Games from './components/Games.jsx'
 import Popover from './components/Popover.jsx'
 import SeasonPicker from './components/SeasonPicker.jsx'
@@ -609,7 +610,7 @@ export default function Leaderboard() {
     watch.observe(box)
     return () => watch.disconnect()
   }, [boardUp])
-  const sifted = [chosenTop !== null, team, role, find.trim()].filter(Boolean).length
+  const sifted = [chosenTop !== null, team, role].filter(Boolean).length
   const has = l => doc && doc.labels.includes(l)
   const filled = l => has(l) && doc.players.some(p => p.v[doc.labels.indexOf(l)] !== null)
   const axesOf = gr => [...new Set([...(AXES[gr.id] || []), ...gr.stats])].filter(filled).slice(0, 2)
@@ -702,7 +703,8 @@ export default function Leaderboard() {
     const fits = t => (!team || t.team === team) && (!q || fold(`${TEAM_NAMES[t.team] || ''} ${t.team}`).includes(q) || t.members.some(p => fold(p.name).includes(q))) && sieve.every(([k, least]) => t.p[k] !== null && t.p[k] >= least)
     return {
       rank: new Map(best.map((t, i) => [t.id, valueOf(board, t, sortLabel) === null ? null : i + 1])),
-      doc: { ...board, players: (sort.reverse ? ranked(board, players, sortLabel, true) : best).filter(fits) }
+      doc: { ...board, players },
+      shown: { ...board, players: (sort.reverse ? ranked(board, players, sortLabel, true) : best).filter(fits) }
     }
   }, [byTeam, teamDoc, rows, sortLabel, sort.reverse, team, q, sieve])
   // A long board (eras, many seasons) comes a page at a time, and the chart draws that page:
@@ -814,11 +816,7 @@ export default function Leaderboard() {
         <header className="head-row lbn-head" style={{ borderBottom: `1px solid ${RULE}` }}>
           <BrandMark />
           <SiteNav at="leaderboard" />
-          <label className="head-find lbn-find">
-            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.5" /></svg>
-            <input className="idx-input" value={find} onChange={e => setFind(e.target.value)} aria-label="Search players" placeholder="Search" spellCheck={false} />
-            <button type="button" className="lbn-x" style={{ visibility: find ? 'visible' : 'hidden' }} onClick={() => setFind('')} aria-label="Clear the search">×</button>
-          </label>
+          <PlayerSearch quiet />
           {/* Keeps its place while the board loads, so the search beside it doesn't move. */}
           <span className="lbn-tour" style={{ visibility: doc ? 'visible' : 'hidden' }}><TourButton bare onClick={() => setTouring(true)} /></span>
         </header>
@@ -866,11 +864,6 @@ export default function Leaderboard() {
         {/* The category box, when its tabs haven't the room for a row (Groups). */}
         <span ref={setCatSlot} className="lb-cat-slot" style={{ display: 'contents' }}>{doc === null && <Skel w={150} h={30} />}</span>
         <span className="lb-fold" style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', maxWidth: '100%' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', border: `1px solid ${EDGE}` }}>
-            <span aria-hidden="true" style={{ ...label, color: FAINT }}>Find</span>
-            <input className="lb-find" value={find} onChange={e => setFind(e.target.value)} aria-label="Find a player" placeholder="player name" spellCheck={false}
-              style={{ width: 150, background: 'transparent', border: 0, outline: 'none', color: INK, fontFamily: MONO, fontSize: 11, caretColor: 'var(--accent)' }} />
-          </label>
           {doc ? <Teams teams={teams} team={team} set={setTeam} /> : <Skel w={TEAM_W} h={30} />}
           {doc ? <Roles role={role} set={setRole} players={doc.players} /> : <Skel w={ROLE_W} h={30} />}
           <ModeSwitch name="Rows" options={ROWS} mode={byTeam ? 'teams' : 'players'} setMode={v => setByTeam(v === 'teams')} />
@@ -888,9 +881,9 @@ export default function Leaderboard() {
           {/* Many seasons (a long span, or eras' every one) fill it as they come in. */}
           {loading && <Progress share={progress} />}
           <div ref={wrap} className="lb-table-wrap" onPointerMove={track} onPointerLeave={leave} onScroll={under}>
-            <LeaderTable doc={clubs ? clubs.doc : teamDoc} byTeam={byTeam} partOf={team ? null : partOf} group={g} rows={clubs ? clubs.doc.players : drawn} pager={pager} rank={clubs ? clubs.rank : rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
+            <LeaderTable doc={clubs ? clubs.doc : teamDoc} byTeam={byTeam} find={find} setFind={setFind} partOf={team ? null : partOf} group={g} rows={clubs ? clubs.shown.players : drawn} pager={pager} rank={clubs ? clubs.rank : rank} sortLabel={sortLabel} reverse={sort.reverse} onSort={onSort} pct={mode === 'pctl'} filters={filters} setFilter={setFilter}
               picked={player ? player.id : picked} onPick={toggle} marked={marked} onMark={mark} scroller={wrap} />
-            {!(clubs ? clubs.doc.players : rows).length && <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || (byTeam ? 'No teams match' : 'No players match')}</div>}
+            {!(clubs ? clubs.shown.players : rows).length && <div style={{ ...label, position: 'sticky', left: 0, padding: 28, textAlign: 'center' }}>{none || (byTeam ? 'No teams match' : 'No players match')}</div>}
           </div>
           {/* The chart folded away: a rail at the table's right edge brings it back. */}
           {!chart && !player && (
@@ -914,7 +907,7 @@ export default function Leaderboard() {
             {player
               ? <PlayerCard key={`${player.id}|${spanText}|${doc.type}|${doc.combined ? 'c' : 'e'}`} intro={!wasOpen.current} doc={teamDoc} player={player} rank={rank.get(player.id)} sortLabel={sortLabel} onClose={close} spanText={player.era ? (player.era[0] === player.era[1] ? player.era[0].replace('-', '–') : spanYears(player.era[0], player.era[1])) : spanText} />
               : x && y
-                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} marked={marked} onUnmarkAll={unmarkAll} clubs={clubs && clubs.doc} />
+                ? <LeaderScatter doc={chartDoc} shown={lit} hot={hot} runOf={runOf} x={x} y={y} setAxis={(k, v) => setAxes(a => ({ ...a, [k]: v }))} onPick={setPicked} seasonLabel={spanText} marked={marked} onUnmarkAll={unmarkAll} clubs={clubs && clubs.shown} />
                 : <div style={{ ...label, padding: 28, textAlign: 'center' }}>{none || 'Nothing to chart'}</div>}
           </div>}
         </div>

@@ -463,12 +463,24 @@ a:hover > .lineup-tile > * { filter: none; }
 .lbn-team [aria-haspopup='dialog'] > span { gap: 9px !important; }
 .lbn-on [aria-haspopup='dialog'] > span:last-child { visibility: hidden !important; }
 .lbn-x { flex: none; position: relative; width: 24px; height: 28px; margin-left: -24px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 14px; line-height: 1; cursor: pointer; }
-.lbn-find .lbn-x { margin-left: -6px; }
 .lbn-x:hover { color: #ece8e3; }
 /* The header's search takes all the room the nav leaves, down to the line: a click anywhere in it types. */
 .head-find { flex: 1; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; color: #a09a93; cursor: text; }
-/* Shorter than the players page's by the × and the tour button after it, so both start at the same place. */
-.lbn-find .idx-input { width: calc(clamp(110px, 16vw, 200px) - 66px); }
+/* The library's search without its box (PlayerSearch `quiet`), as the players page's looks. */
+.ps-quiet { flex: 0 1 216px !important; margin-left: auto; }
+.ps-quiet .search-box { border-color: transparent !important; background: transparent !important; }
+.ps-quiet .player-search { font-size: 13px !important; letter-spacing: .02em !important; }
+.ps-quiet .player-search::placeholder { color: #7a746e; }
+/* The Leaderboard's names head, its search: words alone until it's pointed at or typed in,
+   a soft field then. */
+.lb-find-head { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 7px; margin: 0 -3px -5px -7px; padding: 0 7px; color: #857f78; cursor: text; transition: background-color .12s, color .12s; }
+.lb-find-head:is(:hover, :focus-within) { background: #2f2c2a; color: #a09a93; }
+.lb-find-head svg { flex: none; }
+.lb-find-head input { flex: 1; width: 0; min-width: 0; height: 24px; padding: 0; border: 0; outline: none; background: transparent; color: #ece8e3; font: 10.5px 'IBM Plex Mono', monospace; caret-color: var(--accent); }
+.lb-find-head input::placeholder { color: #857f78; opacity: 1; }
+.lb-find-head:hover input::placeholder { color: #a09a93; }
+.lb-find-head button { flex: none; width: 14px; height: 14px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 13px; line-height: 14px; cursor: pointer; }
+.lb-find-head button:hover { color: #ece8e3; }
 .lbn .lb-cats { margin: 0; gap: 29px; overflow-x: auto; scrollbar-width: none; }
 .lbn .lb-family { position: relative; gap: 14px; border-bottom: 0; }
 .lbn .lb-family + .lb-family::before { content: ''; position: absolute; left: -15px; top: 8px; bottom: 8px; width: 1px; background: #544f4b; }

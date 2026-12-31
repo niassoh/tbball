@@ -255,7 +255,7 @@ const Row = memo(function Row({ p, name, rank, selected, onPick, marked, onMark,
         </span>}
       </td>
       {doc.many && <td style={{ ...CELL, ...lock(0), color: '#b8b2ab', fontSize: 10.5 }}>’{p.season.slice(5)}</td>}
-      {BIO.map(([l, of], i) => <td key={l} style={{ ...CELL, ...lock(yr + i), minWidth: `${bioCh[i]}ch`, textAlign: 'right', color: sortLabel === l ? INK : DIM, fontWeight: sortLabel === l ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
+      {BIO.map(([l, of], i) => <td key={l} style={{ ...CELL, ...lock(yr + i), minWidth: `calc(${bioCh[i]}ch + 15px)`, textAlign: 'right', color: sortLabel === l ? INK : DIM, fontWeight: sortLabel === l ? 600 : 400, fontSize: 11.5, ...edge(i) }}>{of(p)}</td>)}
       {group.stats.map((l, i) => {
         const k = doc.labels.indexOf(l)
         const stat = doc.stats[l]
@@ -376,7 +376,7 @@ const headWidth = name => {
   return Math.max(58, Math.ceil(Math.min(...lines) * 6.5 + 42))
 }
 
-function LeaderTable({ doc, byTeam, partOf, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
+function LeaderTable({ doc, byTeam, find, setFind, partOf, group, rows, pager, rank, sortLabel, reverse, onSort, picked, onPick, marked, onMark, scroller, pct = false, filters = {}, setFilter }) {
   const head = { position: 'sticky', top: 0, zIndex: 2, height: 46, boxSizing: 'border-box', padding: '15px 7px 6px', borderBottom: `1px solid ${RULE}`, textAlign: 'right', verticalAlign: 'bottom' }
   // The season and details columns stay put where they sit: each held at its own offset,
   // measured (they're as wide as their widest value, which a span's totals widen).
@@ -445,7 +445,13 @@ function LeaderTable({ doc, byTeam, partOf, group, rows, pager, rank, sortLabel,
         <tr ref={headRow}>
           <th style={{ ...head, ...stick(0), zIndex: 3, width: '1%', paddingLeft: 0, paddingRight: 0, textAlign: 'center' }}><span style={{ ...label, display: 'inline-block', width: RANK_W }}>#</span></th>
           <th style={{ ...head, ...stick(RANK_W), zIndex: 3, width: '1%', textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
-            <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}><span style={label}>{byTeam ? 'Team' : 'Player'}</span>{pager}</span>
+            <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+              <label className="lb-find-head">
+                <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.8" /></svg>
+                <input value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setFind('') }} aria-label={byTeam ? 'Find a team, or a player’s' : 'Find a player'} placeholder={byTeam ? 'Search team' : 'Search player'} spellCheck={false} />
+                {find && <button type="button" onClick={() => setFind('')} aria-label="Clear the search">×</button>}
+              </label>{pager}
+            </span>
           </th>
           {doc.many && <th data-lock style={{ ...head, ...lock(0), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'left' }}><span style={label}>Yr</span></th>}
           {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'right', ...edge(i), ...(sortLabel === name && { boxShadow: `inset 0 -2px 0 ${INK}` }) }} aria-sort={sortLabel === name ? (reverse ? 'ascending' : 'descending') : 'none'}>
@@ -498,6 +504,12 @@ function LeaderTable({ doc, byTeam, partOf, group, rows, pager, rank, sortLabel,
           ]
         })}
       </tbody>
+      {/* With no one left (a search), an unseen row keeps the columns their widths. */}
+      {!rows.length && doc.players[0] && (
+        <tbody aria-hidden="true" style={{ visibility: 'collapse' }}>
+          <Row p={doc.players[0]} name="" doc={doc} group={shown} narrow={narrow} lefts={lefts} bioCh={bioCh} club={byTeam} />
+        </tbody>
+      )}
       {scroller && lefts.length > 0 && <Rail scroller={scroller} held={held} span={2 + yr + BIO.length + shown.stats.length} />}
     </table>
   )

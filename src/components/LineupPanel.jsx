@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { Link, useLocation } from 'react-router-dom'
 import { headshotUrl, loadLineupLeague } from '../api.js'
 import { MONO, ord, signed } from '../lib/format.js'
-import TeamInitials from './TeamInitials.jsx'
+import NoFace from './NoFace.jsx'
 import { initials } from '../lib/teams.js'
 import { dotRadius, dotTint, rankColor, rankLabel, rankPct, swarm } from '../lib/swarm.js'
 import { useSeasonType } from '../useSeasonType.js'
@@ -48,7 +48,7 @@ function Tile({ player, team, accent, self, small, state, jerseys }) {
   const name = player.name ? (small ? initials(player.name) : lastName(player.name)) : '?'
   const face = player.headshot && !failed
     ? <img src={headshotUrl(player.slug, 100, player.headshotVersion, player.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%', display: 'block' }} />
-    : <TeamInitials name={player.name || '?'} team={team} fontSize={small ? 9 : 15} />
+    : <NoFace team={team} />
   const box = (
     <span className="lineup-tile" style={{ position: 'relative', display: 'block', width: size, height: size, borderRadius: '50%', border: self ? `2px solid color-mix(in srgb, ${accent || INK} 70%, ${INK})` : `1.5px solid color-mix(in srgb, ${accent || INK} 40%, #544f4b)`, background: '#34312e', overflow: 'hidden' }}>
       {face}

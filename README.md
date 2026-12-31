@@ -15,9 +15,9 @@ from the thinking-bball repo. All data comes from that repo's API:
   portrait, NBA.com's headshot styled toward the portraits; the API's `headshot` says which
   (`'portrait'`, `'nba'` or `null`)
 
-Players with neither show their initials over a muted team-color disc with a faint
-team logo (`public/logos/<ABBR>.png`, ESPN's white primary logos at 184px; colors in
-`src/lib/teams.js`). Defunct franchises have no logo and get a plain disc.
+Players with neither show the logo's head in a jersey of their team's colour
+(`src/components/NoFace.jsx`; colors in `src/lib/teams.js`), grey where a franchise has none.
+Chart marks and the face-only unit rows keep initials, the only thing naming him there.
 
 ## Run
 

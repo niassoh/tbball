@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { headshotUrl } from '../api.js'
 import { MONO } from '../lib/format.js'
 import BrandMark from './BrandMark.jsx'
+import NoFace from './NoFace.jsx'
 import SiteNav from './SiteNav.jsx'
 
 const INK = '#ece8e3'
@@ -26,7 +27,7 @@ export default function ProfileLoading({ slug, preview }) {
       </div>
       <div style={{ marginTop: 4, display: 'flex', alignItems: 'flex-end', gap: 22, padding: 20, border: '1px solid #3d3a37', background: '#2a2826' }}>
         <span className="ld-face" style={{ width: 150, height: 150, flex: 'none', overflow: 'hidden', background: PORTRAIT_BG }}>
-          {portrait && <img src={headshotUrl(slug, 400, preview.headshotVersion, preview.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />}
+          {!portrait ? <NoFace team={preview && preview.team} /> : <img src={headshotUrl(slug, 400, preview.headshotVersion, preview.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />}
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <span style={{ fontSize: 11, letterSpacing: '.14em', color: DIM, textTransform: 'uppercase' }}>{first}</span>

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { headshotUrl } from '../api.js'
 import { MONO } from '../lib/format.js'
-import { initials } from '../lib/teams.js'
+import NoFace from './NoFace.jsx'
 import SeasonToggle from './SeasonToggle.jsx'
 import PlayerSearch from './PlayerSearch.jsx'
 import BrandMark from './BrandMark.jsx'
@@ -53,7 +53,7 @@ export default function TopBar({ profile: p }) {
           <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: '#34312e', border: '1px solid #544f4b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 8, color: '#b3ada6' }}>
             {p.headshot
               ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={24} height={24} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              : initials(p.name)}
+              : <NoFace team={p.team} />}
           </span>
           <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
           <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: '.06em', color: '#a09a93' }}>{p.team}</span>

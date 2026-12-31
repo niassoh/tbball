@@ -5,7 +5,8 @@ import { MONO, col, colText, fmt, ord } from '../lib/format.js'
 import { shortSeason, spanYears } from '../lib/seasons.js'
 import { placeOf, tiedOf } from '../lib/teamboard.js'
 import { asset } from '../lib/static.js'
-import { initials, teamColor } from '../lib/teams.js'
+import { teamColor } from '../lib/teams.js'
+import NoFace from './NoFace.jsx'
 import { useSeasonType } from '../useSeasonType.js'
 import { CountUp, Meter, Section } from './PlayerCard.jsx'
 import { Trophy } from './TrophyCase.jsx'
@@ -297,7 +298,7 @@ function Units({ team, season, doc, n, pick, intro }) {
             <ToPlayer key={m.slug || m.name || j} who={{ ...m, hasProfile: !!p }} season={season} style={{ flex: '1 1 0', minWidth: 0, maxWidth: 110, display: 'block' }}>
               <span className="tc-pop" style={{ animationDelay: `${AT.units + j * AT.step}ms`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                 <span style={{ width: 26, height: 26, borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, border: `1px solid ${EDGE}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: DIM, flex: 'none' }}>
-                  {p && p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={26} height={26} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : initials(m.name || '?')}
+                  {p && p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={26} height={26} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={team} />}
                 </span>
                 <span style={{ ...rowName, fontSize: 8.5, letterSpacing: '.02em', maxWidth: '100%' }}>{surname(m.name)}</span>
               </span>

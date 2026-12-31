@@ -4,7 +4,7 @@ import { fetchPlayers, headshotUrl, loadTeams } from '../api.js'
 import { MONO } from '../lib/format.js'
 import { matchParts, searchPlayers, searchTeams } from '../lib/search.js'
 import { bestFit, depthSlot } from '../lib/depth.js'
-import TeamInitials from './TeamInitials.jsx'
+import NoFace from './NoFace.jsx'
 import { useSeasonType } from '../useSeasonType.js'
 import { asset } from '../lib/static.js'
 
@@ -22,7 +22,7 @@ function Thumb({ player }) {
     <span style={{ width: 28, height: 28, flex: 'none', overflow: 'hidden', borderRadius: '50%', background: PORTRAIT_BG, display: 'flex' }}>
       {player.headshot && !failed
         ? <img src={headshotUrl(player.slug, 100, player.headshotVersion, player.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%' }} />
-        : <TeamInitials name={player.name} team={player.team} fontSize={9} />}
+        : <NoFace team={player.team} />}
     </span>
   )
 }

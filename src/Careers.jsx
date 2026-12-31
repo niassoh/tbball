@@ -7,7 +7,7 @@ import { MONO, fmt } from './lib/format.js'
 import { ROLES, hasRole, mainRole, shortRole } from './lib/role.js'
 import RoleGlyph from './components/RoleGlyph.jsx'
 import { fold } from './lib/search.js'
-import { initials } from './lib/teams.js'
+import NoFace from './components/NoFace.jsx'
 import { useSeasonType } from './useSeasonType.js'
 import CareerChart from './components/CareerChart.jsx'
 import { AxisPicker } from './components/LeaderScatter.jsx'
@@ -79,7 +79,7 @@ function Meter({ pc, color, delay = 0 }) {
 function Face({ pl, size = 22 }) {
   return (
     <span style={{ width: size, height: size, flex: 'none', borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 8, color: DIM }}>
-      {pl.headshot ? <img src={headshotUrl(pl.slug, 100, pl.headshotVersion, pl.headshot)} alt="" width={size} height={size} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : initials(pl.name)}
+      {pl.headshot ? <img src={headshotUrl(pl.slug, 100, pl.headshotVersion, pl.headshot)} alt="" width={size} height={size} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={pl.team} />}
     </span>
   )
 }
@@ -91,7 +91,7 @@ function Portrait({ pl, color, size = 56, res = 400 }) {
     <span style={{ position: 'relative', width: size, height: size, flex: 'none', boxSizing: 'border-box', overflow: 'hidden', background: PORTRAIT_BG, border: `1px solid ${EDGE}`, boxShadow: `inset 0 -3px 0 ${color}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 11, color: DIM }}>
       {pl.headshot
         ? <img src={headshotUrl(pl.slug, res, pl.headshotVersion, pl.headshot)} alt="" width={size} height={size} style={{ position: 'absolute', inset: 0, width: '100%', height: 'calc(100% - 3px)', objectFit: 'cover', objectPosition: '50% 14%' }} />
-        : initials(pl.name)}
+        : <NoFace team={pl.team} />}
     </span>
   )
 }

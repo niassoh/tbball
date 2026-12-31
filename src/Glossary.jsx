@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Link } from 'react-router-dom'
 import { fetchGlossary, fetchPlayers, headCrop } from './api.js'
 import { MONO, fmt } from './lib/format.js'
-import { initials } from './lib/teams.js'
+import NoFace from './components/NoFace.jsx'
 import BrandMark from './components/BrandMark.jsx'
 import SiteNav from './components/SiteNav.jsx'
 import Carryover from './components/Carryover.jsx'
@@ -47,8 +47,8 @@ const Players = createContext(null)
 // The chart's head crop, round.
 function Face({ p, size, ring = EDGE }) {
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, flex: 'none', borderRadius: '50%', background: p.headshot ? `${headCrop(p)}, ${PORTRAIT_BG}` : PORTRAIT_BG, boxShadow: `0 0 0 1.5px ${ring}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 9, color: DIM }}>
-      {p.headshot ? null : initials(p.name)}
+    <span aria-hidden="true" style={{ width: size, height: size, flex: 'none', borderRadius: '50%', overflow: 'hidden', background: p.headshot ? `${headCrop(p)}, ${PORTRAIT_BG}` : PORTRAIT_BG, boxShadow: `0 0 0 1.5px ${ring}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 9, color: DIM }}>
+      {p.headshot ? null : <NoFace team={p.team} />}
     </span>
   )
 }

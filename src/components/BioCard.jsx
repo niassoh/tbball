@@ -7,7 +7,7 @@ import { MONO } from '../lib/format.js'
 import { searchInMode } from '../lib/mode.js'
 import { rolePart } from '../lib/role.js'
 import { splitIds } from '../lib/jersey.js'
-import TeamInitials from './TeamInitials.jsx'
+import NoFace from './NoFace.jsx'
 import TeamPicker from './TeamPicker.jsx'
 import LineupPanel from './LineupPanel.jsx'
 import JerseyOverlay from './JerseyOverlay.jsx'
@@ -33,7 +33,7 @@ const GENERATED_PORTRAIT = 108
 // far from his name.
 const TROPHY_OVERLAP = 6
 const TROPHY_GAP = 16
-// The portrait (or team-initials block) sits in the banner's bottom-right corner,
+// The portrait (or NoFace, without one) sits in the banner's bottom-right corner,
 // standing on the rule like a thumbnail subject, and fades into the bokeh on its
 // left and top edges; portraits share the banner's charcoal, so no edge shows.
 // An ellipse centred right of the face: the face and right side stay solid while the
@@ -42,22 +42,12 @@ const TROPHY_GAP = 16
 // A second, small arc centred on the bottom-left corner tapers an arm or shoulder that
 // the source crop cut off at the box's left edge, so it doesn't end in a straight line.
 const fadeIn = size => `radial-gradient(ellipse 80% 115% at 76% 72%, #000 70%, transparent 100%), radial-gradient(circle ${size}px at 0% 100%, transparent 8%, #000 38%)`
-// Without a portrait, the team-initials panel runs the banner's full height and
-// fades in from the left, dimmed so it reads as a backdrop rather than a box.
-const panelFade = 'linear-gradient(90deg, transparent 0%, #000 55%)'
 
 // In the season's jersey (JerseyOverlay) when his portrait has jersey layers; a season
 // he was traded in, split between its teams' (`split`, SplitJersey). A player with a wink
 // winks `winkDelay` ms into a hover, once the trophy case has risen.
 function Headshot({ slug, version, source, name, team, layers, jersey, split, winkDelay }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) {
-    return (
-      <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: PORTRAIT + 24, opacity: 0.55, WebkitMaskImage: panelFade, maskImage: panelFade }}>
-        <TeamInitials name={name} team={team} fontSize={32} />
-      </div>
-    )
-  }
+  const [failed, setFailed] = useState(!source)
   const size = source === 'portrait' ? GENERATED_PORTRAIT : PORTRAIT
   const mask = fadeIn(size)
   return (
@@ -66,7 +56,7 @@ function Headshot({ slug, version, source, name, team, layers, jersey, split, wi
     // would clip the hair flat.
     // Named for the view transition that carries the portrait in from the index.
     <div className="hero-face fade-in" style={{ position: 'absolute', right: 0, bottom: 0, width: size, height: size, WebkitMaskImage: mask, WebkitMaskComposite: 'source-in', maskImage: mask, maskComposite: 'intersect', viewTransitionName: 'player-portrait' }}>
-      <img src={headshotUrl(slug, 400, version, source)} alt={name} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 30%', display: 'block' }} />
+      {failed ? <NoFace team={team} /> : <img src={headshotUrl(slug, 400, version, source)} alt={name} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 30%', display: 'block' }} />}
       {source === 'jersey' && (split ? <SplitJersey slug={slug} size={400} layers={layers} ids={split} /> : <JerseyOverlay slug={slug} size={400} layers={layers} id={jersey} animate />)}
       <Wink slug={slug} delay={winkDelay} />
     </div>

@@ -9,7 +9,7 @@ import ModeSwitch from './ModeSwitch.jsx'
 import Popover from './Popover.jsx'
 import SeasonPicker from './SeasonPicker.jsx'
 import SectionHeader from './SectionHeader.jsx'
-import TeamInitials from './TeamInitials.jsx'
+import NoFace from './NoFace.jsx'
 import Tour, { TourButton } from './Tour.jsx'
 
 // The Lonestar tab: how he plays when his team's stars sit (thinking-bball
@@ -177,7 +177,7 @@ export function Portrait({ who, team, on, size, layers, jersey, order = 0 }) {
           {who.headshot === 'jersey' && <JerseyOverlay slug={who.slug} size={px} layers={layers} id={jersey} />}
         </span>
       )
-    : <span className={bench} style={{ width: size * 0.7, height: size * 0.7, ...place }}><TeamInitials name={who.name || '?'} team={team} fontSize={12} /></span>
+    : <span className={bench} style={{ width: size, height: size, WebkitMaskImage: FADE, maskImage: FADE, ...place }}><NoFace team={team} /></span>
 }
 
 function Cast({ p, s }) {

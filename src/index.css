@@ -872,13 +872,26 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The faces turn: whoever's in front, the next and the last on the list beside him, and one more
    each way out of sight, so a step along the list slides them all a place. */
 .pk-turn { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .26s cubic-bezier(.2, .7, .2, 1), opacity .26s, filter .26s; will-change: transform; }
-.pk-turn[data-spot='0'] { z-index: 2; filter: grayscale(.55) brightness(.75); }
+.pk-turn[data-spot='0'] { --rest: grayscale(.55) brightness(.75); z-index: 2; filter: var(--rest); }
 .pk-hero.on .pk-turn[data-spot='0'] { filter: saturate(.75) brightness(.88); }
-.pk-turn[data-spot='-1'], .pk-turn[data-spot='1'] { z-index: 1; filter: grayscale(.85) brightness(.45); }
+.pk-turn[data-spot='-1'], .pk-turn[data-spot='1'] { --rest: grayscale(.85) brightness(.45); z-index: 1; filter: var(--rest); }
 .pk-turn[data-spot='-1'] { transform: translateX(-60%) scale(.72); }
 .pk-turn[data-spot='1'] { transform: translateX(60%) scale(.72); }
 .pk-turn[data-spot='-2'] { transform: translateX(-95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
 .pk-turn[data-spot='2'] { transform: translateX(95%) scale(.55); opacity: 0; filter: grayscale(1) brightness(.3); }
+/* With no one pointed at, the three rest muted and every 6.2s a soft band of their full colour
+   glides over them, left to right: a second, lit copy of them (.pk-shine) seen through a mask
+   that moves. Each one's career glows as the band crosses his face. */
+.pk-hero:not(.on) .pk-turn[data-spot='0'] { filter: grayscale(.4) brightness(.72); }
+.pk-hero:not(.on) .pk-turn:is([data-spot='-1'], [data-spot='1']) { filter: grayscale(.65) brightness(.47); }
+.pk-hero:not(.on) .pk-shine .pk-turn[data-spot='0'] { filter: brightness(1.02); }
+.pk-hero:not(.on) .pk-shine .pk-turn:is([data-spot='-1'], [data-spot='1']) { filter: brightness(.88); }
+.pk-shine { position: absolute; inset: 0; z-index: 3; pointer-events: none; mask: linear-gradient(100deg, transparent 43.5%, #000 50%, transparent 56.5%) 64.3% 0 / 300% 100% no-repeat; animation: pk-shine 6.2s .6s linear infinite backwards; }
+@keyframes pk-shine { 0% { mask-position: 64.3% 0; } 100% { mask-position: 14.8% 0; } }
+.pk-glint path { fill: none; stroke: color-mix(in srgb, var(--team) 40%, #ece8e3); stroke-width: 2; stroke-linejoin: round; opacity: 0; animation: pk-arc 6.2s .6s ease-in-out infinite backwards; }
+.pk-glint [data-spot='0'] { animation-delay: 1.7s; }
+.pk-glint [data-spot='1'] { animation-delay: 2.8s; }
+@keyframes pk-arc { 0%, 69%, 100% { opacity: 0; } 32% { opacity: .8; } }
 /* The logo and an opened season settle in the way the pointer's going down the list
    (Peaks.jsx sets --way, 1 or -1). */
 .pk-logo img { --d: 3px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
@@ -950,6 +963,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table > * > tr > :nth-child(2) { width: 244px; padding: 0; text-align: left; }
 .pk-table > * > tr > :nth-child(3) { width: 104px; padding: 0 0 0 12px; text-align: left; }
 .pk-wide { width: 86px; }
+/* A ranked stat's name ends where its numbers do, the ranks hanging past them. */
+.pk-seasons thead .pk-wide, .pk-table > thead .pk-wide { padding-right: 40px; }
 .pk-corp { width: 54px; }
 .pk-box { width: 55px; background: rgb(255 255 255 / .018); }
 .pk-table > thead .pk-box { background: #2a2826; }
@@ -963,8 +978,6 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-player { --head: 45px; --big: 16px; display: flex; align-items: center; gap: 10px; }
 .pk-player button { min-width: 0; padding: 0; border: 0; background: none; color: #c9c3bc; font: 9px/11px 'IBM Plex Mono', monospace; text-align: left; cursor: pointer; }
 .pk-player small, .pk-player strong { display: block; overflow: hidden; text-overflow: ellipsis; }
-/* A ranked stat's name ends where its numbers do, the ranks hanging past them. */
-.pk-seasons thead .pk-wide, .pk-table > thead .pk-wide { padding-right: 40px; }
 .pk-player small { font-size: inherit; letter-spacing: .02em; color: #a09a93; }
 .pk-player small:first-child { text-transform: uppercase; letter-spacing: .06em; }
 .pk-player strong { font: 800 min(var(--big), 250px / var(--n))/17px Montserrat, sans-serif; letter-spacing: -.02em; text-transform: uppercase; color: #ece8e3; }
@@ -1011,6 +1024,7 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-over::before { content: none !important; }
   .pk-player { --big: 14px; gap: 8px; }
   .pk-player strong { font-size: min(var(--big), 140px / var(--n)); }
+  .pk-table.pk-table { --impact: 100%; }
   .pk-table > * > tr > .pk-wide ~ .pk-wide { display: none; }
   .pk-table > * > tr > :nth-child(1) { width: 28px; padding-left: 0; }
   .pk-table > * > tr > :nth-child(2) { width: auto; }
@@ -1019,4 +1033,3 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-spark { width: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }
-  .pk-table.pk-table { --impact: 100%; }

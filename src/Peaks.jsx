@@ -156,6 +156,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
         {PLUS.has(i) && (!player || pts[pts.length - 1][0] < room - 60) && <text x={room} y={y(0) + 14} textAnchor="end">Average</text>}
         <g className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
         {!player && grid && <g className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
+        {!player && <g className="pk-glint">{faces.filter(f => (grid ? Math.abs(f.spot) < 2 : f.spot === 0)).map(({ p, spot }) => <path key={p.who} data-spot={spot} d={path(line(played(p)))} style={{ '--team': tint(logoTeam(p.top[TEAM])) }} />)}</g>}
         {player && (
           <g key={`${player.who}${i}`}>
             <path d={`${path(pts)}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z`} className="pk-area" />
@@ -177,17 +178,21 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     )
   }
   const worn = (site, r) => jerseyFor(kind.jerseys, site.layers, r[TEAM].split('/')[0], r[YEAR])
+  const pictured = (
+    <div className="pk-face">
+      {faces.filter(f => grid || f.spot === 0).map(({ p, site, photo, spot }) => (
+        <div key={p.who} className="pk-turn" data-spot={spot}><Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} /></div>
+      ))}
+    </div>
+  )
   return (
     <section ref={box} className={`pk-hero${player ? ' on' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': grid || !size ? '8px' : '28px' }} aria-live="off">
       <div className="pk-stage">
         {size && <>
           <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.png`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
           <div className="pk-who" style={{ width: who }}>
-            <div className="pk-face">
-              {faces.filter(f => grid || f.spot === 0).map(({ p, site, photo, spot }) => (
-                <div key={p.who} className="pk-turn" data-spot={spot}><Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} /></div>
-              ))}
-            </div>
+            {pictured}
+            {!player && <div className="pk-shine">{pictured}</div>}
             <div className="pk-name">
               <h1><small>Historical</small> LIFT</h1>
               <span className="pk-meta">{years[0]}<i />{years[1]}</span>

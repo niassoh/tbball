@@ -448,7 +448,7 @@ function LeaderTable({ doc, byTeam, find, setFind, partOf, group, rows, pager, r
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
               <label className="lb-find-head">
                 <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10.3 10.3 15 15" stroke="currentColor" strokeWidth="1.8" /></svg>
-                <input value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setFind('') }} aria-label={byTeam ? 'Find a team, or a player’s' : 'Find a player'} placeholder={byTeam ? 'Search team' : 'Search player'} spellCheck={false} />
+                <input value={find} onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setFind('') }} aria-label={byTeam ? 'Find a team, or a player’s' : 'Find a player'} placeholder="SEARCH" spellCheck={false} />
                 {find && <button type="button" onClick={() => setFind('')} aria-label="Clear the search">×</button>}
               </label>{pager}
             </span>

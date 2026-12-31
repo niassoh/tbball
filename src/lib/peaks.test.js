@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CORP, DEF, GUESSED, HLIFT, LIFT, MIN, TOV, WHO, careers, jerseyFor, logoTeam, peaksBy, rankIn, siteFinder, turn } from './peaks.js'
+import { CORP, DEF, GUESSED, HLIFT, LIFT, MIN, TEAM, TOV, WHO, careers, jerseyFor, logoTeam, mainTeam, peaksBy, rankIn, siteFinder, turn } from './peaks.js'
 
 const row = (who, year, min, lift, def, tov = 10, real = null) => [who, year, 'CHI', min, lift, lift - def, def, real, 5, 20, 1, 5, 15, tov, 0, 0, 0, 25, 80, 0]
 const by = careers([row(0, 1991, 3000, 7, 1), row(0, 1992, 3000, 8, 0.5), row(0, 1995, 600, 9, 3), row(1, 2004, 2900, 7.2, 2.9), row(2, 1999, 500, 6, 6)])
@@ -49,6 +49,13 @@ test('the site player is the one whose years meet, across spellings', () => {
 })
 test('logos: a traded season its first team, a team with none, none', () => {
   expect([logoTeam('LAC/CLE'), logoTeam('KCK'), logoTeam('BUF')]).toEqual(['LAC', 'SAC', null])
+})
+test('several seasons show the team of most of his minutes', () => {
+  const recs = (...xs) => xs.map(([team, min]) => { const r = []; r[TEAM] = team; r[MIN] = min; return r })
+  expect(mainTeam(recs(['MIL', 3000], ['LAL', 2000], ['LAL', 1500]))).toBe('LAL')
+  expect(mainTeam(recs(['LAC/CLE', 2000], ['CLE', 500]))).toBe('CLE')
+  expect(mainTeam(recs(['LAC/CLE', 2000]))).toBe('LAC')
+  expect(mainTeam(recs(['BUF', 3000], ['NYK', 1000]))).toBe(null)
 })
 test('a jersey by the year he wore it, where a team has had two of his', () => {
   const eras = { CLE: [['CLE.2003', 2010], ['CLE']] }

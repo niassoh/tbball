@@ -103,6 +103,19 @@ export const logoTeam = team => {
   const t = team.split('/')[0]
   return t in LOGO ? LOGO[t] : t
 }
+// The one for several seasons: the team he played the most minutes for in them, a traded
+// season's split evenly between its teams (the file doesn't say).
+export const mainTeam = recs => {
+  const minutes = new Map()
+  for (const r of recs) {
+    const teams = r[TEAM].split('/')
+    for (const t of teams) {
+      const k = logoTeam(t) || t
+      minutes.set(k, (minutes.get(k) || 0) + r[MIN] / teams.length)
+    }
+  }
+  return logoTeam([...minutes].reduce((a, b) => (b[1] > a[1] ? b : a))[0])
+}
 
 // Who's pictured with the k-th on the list in front, as [player, spot]: 0 in front, the next on
 // the list to the left (-1), the last to the right (1), and one more each way out of sight, so

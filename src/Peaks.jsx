@@ -6,7 +6,7 @@ import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
-import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, rankIn, siteFinder, turn } from './lib/peaks.js'
+import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, mainTeam, peaksBy, plain, rankIn, siteFinder, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { searchInMode } from './lib/mode.js'
 import NoFace from './components/NoFace.jsx'
@@ -135,8 +135,9 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   }, [])
   const player = !opening && focus && focus.player
   if (player && first) setFirst(false)
-  const season = player && (player.seasons.find(r => r[YEAR] === focus.year) || player.top)
-  const team = season && logoTeam(season[TEAM])
+  const pointed = player && player.seasons.find(r => r[YEAR] === focus.year)
+  const season = pointed || (player && player.top)
+  const team = pointed ? logoTeam(pointed[TEAM]) : player && mainTeam(player.recs)
   const grid = size && size.w >= 860
   const who = !size ? 0 : grid ? NAME + FACES : size.w * 0.54
   const face = !size ? 0 : Math.min(size.h - (grid ? 8 : 28), who * 0.46)
@@ -187,7 +188,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
         {!player && grid && <g mask="url(#pk-edge)" className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
         {!player && <g mask="url(#pk-edge)" className="pk-glint">{faces.filter(f => (grid ? Math.abs(f.spot) < 2 : f.spot === 0)).map(({ p, spot }) => {
           const d = path(line(played(p)))
-          return <g key={p.who} data-spot={spot} style={{ '--team': tint(logoTeam(p.top[TEAM])) }}><path d={d} /><path d={d} /></g>
+          return <g key={p.who} data-spot={spot} style={{ '--team': tint(mainTeam(p.recs)) }}><path d={d} /><path d={d} /></g>
         })}</g>}
         {player && (
           <g key={`${player.who}${i}`} className="pk-career">
@@ -214,7 +215,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const pictured = (
     <div className="pk-face">
       {faces.filter(f => grid || f.spot === 0).map(({ p, site, photo, spot }) => (
-        <div key={p.who} className="pk-turn" data-spot={spot}>{!site && !photo ? <div className="pk-portrait"><NoFace team={logoTeam(p.top[TEAM])} /></div> : <Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} />}</div>
+        <div key={p.who} className="pk-turn" data-spot={spot}>{!site && !photo ? <div className="pk-portrait"><NoFace team={mainTeam(p.recs)} /></div> : <Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} />}</div>
       ))}
     </div>
   )
@@ -273,7 +274,7 @@ const Stat = ({ r, i, kind, pool, sorted }) => (
 
 // A player's line; a click opens his seasons under it.
 const Row = memo(function Row({ p, i, at, site, kind, pool, on, open, toggle }) {
-  const team = logoTeam(p.top[TEAM])
+  const team = mainTeam(p.recs)
   const [first, ...rest] = p.name.split(' ')
   const last = rest.join(' ') || first
   return (

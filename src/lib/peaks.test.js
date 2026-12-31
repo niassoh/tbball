@@ -1,19 +1,40 @@
 import { expect, test } from 'vitest'
-import { DEF, LIFT, WHO, careers, jerseyFor, logoTeam, peaksBy, siteFinder, turn } from './peaks.js'
+import { CORP, DEF, GUESSED, HLIFT, LIFT, MIN, TOV, WHO, careers, jerseyFor, logoTeam, peaksBy, rankIn, siteFinder, turn } from './peaks.js'
 
-const row = (who, year, min, lift, def) => [who, year, 'CHI', min, lift, lift - def, def]
-const by = careers([row(0, 1991, 3000, 7, 1), row(0, 1992, 3000, 8, 0.5), row(0, 1995, 400, 9, 3), row(1, 2004, 2900, 7.2, 2.9), row(2, 1999, 500, 6, 6)])
+const row = (who, year, min, lift, def, tov = 10, real = null) => [who, year, 'CHI', min, lift, lift - def, def, real, 5, 20, 1, 5, 15, tov, 0, 0, 0, 25, 80, 0]
+const by = careers([row(0, 1991, 3000, 7, 1), row(0, 1992, 3000, 8, 0.5), row(0, 1995, 600, 9, 3), row(1, 2004, 2900, 7.2, 2.9), row(2, 1999, 500, 6, 6)])
 
 test('each player once, at his best season over the floor in the stat sorted by', () => {
-  expect(peaksBy(by, LIFT, 1000).map(p => [p.who, p.peak[1], p.rank])).toEqual([[0, 1992, 1], [1, 2004, 2]])
-  expect(peaksBy(by, DEF, 1000).map(p => [p.who, p.peak[1]])).toEqual([[1, 2004], [0, 1991]])
+  expect(peaksBy(by, HLIFT, 1000).list.map(p => [p.who, p.peak[1], p.rank])).toEqual([[0, 1992, 1], [1, 2004, 2]])
+  expect(peaksBy(by, DEF, 1000).list.map(p => [p.who, p.peak[1]])).toEqual([[1, 2004], [0, 1991]])
 })
-test('a decade: each player at his best season in it, wherever his best of all came', () => {
-  const two = careers([row(0, 2010, 700, 8.7, 2), row(0, 2018, 900, 6.7, 1), row(1, 2016, 800, 6.6, 0), row(2, 2009, 800, 7, 1)])
-  expect(peaksBy(two, LIFT, 300, 2010).map(p => [p.who, p.peak[1], p.rank])).toEqual([[0, 2018, 1], [1, 2016, 2]])
+test('one with no season over the floor is found apart, at his best', () => {
+  expect(peaksBy(by, HLIFT, 1000).low.map(p => [p.who, p.rank])).toEqual([[2, undefined]])
+})
+test('a decade starts with the season that ends in its first year', () => {
+  const two = careers([row(0, 2009, 3000, 9, 2), row(0, 2010, 3000, 8.7, 2), row(1, 2020, 3000, 9, 0), row(1, 2019, 3000, 6.6, 0)])
+  expect(peaksBy(two, HLIFT, 1000, { decade: 2010 }).list.map(p => [p.who, p.peak[1], p.rank])).toEqual([[0, 2010, 1], [1, 2019, 2]])
+})
+test('a run: the best seasons in a row, averaged plainly, none across a gap', () => {
+  const runs = careers([row(0, 2001, 1000, 2, 0, 10, 3), row(0, 2002, 3000, 4, 0), row(0, 2003, 1000, 8, 0), row(0, 2005, 1000, 20, 0), row(1, 2001, 2000, 5, 0), row(1, 2002, 2000, 5, 0), row(1, 2003, 2000, 5, 0)])
+  const { list, pools } = peaksBy(runs, HLIFT, 1000, { len: 3 })
+  expect(list.map(p => [p.who, p.recs.map(r => r[1]), +p.peak[HLIFT].toFixed(2)])).toEqual([[1, [2001, 2002, 2003], 5], [0, [2001, 2002, 2003], 4.67]])
+  expect([list[1].peak[CORP], list[1].peak[LIFT], list[1].top[1]]).toEqual([null, null, 2003])
+  expect(list.map(p => rankIn(pools.get(p.span), p.peak, HLIFT))).toEqual([1, 2])
+})
+test('a career: every season, by minutes, over its own floor', () => {
+  const all = careers([row(0, 2001, 1000, 2, 0), row(0, 2003, 3000, 4, 0), row(1, 2001, 900, 9, 0)])
+  const { list, low } = peaksBy(all, HLIFT, 1000, { len: 0, career: 4000 })
+  expect(list.map(p => [p.who, p.peak[HLIFT], p.peak[MIN]])).toEqual([[0, 3.5, 4000]])
+  expect(low.map(p => p.who)).toEqual([1])
+})
+test('turnovers: the fewest are the best', () => {
+  const tov = careers([row(0, 2001, 2000, 2, 0, 12), row(0, 2002, 2000, 2, 0, 9), row(1, 2001, 2000, 2, 0, 8)])
+  expect(peaksBy(tov, TOV, 1000).list.map(p => [p.who, p.peak[TOV]])).toEqual([[1, 8], [0, 9]])
 })
 test('a career holds every season, under the floor too', () => {
   expect(by.get(0).map(r => r[WHO])).toHaveLength(3)
+  expect(by.get(0)[0]).toHaveLength(GUESSED + 1)
 })
 test('the site player is the one whose years meet, across spellings', () => {
   const find = siteFinder([{ slug: 'glen-rice', name: 'Glen Rice', seasons: ['1996–97', '2003–04'] }, { slug: 'glen-rice-jr', name: 'Glen Rice Jr.', seasons: ['2013–14', '2014–15'] }, { slug: 'nikola-jokic', name: 'Nikola Jokić', seasons: ['2015–16', '2026–27'] }])

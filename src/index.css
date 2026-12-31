@@ -855,9 +855,10 @@ a:hover > .lineup-tile > * { filter: none; }
 /* A tablet's width: Find narrows so the controls keep to two lines. */
 @media (max-width: 900px) { .lb-find { width: 96px !important; } }
 
-/* PEAKS (Peaks.jsx). The header stays under the site's while the table scrolls beneath it,
+/* HISTORICAL LIFT (Peaks.jsx). The header stays under the site's while the table scrolls beneath it,
    on the page's ground. */
-.pk { --hero-h: 160px; }
+/* No scroll anchoring: another list starts from its top, and the browser would move it off. */
+.pk { --hero-h: 160px; overflow-anchor: none; }
 .pk-hero { position: sticky; top: var(--head-h); z-index: 5; background: #262422; box-shadow: -32px 0 #262422, 32px 0 #262422; }
 .pk-stage { position: relative; height: var(--hero-h); overflow: hidden; }
 .pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 150px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
@@ -882,10 +883,12 @@ a:hover > .lineup-tile > * { filter: none; }
    (Peaks.jsx sets --way, 1 or -1). */
 .pk-logo img { --d: 3px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
 @keyframes pk-settle { from { translate: 0 calc(var(--way, 0) * var(--d)); } }
-.pk-name { position: absolute; left: 0; bottom: 26px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
-.pk-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
+.pk-name { position: absolute; left: 0; bottom: 16px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
+.pk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
-.pk-last { margin: 2px 0 0 -.05em; font-size: 68px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+/* Set as a player's name is in the rows, the small line spaced to the big one's width. */
+.pk-name h1 { margin: 0 0 0 -.06em; font-size: 88px; font-weight: 800; letter-spacing: .015em; line-height: .8; }
+.pk-name small { display: block; margin: 0 0 .5em .27em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }
@@ -896,79 +899,117 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-pictured { opacity: .3; }
 .pk-hero.on .pk-field { opacity: .05; }
 .pk-area { fill: #ece8e3; opacity: .045; }
-.pk-line { fill: none; stroke: #ece8e3; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.pk-line { fill: none; stroke: #7a746e; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }
 .pk-hero svg .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
 .pk-hero svg .pk-named { fill: #ece8e3; font-size: 12px; font-weight: 600; }
-.pk-dot { fill: #ece8e3; }
+.pk-lit { stroke: #ece8e3; stroke-width: 3; }
 .pk-stint line { stroke-width: 2; }
-.pk-controls { height: 60px; }
+.pk-controls { min-height: 60px; gap: 10px 0; }
+/* The lengths, set as the picks beside them: the one on in their green, the rest dim, all one weight so nothing moves. */
+.pk-over button { height: 34px; padding: 0 8px; border: 0; background: none; color: #8f8983; font: 700 13px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.pk-over button:hover { color: #c9c3bc; }
+.pk-over [aria-pressed='true'] { color: color-mix(in srgb, var(--accent) 55%, #ece8e3); background: linear-gradient(color-mix(in srgb, var(--accent) 55%, transparent) 0 0) 8px 27px / calc(100% - 17px) 1px no-repeat; }
 .pk-controls [aria-haspopup='dialog'] { height: 34px !important; font-size: 13px !important; }
-.pk-controls [aria-haspopup='dialog'] > span:last-child { color: #ece8e3 !important; font-size: 10px !important; }
-.pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 13px 'IBM Plex Mono', monospace; }
-.pk-table th, .pk-table td { padding: 0 10px; text-align: right; font-weight: 400; white-space: nowrap; }
-.pk-table thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 42px; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 14px; font-weight: 600; }
+.pk-controls [aria-haspopup='dialog'] > span:last-child { color: inherit !important; font-size: 10px !important; }
+.pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12.5px 'IBM Plex Mono', monospace; }
+.pk-table th, .pk-table td { padding: 0 6px; text-align: right; font-weight: 400; white-space: nowrap; }
+.pk-table > thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 60px; padding-bottom: 8px; vertical-align: bottom; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12.5px; font-weight: 600; }
+.pk-table > thead th:nth-child(-n + 3) { padding-bottom: 20px; }
+.pk-table > thead th:nth-child(2) { padding-bottom: 14px; }
+/* The search heads the players' column, a soft field with no outline. */
+.pk-find { justify-content: flex-start; height: 28px; padding: 0 8px; background: #2b2927; }
+.pk-find:is(:hover, :focus-within) { background: #302d2b; }
+.pk-find .idx-input::placeholder { color: #8f8983; }
+.pk-find svg { flex: none; }
+.pk-find .idx-input { flex: 1; width: 0; padding: 0 22px 0 0; }
+.pk-table > thead .lbn-x { margin: 0 0 0 -30px; padding: 0; height: 24px; font-size: 16px; line-height: 1; color: #a09a93; }
+.pk-table > thead .lbn-x::before { content: none; }
 /* The ones that sort are lit; the arrow, ahead of the name so that stays over its numbers, is
    on the column in charge and any pointed at. */
-.pk-table thead button { position: relative; height: 34px; margin: 0 -10px 0 -22px; padding: 0 10px 0 22px; border: 0; background: none; color: #d6d0c9; font: inherit; cursor: pointer; }
-.pk-table thead button::before { content: '▼'; position: absolute; left: 8px; top: 0; font-size: 9px; line-height: 34px; opacity: 0; }
-.pk-table thead button:hover::before { opacity: .55; }
-.pk-table [aria-sort] button::before { opacity: 1; }
-.pk-table thead button:hover { background: #3a3734; color: #fff; }
+.pk-table > thead button { position: relative; margin: 0 -6px 0 -14px; padding: 4px 6px 0 0; border: 0; background: none; color: #d6d0c9; font: inherit; line-height: 16px; text-align: right; cursor: pointer; }
+.pk-table > thead button::before { content: '▼'; margin-right: 4px; font-size: 8px; opacity: 0; }
+.pk-table > thead [aria-sort='ascending'] button::before { content: '▲'; }
+.pk-table > thead button:hover::before { opacity: .55; }
+.pk-table [aria-sort] button::before { opacity: 1 !important; }
+.pk-table > thead button:hover { color: #fff; }
+.pk-table > thead button:disabled { color: #7a746e; cursor: default; }
+.pk-table > thead button:disabled::before { content: none; }
+.pk-table > thead small { display: block; font-size: 8.5px; line-height: 12px; font-weight: 500; color: #8f8983; }
 .pk-table [aria-sort] button { color: #fff; font-weight: 800; }
-.pk-table tr > :nth-child(1) { width: 44px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
-.pk-table tr > :nth-child(2) { width: 24%; text-align: left; }
-.pk-table tr > :nth-child(3) { width: 150px; text-align: left; }
-.pk-row { height: 44px; cursor: pointer; }
-.pk-player { display: flex; align-items: center; gap: 12px; min-width: 0; font-family: Montserrat, sans-serif; font-size: 14px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: #c9c3bc; }
-.pk-player > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pk-player small { display: block; margin-top: 1px; font: 10px 'IBM Plex Mono', monospace; letter-spacing: 0; color: #8f8983; }
-.pk-player button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
-.pk-head { contain: strict; flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #1b1a19; }
-.pk-head img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.75) brightness(.85); }
-.pk-badge img { padding: 6px; object-fit: contain; }
-.pk-spark { display: block; width: 109px; height: 28px; overflow: visible; }
-.pk-spark path { fill: none; stroke: #8f8983; stroke-width: 1.5; stroke-linejoin: round; }
-.pk-spark .pk-under { fill: #ece8e3; stroke: none; opacity: .04; }
-.pk-spark circle { fill: #c9c3bc; }
-.pk-table td.pk-sorted { color: #ece8e3; font-size: 14px; font-weight: 600; }
-/* The row in focus wakes: his face in colour, his career lit in his team's. */
+/* Over the next column's header, which its name runs into. */
+.pk-table > thead th:has(.pk-group) { z-index: 5; }
+.pk-group { position: absolute; left: 10px; top: 5px; font: 9px 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8f8983; }
+/* The first three columns are as wide as an opened player's first five, and the stats share
+   their widths, so his seasons sit under them. */
+.pk-table > * > tr > :nth-child(1) { width: 38px; padding-left: 8px; text-align: left; color: #7a746e; font-size: 12px; }
+.pk-table > * > tr > :nth-child(2) { width: 244px; padding: 0; text-align: left; }
+.pk-table > * > tr > :nth-child(3) { width: 104px; padding: 0 0 0 12px; text-align: left; }
+.pk-wide { width: 86px; }
+.pk-corp { width: 54px; }
+.pk-box { width: 55px; background: rgb(255 255 255 / .018); }
+.pk-table > thead .pk-box { background: #2a2826; }
+.pk-div { border-left: 1px solid #544f4b; }
+.pk-table td { color: #c9c3bc; }
+.pk-table td i { display: inline-block; min-width: 26px; margin-left: 4px; font-size: 10px; font-style: normal; text-align: left; color: #7a746e; }
+.pk-row { height: 46px; cursor: pointer; }
+.pk-row > * { box-shadow: inset 0 -1px 0 #35322f; }
+/* A face the row's whole height, and his name in three lines beside it: a long last name is
+   set smaller to fit. */
+.pk-player { --head: 45px; --big: 16px; display: flex; align-items: center; gap: 10px; }
+.pk-player button { min-width: 0; padding: 0; border: 0; background: none; color: #c9c3bc; font: 9px/11px 'IBM Plex Mono', monospace; text-align: left; cursor: pointer; }
+.pk-player small, .pk-player strong { display: block; overflow: hidden; text-overflow: ellipsis; }
+.pk-player small { font-size: inherit; letter-spacing: .02em; color: #a09a93; }
+.pk-player small:first-child { text-transform: uppercase; letter-spacing: .06em; }
+.pk-player strong { font: 800 min(var(--big), 250px / var(--n))/17px Montserrat, sans-serif; letter-spacing: -.02em; text-transform: uppercase; color: #ece8e3; }
+.pk-head { contain: strict; flex: none; width: var(--head); height: var(--head); overflow: hidden; background: #1b1a19; }
+.pk-head img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; filter: saturate(.85) brightness(.92); }
+.pk-badge img { box-sizing: border-box; padding: 9px; object-fit: contain; }
+.pk-spark { display: block; width: 86px; height: 26px; overflow: visible; }
+.pk-spark path { fill: none; stroke: #6b6560; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.pk-spark .pk-lit { stroke: #ece8e3; stroke-width: 3; }
+.pk-table td.pk-sorted { color: #ece8e3; font-size: 13.5px; font-weight: 600; }
+.pk-table .pk-low > * { opacity: .5; }
+/* The row in focus wakes: his face in full colour, on a little of his team's. */
 .pk-row.on { background: linear-gradient(90deg, color-mix(in srgb, var(--team) 13%, #2b2826), #2b2826 60%); }
-.pk-row.on .pk-player { color: #fff; }
+.pk-row.on .pk-player strong { color: #fff; }
 .pk-row.on .pk-head img { filter: none; }
-.pk-row.on .pk-spark path { stroke: #ece8e3; }
-.pk-row.on .pk-spark .pk-under { fill: var(--team); stroke: none; opacity: .3; }
-.pk-row.on .pk-spark circle { fill: #fff; }
-/* A season opened: its year, one rule, the numbers. */
+/* His seasons, opened. */
 .pk-open { position: relative; }
-.pk-season { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: flex-start; padding: 18px 8px 0 54px; background: #1f1d1c; text-align: left; font-family: 'IBM Plex Mono', monospace; }
-.pk-season > * { animation: pk-settle .18s cubic-bezier(.2, .7, .2, 1); --way: -1; --d: 6px; }
-.pk-when { flex: none; width: calc(24% + 130px); }
-.pk-when strong { display: block; font: 800 30px/1 Montserrat, sans-serif; letter-spacing: -.03em; color: #c9c3bc; }
-.pk-when > span { display: block; margin-top: 7px; font-size: 11px; color: #a09a93; }
-.pk-when a { display: inline-block; margin-top: 14px; color: #c9c3bc; font-size: 11px; text-decoration: none; }
-.pk-when a:hover { color: #fff; }
-.pk-season dl { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px 0; margin: 0; border-top: 1px solid #544f4b; padding-top: 14px; }
-.pk-season dt { font-size: 11px; color: #a09a93; }
-.pk-season dd { margin: 6px 0 0; font: 700 20px/1 Montserrat, sans-serif; letter-spacing: -.02em; color: #c9c3bc; }
-.pk-in1180, .pk-in1000, .pk-in720 { display: none; }
+.pk-drawer { position: absolute; inset: 0; box-sizing: border-box; padding: 10px 0 14px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: #544f4b transparent; background: #1f1d1c; animation: pk-settle .18s cubic-bezier(.2, .7, .2, 1); --way: -1; --d: 6px; }
+.pk-seasons { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12px 'IBM Plex Mono', monospace; }
+.pk-seasons tr { height: 26px; }
+.pk-seasons thead tr { height: 30px; }
+.pk-seasons thead th { font: 600 11px Montserrat, sans-serif; color: #a09a93; }
+.pk-seasons tbody tr > * { box-shadow: inset 0 -1px 0 #2b2826; }
+.pk-seasons tr > :nth-child(1) { width: 110px; padding-left: 14px; text-align: left; }
+.pk-seasons tr > :nth-child(2) { width: 88px; text-align: left; }
+.pk-seasons tr > :nth-child(3) { width: 50px; }
+.pk-seasons tr > :nth-child(4) { width: 54px; }
+.pk-seasons tr > :nth-child(5) { width: 84px; padding-right: 18px; }
+.pk-seasons tbody th { color: #ece8e3; }
+.pk-seasons a { color: inherit; text-decoration: underline; text-decoration-color: #544f4b; text-underline-offset: 3px; }
+.pk-seasons a:hover { color: #fff; text-decoration-color: currentColor; }
+.pk-seasons .pk-in > * { background: #34302d; }
 .pk-none { padding: 40px 0; text-align: center; color: #a09a93; font-size: 13px; }
-@media (max-width: 1180px) { .pk-in1180 { display: block; } .pk-season dl { grid-template-columns: repeat(9, 1fr); } .pk-table tr > .pk-corp { display: none; } .pk-table tr > :nth-child(2) { width: 23%; } .pk-table tr > :nth-child(3) { width: 132px; } }
-@media (max-width: 1000px) { .pk-table tr > :nth-child(n + 7) { display: none; } .pk-table tr > :nth-child(n + 4) { width: 82px; } .pk-table tr > :nth-child(3) { width: 160px; } .pk-table tr > :nth-child(2) { width: auto; } }
-@media (max-width: 1000px) { .pk-in1000 { display: block; } .pk-when { width: 238px; } .pk-season dl { grid-template-columns: repeat(7, 1fr); } }
-@media (max-width: 720px) {
-  .pk-in720 { display: block; }
-  .pk-last { font-size: 42px; }
-  .pk-season { display: block; padding: 16px 0 0; }
-  .pk-when { position: relative; width: auto; margin-bottom: 14px; }
-  .pk-when a { position: absolute; right: 0; top: 10px; margin: 0; }
-  .pk-season dl { grid-template-columns: repeat(4, 1fr); }
-  .pk-table tr > :nth-child(n + 5) { display: none; }
-  .pk-table tr > :nth-child(1) { width: 30px; padding-left: 0; }
-  .pk-table tr > :nth-child(3) { width: 72px; }
-  .pk-table tr > :nth-child(4) { width: 62px; }
-  .pk-table th, .pk-table td { padding: 0 6px; }
+/* Narrower, the box score goes a few columns at a time; an opened player's has them all, scrolled across. */
+@media (max-width: 1305px) { .pk-table > * > tr > .pk-rel { display: none; } .pk-seasons { min-width: 1210px; } }
+@media (max-width: 1140px) { .pk-table > * > tr > .pk-own { display: none; } }
+@media (max-width: 975px) { .pk-table > * > tr > :is(.pk-box, .pk-corp) { display: none; } }
+@media (max-width: 812px) {
+  .pk-name { bottom: 26px; }
+  .pk-name h1 { font-size: 44px; }
+  .pk-meta { display: none; }
+  .pk-controls { flex-wrap: wrap; padding: 8px 0; }
+  .pk-over { margin-left: 0 !important; }
+  .pk-over::before { content: none !important; }
+  .pk-player { --big: 14px; gap: 8px; }
+  .pk-player strong { font-size: min(var(--big), 140px / var(--n)); }
+  .pk-table > * > tr > .pk-wide ~ .pk-wide { display: none; }
+  .pk-table > * > tr > :nth-child(1) { width: 28px; padding-left: 0; }
+  .pk-table > * > tr > :nth-child(2) { width: auto; }
+  .pk-table > * > tr > :nth-child(3) { width: 68px; padding-left: 6px; }
+  .pk-table > * > tr > .pk-wide { width: 84px; }
   .pk-spark { width: 60px; }
-  .pk-player { gap: 10px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }

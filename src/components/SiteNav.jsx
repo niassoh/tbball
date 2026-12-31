@@ -21,7 +21,7 @@ export default function SiteNav({ at }) {
     ['players', 'PLAYERS', homePath],
     ['leaderboard', 'LEADERBOARD', withMode('/leaderboard', playoffs)],
     ['team-pages', 'TEAMS', withMode('/teams', playoffs), [['teams', 'TEAM STATS', withMode('/teams', playoffs)], ['units', 'UNITS', '/units']]],
-    ['peaks', 'PEAKS', withMode('/peaks', playoffs)],
+    ['peaks', 'HISTORICAL', withMode('/peaks', playoffs)],
     ['about', 'ABOUT', '/lift', [['lift', 'LIFT', '/lift'], ['glossary', 'GLOSSARY', '/glossary']]],
     ...(at === 'careers' ? [['careers', 'CAREERS', pathname + search]] : [])
   ]

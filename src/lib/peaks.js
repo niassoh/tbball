@@ -1,13 +1,15 @@
 import { jerseyIn } from './jersey.js'
 
-// The PEAKS page's data (src/data/peaks.json, scripts/peaks-data.mjs): each season a row,
-// [player, year it ended, team, minutes, hLIFT, offense, defense, CORP, PTS/75, rTS%, REB/75, AST/75, estimated bits].
-export const [WHO, YEAR, TEAM, MIN, LIFT, OFF, DEF, CORP, PTS, RTS, REB, AST, GUESSED] = Array.from({ length: 13 }, (_, i) => i)
-// The rest of a season (src/data/peaks-more.json, a row for each of the above, then its estimated
-// bits): the file's column, its name here and whether less of it is better.
-export const MORE = [['G', 'Games'], ['TS_pct', 'TS%'], ['ORB_pct', 'ORB%'], ['DRB_pct', 'DRB%'], ['STL_per75', 'STL/75'], ['BLK_per75', 'BLK/75'], ['TOV_per75', 'TOV/75', true], ['TOV_pct', 'TOV%', true], ['PF_per75', 'PF/75', true]]
-// A season's minutes to count as a peak, and to be on the chart.
-export const FLOOR = { regular: 1000, playoffs: 300 }
+// The PEAKS page's data (src/data/peaks.json, scripts/peaks-data.mjs): each season a row of
+// these. HLIFT is Ben's historical LIFT, LIFT the published one (regular seasons since 1996-97),
+// the R's a rate less the league's; GUESSED, bits over RATES: the ones not in the box scores
+// of the time.
+export const [WHO, YEAR, TEAM, MIN, HLIFT, OFF, DEF, LIFT, CORP, PTS, RTS, ORB, DRB, TOV, RORB, RDRB, RTOV, AGE, GP, GUESSED] = Array.from({ length: 20 }, (_, i) => i)
+export const RATES = [PTS, RTS, ORB, DRB, TOV, RORB, RDRB, RTOV]
+export const LESS = new Set([TOV, RTOV])
+// The minutes a season, and a career, need to be ranked (Ben's to settle).
+export const FLOOR = { regular: 1000, playoffs: 200 }
+export const CAREER = { regular: 8000, playoffs: 1500 }
 
 // Every player's seasons, in order.
 export const careers = rows => {
@@ -19,13 +21,59 @@ export const careers = rows => {
   return by
 }
 
-// Each player once, by his best qualified season in `stat`, best first; `decade` (1990) looks
-// only at the seasons that began in it, as the Players page counts them (2009-10 is the 2000s').
-export const peaksBy = (by, stat, floor, decade = null) => [...by]
-  .map(([who, seasons]) => ({ who, seasons, peak: seasons.reduce((top, r) => (r[MIN] >= floor && r[stat] !== null && (decade === null || Math.floor((r[YEAR] - 1) / 10) * 10 === decade) && (!top || r[stat] > top[stat]) ? r : top), null) }))
-  .filter(p => p.peak)
-  .sort((a, b) => b.peak[stat] - a.peak[stat])
-  .map((p, i) => ({ ...p, rank: i + 1 }))
+const inDecade = (r, decade) => decade === null || Math.floor(r[YEAR] / 10) * 10 === decade
+
+// Several seasons as one row: the plain average, or by minutes for a career. A stat any of
+// them lacks has none, and CORP is one season's alone.
+const average = (recs, byMinutes) => {
+  const row = [...recs[recs.length - 1]]
+  const minutes = recs.reduce((s, r) => s + r[MIN], 0)
+  row[TEAM] = [...new Set(recs.flatMap(r => r[TEAM].split('/')))].join(' ')
+  row[MIN] = minutes
+  for (let i = HLIFT; i <= RTOV; i++) row[i] = i === CORP || recs.some(r => r[i] === null) ? null : recs.reduce((s, r) => s + r[i] * (byMinutes ? r[MIN] / minutes : 1 / recs.length), 0)
+  row[GUESSED] = recs.reduce((m, r) => m | r[GUESSED], 0)
+  return row
+}
+
+// Each player once, best first in `stat`: his best season, his best `len` seasons in a row, or
+// (`len` 0) all his seasons. `peak` is the row shown, `recs` its seasons, `top` the best of those.
+// `low`: the players with none over the minutes. `pools`: what each is ranked among, by `span`:
+// the season's players, the runs over the same seasons, or the careers. `decade` (1990) keeps
+// the seasons that ended in it (1989-90 to 1998-99).
+export const peaksBy = (by, stat, floor, { len = 1, decade = null, career = 0 } = {}) => {
+  const better = (a, b) => a[stat] !== null && (!b || b[stat] === null || (LESS.has(stat) ? a[stat] < b[stat] : a[stat] > b[stat]))
+  const best = rows => rows.reduce((top, r) => (better(r, top) ? r : top), null)
+  const pools = new Map()
+  const list = []
+  const low = []
+  for (const [who, seasons] of by) {
+    const had = seasons.filter(r => inDecade(r, decade))
+    const ok = had.filter(r => r[MIN] >= floor)
+    let all = []
+    let under = null
+    if (len === 0) {
+      const one = had.length && { span: 'career', recs: had, peak: average(had, true) }
+      if (one && one.peak[MIN] >= career) all = [one]
+      else if (one) under = one
+    } else {
+      for (let i = 0; i + len <= ok.length; i++) {
+        const recs = ok.slice(i, i + len)
+        if (recs[len - 1][YEAR] - recs[0][YEAR] === len - 1) all.push({ span: recs[0][YEAR], recs, peak: len === 1 ? recs[0] : average(recs) })
+      }
+      const r = len === 1 && !ok.length && best(had)
+      if (r) under = { span: r[YEAR], recs: [r], peak: r }
+    }
+    for (const { span, peak } of all) pools.set(span, [...(pools.get(span) || []), peak])
+    const peak = best(all.map(a => a.peak))
+    const one = peak ? all.find(a => a.peak === peak) : under
+    if (one && one.peak[stat] !== null) (peak ? list : low).push({ who, seasons, ...one, top: best(one.recs) })
+  }
+  list.sort((a, b) => (LESS.has(stat) ? 1 : -1) * (a.peak[stat] - b.peak[stat]))
+  return { list: list.map((p, i) => ({ ...p, rank: i + 1 })), low, pools }
+}
+
+// Where a row's stat stands in its pool, 1 the highest.
+export const rankIn = (pool, r, i) => 1 + pool.filter(o => o[i] !== null && o[i] > r[i]).length
 
 // A name as it's matched: no accents, punctuation or Jr. (the file and the site differ on them).
 export const plain = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '').replace(/[^a-z]/g, '')

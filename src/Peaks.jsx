@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchPlayers, headshotUrl, jerseyUrl } from './api.js'
 import dataUrl from './data/peaks.json?url'
 import BrandMark from './components/BrandMark.jsx'
@@ -8,6 +8,7 @@ import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
 import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, peaksBy, plain, rankIn, siteFinder, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
+import { searchInMode } from './lib/mode.js'
 import { asset } from './lib/static.js'
 import { teamColor } from './lib/teams.js'
 import { useSeasonType } from './useSeasonType.js'
@@ -28,6 +29,9 @@ const colClass = c => (RANKED.has(c) ? 'pk-wide' : c === CORP ? 'pk-corp' : `pk-
 const PLUS = new Set([HLIFT, OFF, DEF, LIFT, RTS, RORB, RDRB, RTOV])
 const GAMES = [['regular', 'Reg season'], ['playoffs', 'Playoffs']]
 const LENGTHS = [[1, '1yr'], [3, '3yr'], [5, '5yr'], [7, '7yr'], [0, 'Career']]
+// The view is in the URL, so it can be linked to: ?sort=offense&reverse=1&decade=1960s&over=5yr,
+// each left out where it's the page's own. A column goes by its name there (pts, rts).
+const slugOf = name => name.toLowerCase().replace(/%|\/75/, '')
 // The header's name and its faces, where there's room for both; the career has the rest.
 const NAME = 215
 const FACES = 300
@@ -293,13 +297,23 @@ export default function Peaks() {
   const { playoffs, setPlayoffs } = useSeasonType()
   const [data, setData] = useState(null)
   const [site, setSite] = useState(null)
-  const [{ stat, flip }, setSort] = useState({ stat: HLIFT, flip: false })
-  const [len, setLen] = useState(1)
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const pick = to => {
+    const q = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(to)) {
+      if (v) q.set(k, v)
+      else q.delete(k)
+    }
+    navigate({ search: searchInMode(q.toString(), playoffs) }, { replace: true })
+  }
+  const [stat] = COLS.find(([, name]) => slugOf(name) === params.get('sort')) || COLS[0]
+  const flip = params.has('reverse')
+  const [len] = LENGTHS.find(([, name]) => name.toLowerCase() === params.get('over')) || LENGTHS[0]
   const [find, setFind] = useState('')
   // CORP and LIFT are the regular season's alone, and CORP one season's.
   const none = c => (playoffs && (c === CORP || c === LIFT)) || (len !== 1 && c === CORP)
   const i = none(stat) ? HLIFT : stat
-  const [decade, setDecade] = useState('all')
   const [focus, setFocus] = useState(null)
   const [year, setYear] = useState(null)
   const [from, setFrom] = useState(0)
@@ -331,6 +345,7 @@ export default function Peaks() {
     if (years) for (let d = Math.floor(years[1] / 10) * 10; d + 9 >= years[0]; d -= 10) out.push([String(d), `${d}s`])
     return out
   }, [years])
+  const [decade] = decades.find(([, name]) => name === params.get('decade')) || decades[0]
   const { list, low, pools } = useMemo(() => {
     if (!kind) return {}
     const named = p => ({ ...p, name: data.players[p.who] })
@@ -460,9 +475,9 @@ export default function Peaks() {
         <Hero kind={kind} best={list.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} years={years} onYear={setYear} box={hero} />
         <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
-          <span className={`lbn-pick${decade === 'all' ? ' lbn-all' : ''}`}><Games label="Seasons in" options={decades} games={decade} set={setDecade} /></span>
+          <span className={`lbn-pick${decade === 'all' ? ' lbn-all' : ''}`}><Games label="Seasons in" options={decades} games={decade} set={d => pick({ decade: d !== 'all' && `${d}s` })} /></span>
           <span className="lbn-pick pk-over" role="group" aria-label="Over">
-            {LENGTHS.map(([n, name]) => <button key={n} type="button" aria-pressed={len === n} onClick={() => setLen(n)}>{name}</button>)}
+            {LENGTHS.map(([n, name]) => <button key={n} type="button" aria-pressed={len === n} onClick={() => pick({ over: n !== 1 && name.toLowerCase() })}>{name}</button>)}
           </span>
         </div>
         <table ref={table} className={`pk-table${playoffs ? ' pk-po' : ''}`} aria-rowcount={shown.length + 1}>
@@ -480,7 +495,7 @@ export default function Peaks() {
               {kind.cols.map(([c, name, note]) => (
                 <th key={c} scope="col" className={colClass(c)} aria-sort={c !== i ? undefined : LESS.has(c) === flip ? 'descending' : 'ascending'}>
                   {(c === HLIFT || c === PTS) && <span className="pk-group">{c === PTS ? 'Box score' : 'Impact'}</span>}
-                  <button type="button" disabled={none(c)} onClick={() => setSort({ stat: c, flip: c === i && !flip })}>{name}<small>{note || '\u00a0'}</small></button>
+                  <button type="button" disabled={none(c)} onClick={() => pick({ sort: c !== HLIFT && slugOf(name), reverse: c === i && !flip && '1' })}>{name}<small>{note || '\u00a0'}</small></button>
                 </th>
               ))}
             </tr>

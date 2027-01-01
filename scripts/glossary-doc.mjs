@@ -8,7 +8,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 // Each entry's (and the LIFT section's) stats, by Ben's anchor, as glossary.json names them:
 // his sheet has since renamed Rim Scoring Footprint Rim Impact and dropped On-Ball D, Help D
-// and their vs pos columns (2026-12-20), so those entries open onto Rim Impact and nothing.
+// and their vs pos columns (2026-12-20), then ORB Val, DRB Val and Good:Bad Pass ratio
+// (2026-12-31), so those entries open onto Rim Impact and nothing.
 const STATS = {
   'lift-how-it-works': ['LIFT', 'Off LIFT', 'Def LIFT'],
   'net-on': ['Net On'], 'net-onoff': ['Net On/Off'], bpm: ['BPM'], aupmg: ['AuPM / g'],
@@ -17,8 +18,8 @@ const STATS = {
   'passer-rating': ['Passer Rating'], 'layup-ast': ['Layup Ast%'], ctov: ['cTOV%'], 'off-ball-scoring': ['Off-Ball Scoring%'],
   'movement-scoring': ['Movement Scoring%'],
   'pts-75': ['Pts / 75'], rts: ['rTS%'], ros: ['rOS%'], obpm: ['OBPM'], 'ortg-on-ortg-off-ortg-onoff': ['ORTG On', 'ORTG Off', 'ORTG On/Off'],
-  'scorval-20': ['ScoreVal'], 'playval-20': ['PlayVal'], 'orb-val': ['ORB Val'], 'handle-tov': ['Handle TOV%'],
-  'non-pass-tov': ['Non-Pass TOV%'], 'goodbad-pass-ratio': ['Good:Bad Pass'],
+  'scorval-20': ['ScoreVal'], 'playval-20': ['PlayVal'], 'orb-val': [], 'handle-tov': ['Handle TOV%'],
+  'non-pass-tov': ['Non-Pass TOV%'], 'goodbad-pass-ratio': [],
   drives36: ['Drives / 36'], 'drives-ts': ['Drives TS%'], 'rim-fga-rim-fg': ['Rim FGA', 'Rim FG%'], 'rimft-tsa': ['Rim+FT TSA%'],
   fd: ['Fouls Drawn'], ftarimfga: ['FTA : Rim FGA'], 'fta-75': ['FTA / 75'], 'astd-layup': ['Rim Assisted%'],
   'rim-scoring-footprint': ['Rim Impact'],
@@ -30,7 +31,7 @@ const STATS = {
   '2yr-def-fga-6-per36': ['Def FGA <6ft /36'], '2yr-def-fga-diff': ['Def FGA Diff%'],
   'pos-2yr-dfga-6-per36-pos-2yr-dfga-diff': ['Def FGA <6ft rPos', 'Def FGA Diff rPos'], ftov: ['Forced TOV'],
   'drtg-on-drtg-off-drtg-onoff': ['DRTG On', 'DRTG Off', 'DRTG On/Off'], 'on-ball-d-d-on-ball-vs-pos': [],
-  'help-d-d-help-vs-pos': [], 'drb-val': ['DRB Val'], 'rim-protection-footprint': ['Rim Protection Footprint'],
+  'help-d-d-help-vs-pos': [], 'drb-val': [], 'rim-protection-footprint': ['Rim Protection Footprint'],
   'primary-matchup': ['Primary Matchup'], 'positions-guarded': ['Positions Guarded'], 'opp-load': ['Opp Load'],
   'matchup-bpm': ['Matchup BPM'], 'matchup-scoring-adjusted-matchup-scoring': ['Matchup Scoring', 'Adj Matchup Scoring'],
   'team-net-team-off-team-def': ['Team Net', 'Team Off', 'Team Def'], age: [], 'mates-spacing': ['Mates Spacing'],

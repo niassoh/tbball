@@ -27,6 +27,7 @@ const GLOSSARY = {
   'Time of Poss %': 'The share of his team’s offensive time on the floor that the ball is in his hands (player tracking).',
   'cTOV%': 'Creation-adjusted turnovers: his turnovers as a share of his Load, so a player who handles more of the offense isn’t penalised for simply having the ball more.',
   'Layup Ast%': 'The share of his assists that set up layups, above or below the league’s.',
+  '% of 2s assisted': 'The share of his made two-pointers that came off a teammate’s pass.',
 
   // Offense
   'Pts / 75': 'Points per 75 possessions, about a starter’s game, so fast and slow teams compare fairly.',
@@ -36,10 +37,8 @@ const GLOSSARY = {
   'PlayVal': 'Playmaking value: an estimate of his impact from playmaking alone, in points per 100 possessions above average.',
   'ORTG On': 'His team’s points scored per 100 possessions while he’s on the floor.',
   'rOS%': 'Relative overall scoring: true shooting that also counts his scoring turnovers and the misses he rebounds himself, above or below the league that season.',
-  'Good:Bad Pass': 'His passing plays (the assists and created shots in his Load) for each bad-pass turnover: 3.7 is 3.7 to 1.',
   'Handle TOV%': 'His lost-ball (ball-handling) turnovers as a share of his Load.',
   'Non-Pass TOV%': 'His turnovers other than bad passes (lost balls, offensive fouls, travels and the like) as a share of his Load.',
-  'ORB Val': 'The value of his offensive rebounding, in points per 100 possessions.',
   'ORTG Off': 'His team’s points scored per 100 possessions while he’s off the floor.',
   'ORTG On/Off': 'His team’s points scored per 100 possessions with him on the floor, minus with him off it.',
 
@@ -91,7 +90,6 @@ const GLOSSARY = {
   'DRTG On': 'Opponents’ points per 100 possessions while he’s on the floor.',
   'DRTG Off': 'Opponents’ points per 100 possessions while he’s off the floor.',
   'DRTG On/Off': 'Opponents’ points per 100 possessions with him on the floor, minus with him off it; below zero, his team defends better with him.',
-  'DRB Val': 'The value of his defensive rebounding, in points per 100 possessions above average.',
   'Positions Guarded': 'How many positions he commonly guards, on a 1–5 scale: 1 guards one position all the time, 5 guards each position equally (since 2013-14).',
   'Primary Matchup': 'The position he guards most, on a 1–5 scale from point guard (1) to center (5) (since 2013-14).',
   'Opp Load': 'The average Load of the players he guards: whether he takes on the primary creators or lower-usage threats (since 2013-14).',
@@ -109,7 +107,7 @@ const GLOSSARY = {
   'Team Net': 'His team’s point differential per 100 possessions against the league, adjusted for opponent quality and blending the regular season with the playoffs.',
   'Team Off': 'His team’s offense against the league, per 100 possessions, adjusted for opponent quality and blending the regular season with the playoffs.',
   'Team Def': 'His team’s defense against the league, per 100 possessions (lower is better), adjusted for opponent quality and blending the regular season with the playoffs.',
-  'Mates Spacing': 'An estimate of the quality of his teammates’ outside shooting: the higher, the more room he has.',
+  'Mates Spacing': 'An estimate of the quality of his teammates’ outside shooting, on a scale where 1 is about average: the higher, the more room he has.',
 
   'Age': 'His age: today’s in the season being played, on February 1 in past seasons.',
 

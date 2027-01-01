@@ -25,7 +25,7 @@ export default function TabNav({ tabs, active, onPick }) {
           {f.map(({ t, strong }) => {
             const on = t.id === active
             return (
-              <button key={t.id} className="tab-btn" onClick={() => onPick(t.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 11px', background: on ? '#2f2c2a' : 'transparent', border: 'none', borderLeft: `1px solid ${strong ? '#837d76' : '#3d3a37'}`, boxShadow: on ? 'inset 0 -3px 0 var(--accent)' : 'none', fontFamily: MONO, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: on ? '#ece8e3' : '#b3ada6', fontWeight: on ? 600 : 400, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+              <button key={t.id} className="tab-btn" onClick={() => onPick(t.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 10px', background: on ? '#2f2c2a' : 'transparent', border: 'none', borderLeft: `1px solid ${strong ? '#837d76' : '#3d3a37'}`, boxShadow: on ? 'inset 0 -3px 0 var(--accent)' : 'none', fontFamily: MONO, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: on ? '#ece8e3' : '#b3ada6', fontWeight: on ? 600 : 400, whiteSpace: 'nowrap', cursor: 'pointer' }}>
                 {square(t, on)}
                 {t.name}
               </button>

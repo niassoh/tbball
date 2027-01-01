@@ -6,7 +6,7 @@ import BrandMark from './components/BrandMark.jsx'
 import Games from './components/Games.jsx'
 import JerseyOverlay from './components/JerseyOverlay.jsx'
 import SiteNav from './components/SiteNav.jsx'
-import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, mainTeam, peaksBy, plain, rankIn, siteFinder, turn } from './lib/peaks.js'
+import { AGE, CAREER, CORP, DEF, DRB, FLOOR, GP, GUESSED, HLIFT, LESS, LIFT, MIN, OFF, ORB, PTS, RATES, RDRB, RORB, RTOV, RTS, TEAM, TOV, YEAR, careers, jerseyFor, logoTeam, mainTeam, peaksBy, plain, rankIn, siteFinder, teamCode, teamText, turn } from './lib/peaks.js'
 import { colText } from './lib/format.js'
 import { searchInMode } from './lib/mode.js'
 import NoFace from './components/NoFace.jsx'
@@ -14,15 +14,15 @@ import { asset } from './lib/static.js'
 import { teamColor } from './lib/teams.js'
 import { useSeasonType } from './useSeasonType.js'
 
-// HISTORICAL LIFT (/historical, HISTORICAL in the nav): every player since 1964-65 by his best season, his best 3, 5 or 7 running or his
+// HISTORICAL LIFT (/historical, HISTORICAL in the nav): every player since 1954-55, the ABA's too, by his best season, his best 3, 5 or 7 running or his
 // career, over Ben's historical LIFT. The header is the first three and the best careers in the
 // stat until a row is pointed at (or scrolled to the top): then the faces turn till he's in
 // front, his team's logo faint behind him, and the chart is his career, the part the row is of
 // lit. On a touch screen a finger along his career moves through it. The table is each player's
 // best in the column it's sorted by, so another sort can bring up other seasons; clicking a
 // row opens every season he has.
-const COLS = [[HLIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [LIFT, 'LIFT', '1996–97 on'], [CORP, 'CORP'],
-  [PTS, 'PTS/75'], [RTS, 'rTS%', 'vs league'], [ORB, 'ORB%'], [DRB, 'DRB%'], [TOV, 'TOV%'], [RORB, 'rORB%', 'vs league'], [RDRB, 'rDRB%', 'vs league'], [RTOV, 'rTOV%', 'vs league']]
+const COLS = [[HLIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [LIFT, 'LIFT'], [CORP, 'CORP'],
+  [PTS, 'PTS/75'], [RTS, 'rTS%'], [ORB, 'ORB%'], [DRB, 'DRB%'], [TOV, 'TOV%'], [RORB, 'rORB%'], [RDRB, 'rDRB%'], [RTOV, 'rTOV%']]
 // The header's big word for the column the table is sorted by, and how wide it sets (in ems),
 // so each fills the width LIFT does.
 const TITLE = { [HLIFT]: ['LIFT', 2.29], [OFF]: ['OFFENSE', 5.03], [DEF]: ['DEFENSE', 5.04], [LIFT]: ['LIFT', 2.29], [CORP]: ['CORP', 3.09],
@@ -178,9 +178,10 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     // His teams along the average, each over its seasons.
     const stints = []
     had.forEach((r, k) => {
-      const t = r[TEAM].split('/')[0]
+      const code = r[TEAM].split('/')[0]
+      const t = teamCode(code)
       if (stints.length && stints[stints.length - 1].t === t) stints[stints.length - 1].to = k
-      else stints.push({ t, from: k, to: k })
+      else stints.push({ t, logo: logoTeam(code), from: k, to: k })
     })
     const [, statName] = COLS.find(c => c[0] === i)
     career = (
@@ -204,9 +205,9 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             <path d={path(pts)} mask="url(#pk-edge)" className="pk-line" />
             {own.length > 0 && <g className="pk-hum">{[19, 14, 10, 7, 4].map(w => <path key={w} d={path(lit)} className="pk-halo" style={{ strokeWidth: w }} />)}</g>}
             {own.length > 0 && <path d={path(lit)} className="pk-line pk-lit" />}
-            {stints.map(({ t, from, to }) => (
+            {stints.map(({ t, logo, from, to }) => (
               <g key={from} className="pk-stint">
-                <line x1={x(from) - 3} x2={x(to) + 3} y1={y(0)} y2={y(0)} style={{ stroke: tint(logoTeam(t)) }} />
+                <line x1={x(from) - 3} x2={x(to) + 3} y1={y(0)} y2={y(0)} style={{ stroke: tint(logo) }} />
                 {(to - from + 1) * step >= 24 && <text x={(x(from) + x(to)) / 2} y={y(0) + 14} textAnchor="middle">{t}</text>}
               </g>
             ))}
@@ -231,7 +232,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     <section ref={box} className={`pk-hero${player ? ' on' : ''}${first ? ' pk-first' : ''}${opening ? ' pk-opening' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': grid || !size ? '8px' : '28px' }} aria-live="off">
       <div className="pk-stage">
         {size && <>
-          <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.png`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
+          <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.${team === 'ABA' ? 'svg' : 'png'}`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
           <div className="pk-who" style={{ width: who }}>
             {pictured}
             {!player && <div className="pk-shine"><div>{pictured}</div></div>}
@@ -297,7 +298,7 @@ const Row = memo(function Row({ p, i, at, site, kind, pool, on, open, toggle }) 
           <button type="button" aria-expanded={open} aria-label={p.name} style={{ '--n': last.length }}>
             <small>{rest.length ? first : ''}</small>
             <strong>{last}</strong>
-            <small>{span(p.recs)} · {p.span === 'career' ? `${p.recs.length} season${p.recs.length === 1 ? '' : 's'}` : p.peak[TEAM]}</small>
+            <small>{span(p.recs)} · {p.span === 'career' ? `${p.recs.length} season${p.recs.length === 1 ? '' : 's'}` : teamText(p.peak[TEAM])}</small>
           </button>
         </span>
       </th>
@@ -322,7 +323,7 @@ function Seasons({ p, at, site, kind, height }) {
               {p.seasons.map(r => (
                 <tr key={r[YEAR]} className={`${p.recs.includes(r) ? 'pk-in' : ''}${r[MIN] < kind.floor ? ' pk-low' : ''}`}>
                   <th scope="row">{has(r) ? <Link to={playerPath(site.slug)} title={`Open his ${seasonOf(r)} profile`} state={{ season: seasonOf(r).replace('–', '-'), preview: { name: site.name, headshot: site.headshot, headshotVersion: site.headshotVersion } }}>{seasonOf(r)}</Link> : seasonOf(r)}</th>
-                  <td>{r[TEAM]}</td><td>{r[AGE] ?? '–'}</td><td>{r[GP]}</td><td>{r[MIN].toLocaleString('en-US')}</td>
+                  <td>{teamText(r[TEAM])}</td><td>{r[AGE] ?? '–'}</td><td>{r[GP]}</td><td>{r[MIN].toLocaleString('en-US')}</td>
                   {kind.cols.map(([c]) => <Stat key={c} r={r} i={c} kind={kind} pool={r[MIN] < kind.floor ? null : kind.pools.get(r[YEAR])} />)}
                 </tr>
               ))}
@@ -375,7 +376,7 @@ export default function Peaks() {
     const all = data[playoffs ? 'playoffs' : 'regular']
     const by = careers(all)
     const rows = all.filter(r => r[MIN] >= floor)
-    return { floor, by, all, cols: playoffs ? COLS.filter(([c]) => c !== CORP && c !== LIFT) : COLS, pools: Map.groupBy(rows, r => r[YEAR]), jerseys: data.jerseys, photos: { ...data.photos, ...Object.fromEntries(data.players.map((name, who) => [who, drawnOf(name)]).filter(([, url]) => url)) }, longest: Math.max(...[...by.values()].map(s => s.length)),
+    return { floor, by, all, ready: Map.groupBy(data.ready[playoffs ? 'playoffs' : 'regular'], r => r[0]), cols: playoffs ? COLS.filter(([c]) => c !== CORP && c !== LIFT) : COLS, pools: Map.groupBy(rows, r => r[YEAR]), jerseys: data.jerseys, photos: { ...data.photos, ...Object.fromEntries(data.players.map((name, who) => [who, drawnOf(name)]).filter(([, url]) => url)) }, longest: Math.max(...[...by.values()].map(s => s.length)),
       sorted: Object.fromEntries(COLS.map(([c]) => [c, rows.map(r => r[c]).filter(v => v !== null).sort((a, b) => a - b)])),
       range: Object.fromEntries(COLS.map(([c]) => [c, extent(rows, c)])) }
   }, [data, playoffs])
@@ -390,7 +391,9 @@ export default function Peaks() {
   const { list, low, pools } = useMemo(() => {
     if (!kind) return {}
     const named = p => ({ ...p, name: data.players[p.who] })
-    const got = peaksBy(kind.by, i, kind.floor, { len, decade: decade === 'all' ? null : Number(decade), career: CAREER[playoffs ? 'playoffs' : 'regular'] })
+    const got = peaksBy(kind.by, i, kind.floor, { len, decade: decade === 'all' ? null : Number(decade), career: CAREER[playoffs ? 'playoffs' : 'regular'],
+      // A regular-season run is the average of its seasons; the playoffs' are Ben's.
+      ready: playoffs || len === 0 ? kind.ready : undefined })
     return { ...got, list: got.list.map(named), low: got.low.map(named) }
   }, [kind, i, len, decade, playoffs, data])
   // The rows: the list, worst first if flipped, or whoever's found, those under the minutes last.
@@ -539,10 +542,10 @@ export default function Peaks() {
                   </label>
               </th>
               <th scope="col">Career</th>
-              {kind.cols.map(([c, name, note]) => (
+              {kind.cols.map(([c, name]) => (
                 <th key={c} scope="col" className={colClass(c)} aria-sort={c !== i ? undefined : LESS.has(c) === flip ? 'descending' : 'ascending'}>
                   {(c === HLIFT || c === PTS) && <span className="pk-group">{c === PTS ? 'Box score' : 'Impact'}</span>}
-                  <button type="button" disabled={none(c)} onClick={() => pick({ sort: c !== HLIFT && slugOf(name), reverse: c === i && !flip && '1' })}>{name}<small>{note || '\u00a0'}</small></button>
+                  <button type="button" disabled={none(c)} onClick={() => pick({ sort: c !== HLIFT && slugOf(name), reverse: c === i && !flip && '1' })}>{name}</button>
                 </th>
               ))}
             </tr>

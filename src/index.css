@@ -987,9 +987,9 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-controls [aria-haspopup='dialog'] > span:last-child { color: inherit !important; font-size: 10px !important; }
 .pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12.5px 'IBM Plex Mono', monospace; }
 .pk-table th, .pk-table td { padding: 0 6px; text-align: right; font-weight: 400; white-space: nowrap; }
-.pk-table > thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 60px; padding-bottom: 8px; vertical-align: bottom; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12.5px; font-weight: 600; }
-.pk-table > thead th:nth-child(-n + 3) { padding-bottom: 20px; }
-.pk-table > thead th:nth-child(2) { padding-bottom: 14px; }
+.pk-table > thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 48px; padding-bottom: 8px; vertical-align: bottom; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12.5px; font-weight: 600; }
+.pk-table > thead th:nth-child(2) { padding-bottom: 4px; }
+.pk-table > thead th:nth-child(3) { padding-bottom: 10px; }
 /* The search heads the players' column, a soft field with no outline. */
 .pk-find { justify-content: flex-start; height: 28px; padding: 0 8px; background: #2b2927; }
 .pk-find:is(:hover, :focus-within) { background: #302d2b; }
@@ -1008,7 +1008,6 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table > thead button:hover { color: #fff; }
 .pk-table > thead button:disabled { color: #7a746e; cursor: default; }
 .pk-table > thead button:disabled::before { content: none; }
-.pk-table > thead small { display: block; font-size: 8.5px; line-height: 12px; font-weight: 500; color: #8f8983; }
 .pk-table [aria-sort] button { color: #fff; font-weight: 800; }
 /* A group's name is centred over its columns, their widths a share of the first's: hLIFT's four
    and CORP (the playoffs have three), the box score's eight. */

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CORP, DEF, GUESSED, HLIFT, LIFT, MIN, TEAM, TOV, WHO, careers, jerseyFor, logoTeam, mainTeam, peaksBy, rankIn, siteFinder, turn } from './peaks.js'
+import { CORP, DEF, GUESSED, HLIFT, LIFT, MIN, TEAM, TOV, WHO, careers, jerseyFor, logoTeam, mainTeam, peaksBy, rankIn, siteFinder, teamText, turn } from './peaks.js'
 
 const row = (who, year, min, lift, def, tov = 10, real = null) => [who, year, 'CHI', min, lift, lift - def, def, real, 5, 20, 1, 5, 15, tov, 0, 0, 0, 25, 80, 0]
 const by = careers([row(0, 1991, 3000, 7, 1), row(0, 1992, 3000, 8, 0.5), row(0, 1995, 600, 9, 3), row(1, 2004, 2900, 7.2, 2.9), row(2, 1999, 500, 6, 6)])
@@ -15,16 +15,31 @@ test('a decade starts with the season that ends in its first year', () => {
   const two = careers([row(0, 2009, 3000, 9, 2), row(0, 2010, 3000, 8.7, 2), row(1, 2020, 3000, 9, 0), row(1, 2019, 3000, 6.6, 0)])
   expect(peaksBy(two, HLIFT, 1000, { decade: 2010 }).list.map(p => [p.who, p.peak[1], p.rank])).toEqual([[0, 2010, 1], [1, 2019, 2]])
 })
-test('a run: the best seasons in a row, averaged plainly, its CORP added up', () => {
+test('a run: the best seasons in a row, averaged by minutes, its CORP added up', () => {
   const runs = careers([row(0, 2001, 1000, 2, 0, 10, 3), row(0, 2002, 3000, 4, 0), row(0, 2003, 1000, 8, 0), row(1, 2001, 2000, 5, 0), row(1, 2002, 2000, 5, 0), row(1, 2003, 2000, 5, 0)])
   const { list, pools } = peaksBy(runs, HLIFT, 1000, { len: 3 })
-  expect(list.map(p => [p.who, p.recs.map(r => r[1]), +p.peak[HLIFT].toFixed(2)])).toEqual([[1, [2001, 2002, 2003], 5], [0, [2001, 2002, 2003], 4.67]])
+  expect(list.map(p => [p.who, p.recs.map(r => r[1]), +p.peak[HLIFT].toFixed(2)])).toEqual([[1, [2001, 2002, 2003], 5], [0, [2001, 2002, 2003], 4.4]])
   expect([list[1].peak[CORP], list[1].peak[LIFT], list[1].top[1]]).toEqual([15, null, 2003])
   expect(list.map(p => rankIn(pools.get(p.span), p.peak, HLIFT))).toEqual([1, 2])
 })
 test('a run passes over the years he missed or was under the minutes', () => {
   const gaps = careers([row(0, 2001, 1000, 2, 0), row(0, 2002, 1000, 6, 0), row(0, 2004, 400, 1, 0), row(0, 2005, 1000, 7, 0), row(0, 2006, 1000, 8, 0)])
   expect(peaksBy(gaps, HLIFT, 1000, { len: 3 }).list.map(p => [p.recs.map(r => r[1]), p.peak[HLIFT]])).toEqual([[[2002, 2005, 2006], 7]])
+})
+test('a run or career Ben has worked out shows his, one he has not the average', () => {
+  const gaps = careers([row(0, 2001, 1000, 6, 0), row(0, 2003, 1000, 6, 0), row(0, 2004, 50, 0, 0), row(0, 2005, 1000, 6, 0), row(0, 2009, 1000, 9, 0)])
+  const ready = new Map([[0, [[0, 2001, 2007, 6.5, 5, 1.5, 0], [0, 2001, 2005, 7, 5, 2, 0], [0, 2003, 2009, 9.9, 9, .9, 0], [0, 2000, 2010, 1, 1, 0, 0], [0, 2001, 2009, 5, 4, 1, 1]]]])
+  const top = o => peaksBy(gaps, HLIFT, 200, { ready, ...o }).list[0].peak.slice(HLIFT, DEF + 1)
+  expect(top({ len: 3 })).toEqual([9.9, 9, .9])
+  expect(top({ len: 3, decade: 2000 })).toEqual([9.9, 9, .9])
+  ready.get(0).splice(2, 1)
+  expect(top({ len: 3 })).toEqual([7, 5, 2])
+  expect(top({ len: 3, ready: undefined })).toEqual([7, 7, 0])
+  expect(top({ len: 0, career: 1 })).toEqual([5, 4, 1])
+})
+test('the ABA: its teams marked, those gone with it under its ball', () => {
+  expect(['KEN', 'INA', 'NYA/SAA', 'KEN CHI', 'CHI', 'LAC/CLE'].map(teamText)).toEqual(['KEN · ABA', 'IND · ABA', 'NYA/SAS · ABA', 'KEN CHI · ABA/NBA', 'CHI', 'LAC/CLE'])
+  expect(['KEN', 'INA', 'NYA/SAA'].map(logoTeam)).toEqual(['ABA', 'IND', 'NJN'])
 })
 test('a career: every season, by minutes, over its own floor', () => {
   const all = careers([row(0, 2001, 1000, 2, 0), row(0, 2003, 3000, 4, 0), row(1, 2001, 900, 9, 0)])

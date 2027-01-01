@@ -1,6 +1,6 @@
 """Which players in Ben's historical LIFT file NBA.com has a photo of:
 python3 scripts/peaks-photos.py <the csv>   (needs nba_api)
-writes scripts/peaks-photos.json, {the file's player_id: NBA id}, for peaks-data.mjs.
+writes scripts/peaks-photos.json, {the file's pid: NBA id}, for peaks-data.mjs.
 NBA.com answers with one gray silhouette for everyone else, told apart by its ETag."""
 import csv
 import json
@@ -15,8 +15,8 @@ from nba_api.stats.static import players
 FLOOR = 300  # minutes: the page's lower floor (the playoffs')
 
 with open(sys.argv[1], encoding='utf-8-sig') as f:
-    rows = [r for r in csv.DictReader(f) if float(r['Min'] or 0) >= FLOOR]
-names = {r['player_id']: r['player'] for r in rows}
+    rows = [r for r in csv.DictReader(f) if r['length'] == '1yr' and float(r['minutes'] or 0) >= FLOOR]
+names = {r['pid']: r['player'] for r in rows}
 
 # Some have a Basketball Reference id instead (b_chambwi01): theirs by name, where only one has it.
 listed = players.get_players()

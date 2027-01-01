@@ -24,8 +24,8 @@ export const TEAM_NAMES = {
 // team pickers list today's thirty): the Sonics, the Vancouver Grizzlies, the New Jersey
 // Nets, the 1988-2002 Charlotte Hornets (today's Hornets logo, the franchise's history
 // being theirs) and the New Orleans (and 2005-07 Oklahoma City) Hornets. Their logos sit
-// with the rest (public/logos/, color/).
-export const PAST_TEAM_COLORS = { SEA: '#00653a', VAN: '#00b2a9', NJN: '#002a60', CHH: '#00778b', NOH: '#00778b', NOK: '#00778b' }
+// with the rest (public/logos/, color/). ABA: a team gone with that league, its ball for a logo.
+export const PAST_TEAM_COLORS = { SEA: '#00653a', VAN: '#00b2a9', NJN: '#002a60', CHH: '#00778b', NOH: '#00778b', NOK: '#00778b', ABA: '#c8102e' }
 export const teamColor = team => TEAM_COLORS[team] || PAST_TEAM_COLORS[team]
 
 export const initials = name => name.split(' ').map(w => w[0]).slice(0, 2).join('')

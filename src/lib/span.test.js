@@ -73,7 +73,6 @@ describe('rolling averages', () => {
     const r = rollingStat(p, 'BPM', 2)
     expect(r.vals.map(v => v && v.n)).toEqual([null, 3, 6, 5])
     expect(r.vals[3].detail).toBe('2-YR AVG · 2019–20')
-    expect(r.derived).toBe(true)
   })
 
   test('shooting stays attempts-weighted inside each window', () => {

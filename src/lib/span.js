@@ -90,8 +90,6 @@ export const rollingStat = (profile, label, n) => {
   const open = i => i < n - 1 || (st.sum && !st.vals[i])
   return {
     ...st,
-    // No league distribution of a rolling average, so the hover card skips its histogram.
-    derived: true,
     vals: seasons.map((_, i) => {
       if (open(i)) return null
       const value = spanMean(profile, label, i - n + 1, i)

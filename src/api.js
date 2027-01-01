@@ -2,7 +2,6 @@ import { unpackFootprint } from './lib/footprint.js'
 import { unpackLonestar } from './lib/lonestar.js'
 import { markPercents } from './lib/format.js'
 import { unpackPeople } from './lib/people.js'
-import { statKey } from './lib/static.js'
 
 // Profile data comes from the thinking-bball API (GET /api/profile/:slug) in dev. A
 // static build (VITE_STATIC=1) reads the same documents as files exported by
@@ -86,19 +85,6 @@ export const loadTeams = () => {
     throw err
   })
   return teamsRequest
-}
-// One stat's league values per season (the season charts' hover histogram); each stat
-// is fetched once per page load, when it's first charted.
-const distributions = new Map()
-export const loadDistribution = (stat, playoffs = false) => {
-  const key = pre(playoffs) + stat
-  if (!distributions.has(key)) {
-    distributions.set(key, getJson(api(`${pre(playoffs)}distribution?stat=${encodeURIComponent(stat)}`, `${pre(playoffs)}distribution/${statKey(stat)}.json`)).catch(err => {
-      distributions.delete(key)
-      throw err
-    }))
-  }
-  return distributions.get(key)
 }
 // The league's qualified lineup units' net ratings in a season (the lineup tooltip's
 // swarm), fetched once per page load on the first hover.

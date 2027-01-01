@@ -4,6 +4,8 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Player page: a player's accolades read 4 TITLES, 1 F-MVP, not TITLE 04
+- Players: a player's count of seasons with a team reads 5, not 05
 - Player page: pointing at a season on a stat's chart shows a small card with his number, percentile and the league average; the bar chart in it is gone
 - Historical LIFT: the header's title is the stat the list is sorted by (HISTORICAL rORB%), typed in as it changes; sorted by LIFT, the years under it light up and read 1997 on
 - Player stats: Ben's 12/31 files for every season and postseason since 1996-97. A Scoring category and % of 2s assisted are new; ORB Val, DRB Val and Good:Bad Pass are gone; Mates Spacing is on a scale where 1 is about average. 1996-97 to 1999-00 have the games they were missing, and the playoffs that had no BPM or Load have them. LIFT moved by 0.5 at most in finished seasons

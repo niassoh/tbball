@@ -248,7 +248,7 @@ function Tile({ player: p, to, order, onShown, set, open, onSet, dim, of, carry,
         style={{ position: 'absolute', top: 1, right: 1, height: SEASON_HEAD, display: 'flex', alignItems: 'center', gap: 6, padding: '0 9px', background: open ? INK : 'transparent', border: 'none', cursor: 'pointer', fontFamily: MONO, fontSize: 10, color: open ? '#262422' : DIM }}>
         <span title={`${yyFrom(set[0].bestSeason.season)}–${yy(set[set.length - 1].bestSeason.season)}`} style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 20, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1, color: open ? '#262422' : INK }}>{bestYear(p)}</span>
         <Stack ink={open ? '#262422' : INK} back={open ? '#262422' : FAINT} />
-        <span style={{ fontWeight: 600, color: open ? '#262422' : INK }}>{String(set.length).padStart(2, '0')}</span>
+        <span style={{ fontWeight: 600, color: open ? '#262422' : INK }}>{set.length}</span>
       </button>
     </span>
   )

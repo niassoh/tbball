@@ -181,7 +181,7 @@ export default function TrophyCase({ awards, season, room, right, away, onOpen }
 // faintly under it), in order of importance (SHELVES: the title and the MVPs on top,
 // largest, down to All-Star), each award on one standing as many
 // copies as he won, grouped close and centred, its label under the rule (a square of its
-// metal, its name, how many); a crowded shelf closes its copies up, then shrinks (fit).
+// metal, how many, its name); a crowded shelf closes its copies up, then shrinks (fit).
 // Under the case a readout gives the seasons of the award under the pointer, else the one
 // clicked (`focus`, its label lit). It opens under the banner (`top`), which stays as its
 // head, his portrait and all: the trophy clicked flies from the banner (`from`, its box
@@ -199,7 +199,9 @@ const SHELVES = [
 const PLAQUE = { allnba1: 'All-NBA 1st', allnba2: 'All-NBA 2nd', allnba3: 'All-NBA 3rd', alldef1: 'All-D 1st', alldef2: 'All-D 2nd' }
 const LIP = 20
 const PAD = 14
-const plateText = (key, count) => `${PLAQUE[key] || EMBLEMS[key].label} ${String(count).padStart(2, '0')}`
+// As it's said: 4 Titles, 1 F-MVP, 3 All-NBA 2nd.
+const plateName = (key, count) => PLAQUE[key] || EMBLEMS[key].label + (count > 1 && key !== 'clutch' ? 's' : '')
+const plateText = (key, count) => `${count} ${plateName(key, count)}`
 // A label's width: its swatch and its monospace letters (9.5px, .06em apart).
 const plateW = text => text.length * 6.3 + 14
 // A shelf's scale and how far each copy steps from the last: copies 0.6 of a trophy apart,
@@ -295,8 +297,8 @@ export function CareerCase({ awards, seasons, name, focus, season, from, top = 0
                     <span className="ac-plaque" title={list.map(x => x.replace('-', '–')).join(', ')}
                       style={{ '--d': `${starts[s] + 100 + Math.min(n, 12) * 25}ms`, height: LIP, display: 'flex', alignItems: 'center', gap: 6, fontFamily: MONO, fontSize: 9.5, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', lineHeight: 1, color: key === focus ? INK : '#cfc9c2' }}>
                       <span style={{ width: 7, height: 7, background: metal, flex: 'none' }} />
-                      {PLAQUE[key] || EMBLEMS[key].label}
-                      <span style={{ fontWeight: 700, color: INK }}>{String(list.length).padStart(2, '0')}</span>
+                      <span style={{ fontWeight: 700, color: INK }}>{list.length}</span>
+                      {plateName(key, list.length)}
                     </span>
                   </div>
                 )

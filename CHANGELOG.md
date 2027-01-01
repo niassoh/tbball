@@ -13,7 +13,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Leaderboard: click AGE, GP or MIN to sort by it, either way round
 - Leaderboard, Team stats and Units: the address keeps what's picked (seasons, runs, ages, minutes, team, role, search, category, sort, column filters, chart axes, raw or percentile), so any view can be linked to
 - Historical LIFT: as the page opens, the title lifts into place, then light passes over the three players and their careers as the list comes in; careers fade and glow as you scroll the list and point at players
-- Historical LIFT: 24 greats have our own portraits, each in the jersey of his best season's team: Kareem, Wilt, Magic, Bird, Russell, Walton, Dr. J, Lanier, Isiah, Oscar, West, Frazier, Moses, Thurmond, Barry, Gilmore, Dominique, Parish, McAdoo, Unseld, Cowens, Hayes, Reed and Havlicek
+- Historical LIFT: 26 greats have our own portraits, each in the jersey of his best season's team: Kareem, Wilt, Magic, Bird, Russell, Walton, Dr. J, Lanier, Isiah, Oscar, West, Frazier, Moses, Thurmond, Barry, Gilmore, Dominique, Parish, McAdoo, Unseld, Cowens, Hayes, Reed and Havlicek, with Jordan (1991-92) and Curry (2015-16) as they were then, on this page only
 - Everywhere: a player with no picture at all shows the logo's head in a jersey of his team's colour, in place of his initials or a team logo
 - Leaderboard and Team stats: with Δ on, pointing at a cell shows the two values behind the change, in the cell
 - Leaderboard: Last 30 days leaves out the stats it has no values for, and has a Δ VS FULL: each player's last 30 days minus his full season

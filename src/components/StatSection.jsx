@@ -9,6 +9,7 @@ import { teamColor, teamStints } from '../lib/teams.js'
 import SectionHeader from './SectionHeader.jsx'
 import { asset } from '../lib/static.js'
 import { emptyNote } from '../lib/seasons.js'
+import { preTracking } from '../lib/tracking.js'
 
 const pct = (v, of) => `${(v / of * 100).toFixed(2)}%`
 // A dragged span is framed like a spreadsheet range; the other seasons fade back.
@@ -36,6 +37,17 @@ const vsCareer = (stat, value, career) => {
   if (stat.sum || value === null || career === null || fmt(stat, value) === fmt(stat, career)) return '#ece8e3'
   return (value > career) !== !!stat.lowerBetter ? '#8fb0e6' : '#fa962a'
 }
+
+// The seasons before tracking under the stats it brought: one blank block in place of a dash a
+// cell, its row lines covered, named once at its middle (`label`; on the lower of two middle
+// rows it's lifted half a row, as a later row paints over an earlier one), kept on show while the
+// stats scroll.
+const Untracked = ({ cols, bg, label, last, lift }) => (
+  <span style={{ gridColumn: `span ${cols}`, marginBottom: last ? 0 : -1, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    {label && <Gloss term="Pre-tracking era" note={PRE_TRACKING} style={{ position: 'sticky', left: SEASON_W + TM_W + G_W + MIN_W + 12, right: 44, transform: lift ? 'translateY(-14px)' : 'none', fontSize: 9.5, lineHeight: 1, letterSpacing: cols > 1 ? '.14em' : '.02em', color: '#a09a93', whiteSpace: 'nowrap' }}>{cols > 1 ? 'PRE-TRACKING ERA' : 'PRE-TRACKING'}</Gloss>}
+  </span>
+)
+const PRE_TRACKING = 'Tracking data starts in 2013–14.'
 
 // Flat team-color blocks on the chart's x scale (chartModel's X), one per stint,
 // each starting on the point of the team's first season and ending on the last
@@ -211,6 +223,7 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
     const b = spanOn && rows.current[to]
     setBand(a && b ? { top: a.offsetTop, height: b.offsetTop + b.offsetHeight - a.offsetTop } : null)
   }, [spanOn, from, to, splits])
+  const gaps = preTracking(p, shown)
   const grid = `${SEASON_W}px ${TM_W}px ${G_W}px ${MIN_W}px repeat(${shown.length},minmax(84px,1fr))`
   const minW = SEASON_W + TM_W + G_W + MIN_W + shown.length * 84 + 'px'
   // A fade on the right edge while more stat columns lie off to the right.
@@ -290,7 +303,9 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
                   <span style={{ color: '#a09a93', ...pinGames(PAGE_BG) }}>{count(s.gp)}</span>
                   <span style={{ color: '#a09a93', ...pinMinutes(PAGE_BG) }}>{count(s.mp)}</span>
                   {/* A season without values of this type says why across its row. */}
-                  {s.empty ? <span style={{ gridColumn: `span ${shown.length}`, alignSelf: 'center', padding: '0 10px', fontSize: 9.5, letterSpacing: '.1em', color: '#837d76', whiteSpace: 'nowrap' }}>{emptyNote(s, p.seasonType)}</span> : shown.map(l => {
+                  {s.empty ? <span style={{ gridColumn: `span ${shown.length}`, alignSelf: 'center', padding: '0 10px', fontSize: 9.5, letterSpacing: '.1em', color: '#837d76', whiteSpace: 'nowrap' }}>{emptyNote(s, p.seasonType)}</span> : shown.map((l, c) => {
+                    const gap = gaps.at(i, c)
+                    if (gap) return gap.start && <Untracked key={l} cols={gap.cols} bg="#211f1e" last={gap.last && !splits[s.season]?.length} label={gap.middle} lift={gap.lift} />
                     const st = p.stats[l]
                     const v = st.vals[i]
                     return (
@@ -306,7 +321,9 @@ export default function StatSection({ profile: p, tab, sel, setSel, pctView = fa
                       <span style={{ padding: '5px 10px', color: '#b3ada6', ...pinTeam('#211f1e') }}>{x.team}</span>
                       <span style={{ color: '#a09a93', ...pinGames('#211f1e') }}>{count(x.gp)}</span>
                       <span style={{ color: '#a09a93', ...pinMinutes('#211f1e') }}>{count(x.mp)}</span>
-                      {shown.map(l => {
+                      {shown.map((l, c) => {
+                        const gap = gaps.at(i, c)
+                        if (gap) return gap.start && <Untracked key={l} cols={gap.cols} bg="#211f1e" />
                         const v = x.at(l)
                         return <span key={l} title={v ? undefined : 'Not worked out by team'} style={{ padding: '5px 10px', textAlign: 'right', background: v ? heat(v.p, 0) : 'transparent', color: v ? '#ece8e3' : '#837d76' }}>{v ? (pctView ? pctlText(v.p) : fmt(p.stats[l], v.n)) : '—'}</span>
                       })}

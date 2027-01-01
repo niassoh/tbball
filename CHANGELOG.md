@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Player page: a player's seasons before 2013-14 show one quiet PRE-TRACKING ERA block under the stats made from tracking, in place of a dash a cell
 - Player page: a player's accolades read 4 TITLES, 1 F-MVP, not TITLE 04
 - Players: a player's count of seasons with a team reads 5, not 05
 - Player page: pointing at a season on a stat's chart shows a small card with his number, percentile and the league average; the bar chart in it is gone

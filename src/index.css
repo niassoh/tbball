@@ -477,7 +477,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .lb-find-head:is(:hover, :focus-within) { background: #2f2c2a; color: #a09a93; }
 .lb-find-head svg { flex: none; }
 .lb-find-head input { flex: 1; width: 0; min-width: 0; height: 24px; padding: 0; border: 0; outline: none; background: transparent; color: #ece8e3; font: 10.5px 'IBM Plex Mono', monospace; caret-color: var(--accent); }
-.lb-find-head input::placeholder { color: #857f78; font-size: 8.5px; letter-spacing: .08em; opacity: 1; }
+.lb-find-head input::placeholder { color: #857f78; opacity: 1; }
 .lb-find-head:hover input::placeholder { color: #a09a93; }
 .lb-find-head button { flex: none; width: 14px; height: 14px; padding: 0; border: 0; background: transparent; color: #a09a93; font-size: 13px; line-height: 14px; cursor: pointer; }
 .lb-find-head button:hover { color: #ece8e3; }

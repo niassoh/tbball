@@ -916,7 +916,7 @@ a:hover > .lineup-tile > * { filter: none; }
    behind it, and as it settles the glide is already coming in from its side (--wait): the same
    light from then on. */
 .pk-first { --wait: -.8s; --up: cubic-bezier(.2, .75, .2, 1); }
-.pk-first h1 > :not(:has(.pk-key)) { animation: pk-title .95s .15s var(--up) backwards; }
+.pk-first h1 > * { animation: pk-title .95s .15s var(--up) backwards; }
 .pk-first h1 > small { animation-delay: .3s; }
 @keyframes pk-title { from { transform: translateY(110%); clip-path: inset(-10% -5% 110%); } to { transform: none; clip-path: inset(-10% -5% 0); } }
 .pk-first .pk-meta:not(.pk-since) { animation: pk-dark .7s .6s ease-out backwards; }
@@ -949,8 +949,8 @@ a:hover > .lineup-tile > * { filter: none; }
 /* Out by the first letter's own space, so it lines up with the years: round ones have less. */
 .pk-name h1 b { margin-left: -.06em; font-weight: inherit; }
 .pk-name h1 b.pk-round { margin-left: -.035em; }
-/* Each letter is there at its turn. */
-.pk-key { white-space: pre; animation: pk-dark .07s calc(.06s + var(--k) * .05s) backwards; }
+/* Another sort's word rises into place, as the title does when the page opens. */
+.pk-name h1 b.pk-turned { animation: pk-title .5s cubic-bezier(.2, .75, .2, 1) backwards; }
 .pk-name small { display: block; margin: 0 0 .5em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }

@@ -117,9 +117,6 @@ function Portrait({ site, photo, jersey }) {
   )
 }
 
-// Typed in a letter at a time (index.css .pk-key).
-const Typed = ({ text }) => [...text].map((c, k) => <span key={k} className="pk-key" style={{ '--k': k }}>{c}</span>)
-
 // Pointing at a player changes what's in the header and nothing moves but the faces.
 function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const [size, setSize] = useState(null)
@@ -140,9 +137,10 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     const t = setTimeout(() => setOpening(false), 2000)
     return () => clearTimeout(t)
   }, [])
-  // Another sort types its title in; the one the page opens with lifts in instead.
-  const [typed, setTyped] = useState({ i, n: 0 })
-  if (typed.i !== i) setTyped({ i, n: typed.n + 1 })
+  // Another sort's word lifts in on its own; the first comes with the page's opening.
+  const [opened] = useState(i)
+  const [turned, setTurned] = useState(false)
+  if (!turned && i !== opened) setTurned(true)
   const player = !opening && focus && focus.player
   if (player && first) setFirst(false)
   const pointed = player && player.seasons.find(r => r[YEAR] === focus.year)
@@ -240,7 +238,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             <div className="pk-name">
               <h1 aria-label={`Historical ${TITLE[i][0]}`}>
                 <small>Historical</small>
-                <span><b key={typed.n} className={/^[OC]/.test(TITLE[i][0]) ? 'pk-round' : undefined} style={{ fontSize: `${2.29 / TITLE[i][1]}em` }}>{typed.n > 0 ? <Typed text={TITLE[i][0]} /> : TITLE[i][0]}</b></span>
+                <span><b key={i} className={`${turned ? 'pk-turned' : ''}${/^[OC]/.test(TITLE[i][0]) ? ' pk-round' : ''}`} style={{ fontSize: `${2.29 / TITLE[i][1]}em` }}>{TITLE[i][0]}</b></span>
               </h1>
               <span className={`pk-meta${i === LIFT ? ' pk-since' : ''}`}>{i === LIFT ? 1997 : years[0]}<i />{years[1]}</span>
             </div>

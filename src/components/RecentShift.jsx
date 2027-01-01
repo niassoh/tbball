@@ -27,7 +27,8 @@ const MAKE = '#6f9be8'
 const MISS = '#fa962a'
 
 function Shot({ shot: [x, y, made, recent], offset: [dx, dy], delay, animate }) {
-  const motion = animate ? { animation: `shotIn 320ms cubic-bezier(.3,.7,.4,1) ${delay}ms both`, transformBox: 'fill-box', transformOrigin: 'center' } : undefined
+  // backwards, not both: a finished fill keeps every dot (hundreds) its own layer in Chrome.
+  const motion = animate ? { animation: `shotIn 320ms cubic-bezier(.3,.7,.4,1) ${delay}ms backwards`, transformBox: 'fill-box', transformOrigin: 'center' } : undefined
   return (
     <g transform={`translate(${BASKET.x + x + dx} ${BASKET.y + y + dy})`}>
       <g style={motion}>

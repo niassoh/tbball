@@ -923,7 +923,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-first h1 > :not(:has(.pk-key)) { animation: pk-title .95s .15s var(--up) backwards; }
 .pk-first h1 > small { animation-delay: .3s; }
 @keyframes pk-title { from { transform: translateY(110%); clip-path: inset(-10% -5% 110%); } to { transform: none; clip-path: inset(-10% -5% 0); } }
-.pk-first .pk-meta { animation: pk-dark .7s .6s ease-out backwards; }
+.pk-first .pk-meta:not(.pk-since) { animation: pk-dark .7s .6s ease-out backwards; }
 .pk-first .pk-stage > .pk-who > .pk-face { animation: pk-dark .9s .25s ease-out backwards; }
 @keyframes pk-dark { from { opacity: 0; } }
 .pk-first .pk-field { animation: pk-dark 1.1s .2s ease-out backwards; }
@@ -941,7 +941,10 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-logo img { --d: 3px; animation: pk-settle .22s cubic-bezier(.2, .7, .2, 1); }
 @keyframes pk-settle { from { translate: 0 calc(var(--way, 0) * var(--d)); } }
 .pk-name { position: absolute; left: 0; bottom: 16px; display: flex; flex-direction: column; white-space: nowrap; text-transform: uppercase; }
-.pk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
+.pk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; transition: color .5s; }
+/* Sorted by LIFT the years start later: they light up as they change, and stay green. */
+.pk-meta.pk-since { color: var(--accent); animation: pk-since 1.6s ease-out; }
+@keyframes pk-since { 0% { color: #a09a93; } 30% { color: color-mix(in srgb, var(--accent) 45%, #fff); text-shadow: 0 0 12px var(--accent); } 100% { color: var(--accent); text-shadow: 0 0 12px transparent; } }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
 /* Set as a player's name is in the rows, the small line spaced to the big one's width. */
 .pk-name h1 { margin: 0; font-size: 88px; font-weight: 800; letter-spacing: .015em; line-height: .8; }
@@ -953,8 +956,6 @@ a:hover > .lineup-tile > * { filter: none; }
 /* Each letter is there at its turn. */
 .pk-key { white-space: pre; animation: pk-dark .07s calc(.06s + var(--k) * .05s) backwards; }
 .pk-name small { display: block; margin: 0 0 .5em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
-/* Play by play, closer set: as wide as HISTORICAL. */
-.pk-name .pk-pbp { letter-spacing: .2em; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }

@@ -23,6 +23,10 @@ import { useSeasonType } from './useSeasonType.js'
 // row opens every season he has.
 const COLS = [[HLIFT, 'hLIFT'], [OFF, 'Offense'], [DEF, 'Defense'], [LIFT, 'LIFT', '1996–97 on'], [CORP, 'CORP'],
   [PTS, 'PTS/75'], [RTS, 'rTS%', 'vs league'], [ORB, 'ORB%'], [DRB, 'DRB%'], [TOV, 'TOV%'], [RORB, 'rORB%', 'vs league'], [RDRB, 'rDRB%', 'vs league'], [RTOV, 'rTOV%', 'vs league']]
+// The header's big word for the column the table is sorted by, and how wide it sets (in ems),
+// so each fills the width LIFT does. LIFT itself is the play-by-play era's.
+const TITLE = { [HLIFT]: ['LIFT', 2.29], [OFF]: ['OFFENSE', 5.03], [DEF]: ['DEFENSE', 5.04], [LIFT]: ['LIFT', 2.29], [CORP]: ['CORP', 3.09],
+  [PTS]: ['PTS/75', 3.71], [RTS]: ['rTS%', 2.67], [ORB]: ['ORB%', 3.31], [DRB]: ['DRB%', 3.29], [TOV]: ['TOV%', 3.17], [RORB]: ['rORB%', 3.75], [RDRB]: ['rDRB%', 3.75], [RTOV]: ['rTOV%', 3.62] }
 // Those with the rank in their league beside them.
 const RANKED = new Set([HLIFT, OFF, DEF, LIFT])
 // A column's class: its width, and which go first on a narrower screen (index.css).
@@ -113,6 +117,9 @@ function Portrait({ site, photo, jersey }) {
   )
 }
 
+// Typed in a letter at a time (index.css .pk-key).
+const Typed = ({ text }) => [...text].map((c, k) => <span key={k} className="pk-key" style={{ '--k': k }}>{c}</span>)
+
 // Pointing at a player changes what's in the header and nothing moves but the faces.
 function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const [size, setSize] = useState(null)
@@ -133,6 +140,9 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     const t = setTimeout(() => setOpening(false), 2000)
     return () => clearTimeout(t)
   }, [])
+  // Another sort types its title in; the one the page opens with lifts in instead.
+  const [typed, setTyped] = useState({ i, n: 0 })
+  if (typed.i !== i) setTyped({ i, n: typed.n + 1, from: typed.i })
   const player = !opening && focus && focus.player
   if (player && first) setFirst(false)
   const pointed = player && player.seasons.find(r => r[YEAR] === focus.year)
@@ -228,8 +238,11 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             {pictured}
             {!player && <div className="pk-shine"><div>{pictured}</div></div>}
             <div className="pk-name">
-              <h1><small>Historical</small> <span>LIFT</span></h1>
-              <span className="pk-meta">{years[0]}<i />{years[1]}</span>
+              <h1 aria-label={`${i === LIFT ? 'Play by play' : 'Historical'} ${TITLE[i][0]}`}>
+                <small key={i === LIFT} className={i === LIFT ? 'pk-pbp' : undefined}>{typed.n > 0 && (i === LIFT) !== (typed.from === LIFT) ? <Typed text={i === LIFT ? 'Play by play' : 'Historical'} /> : i === LIFT ? 'Play by play' : 'Historical'}</small>
+                <span><b key={typed.n} className={/^[OC]/.test(TITLE[i][0]) ? 'pk-round' : undefined} style={{ fontSize: `${2.29 / TITLE[i][1]}em` }}>{typed.n > 0 ? <Typed text={TITLE[i][0]} /> : TITLE[i][0]}</b></span>
+              </h1>
+              <span className="pk-meta">{i === LIFT ? 1997 : years[0]}<i />{years[1]}</span>
             </div>
           </div>
           {career}

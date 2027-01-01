@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Historical LIFT: the header's title is the stat the list is sorted by (HISTORICAL rORB%), typed in as it changes; sorted by LIFT it reads PLAY BY PLAY LIFT, 1997 on
 - Player stats: Ben's 12/31 files for every season and postseason since 1996-97. A Scoring category and % of 2s assisted are new; ORB Val, DRB Val and Good:Bad Pass are gone; Mates Spacing is on a scale where 1 is about average. 1996-97 to 1999-00 have the games they were missing, and the playoffs that had no BPM or Load have them. LIFT moved by 0.5 at most in finished seasons
 - Playoffs: LIFT over several years is from Ben's 12/31 run of the model
 - Team stats: Last Month shows each team's record over those 30 days, not its season's

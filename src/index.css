@@ -920,7 +920,7 @@ a:hover > .lineup-tile > * { filter: none; }
    behind it, and as it settles the glide is already coming in from its side (--wait): the same
    light from then on. */
 .pk-first { --wait: -.8s; --up: cubic-bezier(.2, .75, .2, 1); }
-.pk-first h1 > * { animation: pk-title .95s .15s var(--up) backwards; }
+.pk-first h1 > :not(:has(.pk-key)) { animation: pk-title .95s .15s var(--up) backwards; }
 .pk-first h1 > small { animation-delay: .3s; }
 @keyframes pk-title { from { transform: translateY(110%); clip-path: inset(-10% -5% 110%); } to { transform: none; clip-path: inset(-10% -5% 0); } }
 .pk-first .pk-meta { animation: pk-dark .7s .6s ease-out backwards; }
@@ -944,9 +944,17 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 11px 'IBM Plex Mono', monospace; color: #a09a93; }
 .pk-meta i { width: 14px; height: 1px; background: #544f4b; }
 /* Set as a player's name is in the rows, the small line spaced to the big one's width. */
-.pk-name h1 { margin: 0 0 0 -.06em; font-size: 88px; font-weight: 800; letter-spacing: .015em; line-height: .8; }
-.pk-name h1 > span { display: block; }
-.pk-name small { display: block; margin: 0 0 .5em .27em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
+.pk-name h1 { margin: 0; font-size: 88px; font-weight: 800; letter-spacing: .015em; line-height: .8; }
+/* As tall as LIFT whatever the word, so the lines over and under it stay put. */
+.pk-name h1 > span { display: flex; align-items: flex-start; height: .8em; text-transform: none; }
+/* Out by the first letter's own space, so it lines up with the years: round ones have less. */
+.pk-name h1 b { margin-left: -.06em; font-weight: inherit; }
+.pk-name h1 b.pk-round { margin-left: -.035em; }
+/* Each letter is there at its turn. */
+.pk-key { white-space: pre; animation: pk-dark .07s calc(.06s + var(--k) * .05s) backwards; }
+.pk-name small { display: block; margin: 0 0 .5em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
+/* Play by play, closer set: as wide as HISTORICAL. */
+.pk-name .pk-pbp { letter-spacing: .2em; }
 .pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }

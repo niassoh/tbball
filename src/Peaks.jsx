@@ -382,7 +382,6 @@ export default function Peaks() {
   const [opened, setOpened] = useState(null)
   const hero = useRef(null)
   const table = useRef(null)
-  const controls = useRef(null)
 
   useEffect(() => {
     fetch(dataUrl).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then(setData).catch(() => setData(false))
@@ -472,7 +471,7 @@ export default function Peaks() {
   // Another list starts from its top.
   const was = useRef(shown)
   useLayoutEffect(() => {
-    if (was.current && was.current !== shown && table.current) window.scrollTo({ top: Math.min(window.scrollY, controls.current.offsetHeight), behavior: 'instant' })
+    if (was.current && was.current !== shown && table.current) window.scrollTo({ top: 0, behavior: 'instant' })
     was.current = shown
   }, [shown])
 
@@ -552,8 +551,8 @@ export default function Peaks() {
       {data === false && <p className="pk-none">Unavailable</p>}
       {kind && <>
         <Hero kind={kind} best={list.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} years={years} onYear={setYear} box={hero} />
-        <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
-          {shown.length > 0 && <Stops rows={shown.length} openAt={openAt} tall={tall} />}
+        {shown.length > 0 && <Stops rows={shown.length} openAt={openAt} tall={tall} />}
+        <div className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
           <span className="lbn-pick" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className={`lbn-pick${decade === 'all' ? ' lbn-all' : ''}`}><Games label="Seasons in" options={decades} games={decade} set={d => pick({ decade: d !== 'all' && `${d}s` })} /></span>
           {/* Where there's room for one stat in the table (index.css), which. */}

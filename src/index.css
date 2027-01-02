@@ -952,7 +952,7 @@ a:hover > .lineup-tile > * { filter: none; }
 /* HISTORICAL LIFT (Peaks.jsx). The header stays under the site's while the table scrolls beneath it,
    on the page's ground. */
 /* No scroll anchoring: another list starts from its top, and the browser would move it off. */
-.pk { --hero-h: 160px; overflow-anchor: none; }
+.pk { --hero-h: 160px; --bar-h: 48px; overflow-anchor: none; }
 .pk-hero { position: sticky; top: var(--head-h); z-index: 5; background: #262422; box-shadow: -32px 0 #262422, 32px 0 #262422; }
 .pk-stage { position: relative; height: var(--hero-h); overflow: hidden; }
 .pk-stage::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(420px 150px at var(--face) 100%, color-mix(in srgb, var(--team) 15%, transparent), transparent 74%); }
@@ -1053,17 +1053,15 @@ a:hover > .lineup-tile > * { filter: none; }
 @keyframes pk-hum { 0%, 100% { opacity: .3; } 45% { opacity: 1; } }
 .pk-stint line { stroke-width: 2; }
 .pk-controls .pk-stat { display: none; }
-/* On a touch screen the list stops on a whole row, and the page at its own top. The first stop is
-   where the controls have gone up under the header. */
-.pk-controls { position: relative; }
+/* The controls stay too, under it. */
+.pk-controls { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 5; box-sizing: border-box; height: var(--bar-h); gap: 2px 0; background: #262422; box-shadow: -32px 0 #262422, 32px 0 #262422, 0 -1px #262422, 0 1px #262422; }
+/* On a touch screen the list stops on a whole row, the first where the page does. */
 .pk-stops { display: none; }
 @media (hover: none) {
   html:has(.pk) { scroll-snap-type: y proximity; }
-  .pk-stops { display: block; position: absolute; top: calc(100% - var(--head-h) - var(--hero-h)); left: 0; width: 1px; pointer-events: none; visibility: hidden; }
+  .pk-stops { display: block; position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; visibility: hidden; }
   .pk-stops i { display: block; scroll-snap-align: start; }
-  .pk-controls::after { content: ''; position: absolute; top: calc(-1 * (var(--head-h) + var(--hero-h))); width: 1px; height: 1px; scroll-snap-align: start; }
 }
-.pk-controls { min-height: 60px; gap: 10px 0; }
 /* The lengths, set as the picks beside them: the one on in their green, the rest dim, all one weight so nothing moves. */
 .pk-over button { height: 34px; padding: 0 8px; border: 0; background: none; color: #8f8983; font: 700 13px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .pk-over button:hover { color: #c9c3bc; }
@@ -1072,7 +1070,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-controls [aria-haspopup='dialog'] > span:last-child { color: inherit !important; font-size: 10px !important; }
 .pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12.5px 'IBM Plex Mono', monospace; }
 .pk-table th, .pk-table td { padding: 0 6px; text-align: right; font-weight: 400; white-space: nowrap; }
-.pk-table > thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h)); z-index: 4; height: 48px; padding-bottom: 8px; vertical-align: bottom; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12.5px; font-weight: 600; }
+.pk-table > thead th { position: sticky; top: calc(var(--head-h) + var(--hero-h) + var(--bar-h)); z-index: 3; height: 48px; padding-bottom: 8px; vertical-align: bottom; background: #262422; box-shadow: inset 0 -1px 0 #544f4b; color: #a09a93; font-family: Montserrat, sans-serif; font-size: 12.5px; font-weight: 600; }
 .pk-table > thead th:nth-child(2) { padding-bottom: 4px; }
 .pk-table > thead th:nth-child(3) { padding-bottom: 10px; }
 /* The search heads the players' column, a soft field with no outline. */
@@ -1099,7 +1097,7 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-table { --impact: 463%; --box: 800%; }
 .pk-table.pk-po { --impact: 300%; }
 .pk-div .pk-group { width: var(--box); }
-.pk-table > thead th:has(.pk-group) { z-index: 5; }
+.pk-table > thead th:has(.pk-group) { z-index: 4; }
 .pk-group { position: absolute; left: 0; top: 5px; width: var(--impact); text-align: center; pointer-events: none; font: 9px 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8f8983; }
 /* The first three columns are as wide as an opened player's first five, and the stats share
    their widths, so his seasons sit under them. */
@@ -1134,7 +1132,7 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The careers fade up as they scroll into the list and away under the header: the scroll itself
    drives it, no script, so it can't lag behind (a browser without it shows them plain). */
 @supports (animation-timeline: view()) {
-  .pk-spark { animation: pk-pass linear both; animation-timeline: view(block 230px 0px); }
+  .pk-spark { animation: pk-pass linear both; animation-timeline: view(block calc(var(--head-h) + var(--hero-h) + var(--bar-h) + 17px) 0px); }
   @keyframes pk-pass { 0% { opacity: .08; } 24%, 92% { opacity: 1; } 100% { opacity: .08; } }
 }
 .pk-table td.pk-sorted { color: #ece8e3; font-size: 13.5px; font-weight: 600; }
@@ -1181,7 +1179,6 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-name h1 { font-size: 44px; }
   .pk-hero .pk-arc .pk-value { font-size: 10px; }
   .pk-meta { margin-top: 10px; font-size: 10px; }
-  .pk-controls { flex-wrap: wrap; padding: 8px 0 6px; }
   .pk-stage::before { mask: linear-gradient(90deg, transparent, #000 18% 82%, transparent), linear-gradient(#000 70%, transparent); mask-composite: intersect; }
   .pk-controls .pk-stat { display: inline-flex; }
   .pk-stat * { text-transform: none !important; }
@@ -1228,3 +1225,14 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-controls [aria-haspopup='dialog'] { padding: 0 4px 0 8px !important; font-size: 11px !important; letter-spacing: .04em !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }
+/* A phone upright: the controls on two lines. */
+@media (max-width: 620px) {
+  .pk { --bar-h: 62px; }
+  .pk-controls { flex-wrap: wrap; align-content: center; }
+}
+/* On its side there's no height to spare: the controls scroll away, as the list's stops do. */
+@media (max-height: 480px) {
+  html:has(.pk) { scroll-snap-type: none; }
+  .pk-controls { position: relative; top: auto; z-index: auto; }
+  .pk-table > thead th { top: calc(var(--head-h) + var(--hero-h)); }
+}

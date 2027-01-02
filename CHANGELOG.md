@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard and player page: a player's age is Ben's sheet's, rounded to a decimal everywhere (two age columns could differ by 0.1, and some from the early 2000s were years off)
 - Player page: a player's seasons before 2013-14 show one quiet PRE-TRACKING ERA block under the stats made from tracking, in place of a dash a cell
 - Player page: a player's accolades read 4 TITLES, 1 F-MVP, not TITLE 04
 - Players: a player's count of seasons with a team reads 5, not 05

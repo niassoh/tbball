@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { ageIn, agesText, liveAges, rowAge, seasonAges } from './age.js'
+import { ageIn, agesText, rowAge, seasonAges, sheetAges } from './age.js'
 
 describe('age', () => {
   const today = new Date('2026-10-13T12:00:00Z')
 
-  test("a row's age reads to one decimal, a season's cut there and a span's mean rounded", () => {
-    expect(rowAge({ age: 22.96 })).toBe('22.9')
+  test("a row's age reads to one decimal, rounded", () => {
+    expect(rowAge({ age: 22.96 })).toBe('23.0')
     expect(rowAge({ age: 21 })).toBe('21.0')
     expect(rowAge({ age: 26.9 })).toBe('26.9')
-    expect(rowAge({ age: 22.96, seasons: ['2024-25', '2025-26'] })).toBe('23.0')
     expect(rowAge({ age: null })).toBe(null)
   })
 
@@ -24,11 +23,11 @@ describe('age', () => {
     expect(ageIn('1995-02-19', '2026-27', today)).toBeCloseTo(31.65, 2)
   })
 
-  test("a document's rows take their birth dates' ages, the rest keep the sheet's", () => {
-    const doc = { season: '2024-25', seasons: ['2024-25', '2025-26'], players: [{ born: '1999-09-27', age: null }, { born: null, age: 30.2 }] }
-    const out = liveAges(doc, today)
+  test("a document's rows take the sheet's Age, by birth date where it has none", () => {
+    const doc = { season: '2024-25', labels: ['LIFT', 'Age'], players: [{ born: '1999-09-27', age: null, v: [1, null] }, { born: '1999-09-27', age: -4.3, v: [1, 30.24] }] }
+    const out = sheetAges(doc, today)
     expect(out.players[0].age).toBeCloseTo(25.35, 2)
-    expect(out.players[1].age).toBe(30.2)
+    expect(out.players[1].age).toBe(30.24)
   })
 
   test('ages as the picker writes them, and a player\'s age in any season of his career', () => {

@@ -17,7 +17,7 @@ export const percentileOf = (value, pool, lowerBetter = false) => {
   return Math.round((worse / nums.length) * 100)
 }
 
-// The Player group: each row's age (the site's own, in the season: lib/age.js liveAges),
+// The Player group: each row's age (the sheet's: lib/age.js sheetAges),
 // listed height in inches (`ht`), salary in dollars and that as a share of the season's
 // salary cap (`capPct`) as stats, for the chart's axes only
 // (`axesOnly`: not one of the table's tabs); their percentiles are a style's (neither end

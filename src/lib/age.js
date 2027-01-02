@@ -8,15 +8,16 @@ export const ageIn = (born, season, today = new Date()) => {
   return (Math.min(feb1, today) - new Date(`${born}T00:00:00Z`)) / YEAR_MS
 }
 
-// A Leaderboard document with its rows' ages in its season where it has their birth dates
-// (the sheet's, as of its latest pull, otherwise).
-export const liveAges = (doc, today = new Date()) =>
-  ({ ...doc, players: doc.players.map(p => (p.born ? { ...p, age: ageIn(p.born, doc.season, today) } : p)) })
+// A Leaderboard document with its rows' ages as Ben's sheet has them (its Age stat), by
+// birth date where it has none.
+export const sheetAges = (doc, today = new Date()) => {
+  const at = doc.labels.indexOf('Age')
+  return { ...doc, players: doc.players.map(p => ({ ...p, age: p.v[at] ?? (p.born ? ageIn(p.born, doc.season, today) : p.age) })) }
+}
 
-// A Leaderboard row's age as the site writes it, to one decimal: a season's cut there, as
-// the years are (22.96 is 22.9), a combined row's (several seasons, their mean) rounded; null
-// without one.
-export const rowAge = p => (p.age === null || p.age === undefined ? null : p.seasons && p.seasons.length > 1 ? p.age.toFixed(1) : (Math.floor(p.age * 10) / 10).toFixed(1))
+// A Leaderboard row's age as the site writes it, to one decimal, rounded as the Age stat is;
+// null without one.
+export const rowAge = p => (p.age === null || p.age === undefined ? null : p.age.toFixed(1))
 
 // A span of ages as the season picker writes it: "Age 25", "Ages 25–28".
 export const agesText = (a, b) => (a === b ? `Age ${a}` : `Ages ${a}–${b}`)

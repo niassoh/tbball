@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { fetchLeaderboard, fetchLeaderboardRecent, fetchLeaderboardSeasons } from './api.js'
-import { agesText, liveAges } from './lib/age.js'
+import { agesText, sheetAges } from './lib/age.js'
 import { bestEras, combined, combinedDelta, eachSeason, eras, peakRows, qualified, rowOn, seasonChange, seasonsBefore, singleYear, teamBoard, withPlayer, withWas } from './lib/board.js'
 import { MONO, thousands } from './lib/format.js'
 import { OWN, ranked, valueOf } from './lib/leaderboard.js'
@@ -494,7 +494,7 @@ export default function Leaderboard() {
       const load = kind === 'recent' ? fetchLeaderboardRecent() : fetchLeaderboard(x, kind !== 'regular', kind === 'delta')
       // Each season with its Player group (age and height), but for playoffs minus regular
       // season, where neither is a change.
-      const ready = d => (kind === 'delta' ? liveAges(d) : withPlayer(liveAges(d)))
+      const ready = d => (kind === 'delta' ? sheetAges(d) : withPlayer(sheetAges(d)))
       load.then(d => live && setCache(c => ({ ...c, [key]: d ? ready(d) : false })), () => live && setCache(c => ({ ...c, [key]: false })))
     }
     return () => { live = false }

@@ -75,13 +75,14 @@ const nameSize = lines => Math.min(30, Math.floor(240 / (0.62 * Math.max(...line
 const draftLine = d => (!d ? null : d.undrafted ? 'UNDRAFTED' : `${d.year} DRAFT · R${d.round} #${d.overall} · ${d.team}`)
 
 // The card for the season picked on the season rail (an index into p.seasons): the
-// team he played most for that season, his age in it (from his birth date where known:
-// lib/age.js), its lineups and its rotation (p.seasons[i].card). The depth chart's own
+// team he played most for that season, his age in it (the sheet's Age stat, else by his birth
+// date: lib/age.js), its lineups and its rotation (p.seasons[i].card). The depth chart's own
 // season (and a profile without seasons) shows today's team, lineups and depth chart.
 // `season` is the one shown, for the Team board's links ('' when there's none).
 const seasonView = (p, i) => {
   const s = p.seasons[i]
-  const ageOf = (season, sheet) => (p.bio.born && season ? ageIn(p.bio.born, season) : sheet)
+  const sheet = p.stats.Age && p.stats.Age.vals[i]
+  const ageOf = (season, known) => (sheet ? sheet.n : p.bio.born && season ? ageIn(p.bio.born, season) : known)
   if (!s || (!s.card && p.depth && s.season === p.depth.season)) {
     return { team: p.team, teamName: p.teamName, age: ageOf(p.depth && p.depth.season, p.bio.age), lineups: p.lineups, chart: p.depth, rotation: false, season: (s && s.season) || (p.depth && p.depth.season) || '' }
   }
@@ -103,8 +104,7 @@ export default function BioCard({ profile: p, season, loading = false, playing =
     later(() => Object.entries(p.jerseys).forEach(([s, l]) => { new Image().src = jerseyUrl(s, 100, l.v) }))
   }, [p.slug, p.jerseys])
   // Spec strip: team logo, then position / height / age split by hard rules (labels as tooltips).
-  // The age cut, not rounded, to its tenth: 34.96 is still 34.9, as the leaderboard's 34.
-  const specs = [['POS', p.bio.position], ['HT', p.bio.height], ['AGE', v.age !== null ? (Math.floor(v.age * 10) / 10).toFixed(1) : null]].filter(([, x]) => x)
+  const specs = [['POS', p.bio.position], ['HT', p.bio.height], ['AGE', v.age !== null ? v.age.toFixed(1) : null]].filter(([, x]) => x)
   // The season's games and minutes, in the draft line's slot above the spec strip; the draft takes it on hover.
   const sp = p.seasons[season]
   const played = sp && sp.gp && sp.mp ? sp : null

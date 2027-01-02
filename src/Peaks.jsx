@@ -45,8 +45,8 @@ const FACES = 300
 const ROW = 46
 const SEASON = 26
 const STEP = 10
-// How long a touch screen's scroll has rested on a row before it's shown.
-const SCROLL_MS = 180
+// How often the faces turn as a touch screen scrolls.
+const SCROLL_MS = 90
 
 const signed = v => `${Math.abs(v) < .05 ? '' : v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`
 // A season's stat, ≈ where the file estimates it (some rates before 1980).
@@ -147,23 +147,29 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const season = pointed || (player && player.top)
   const team = pointed ? logoTeam(pointed[TEAM]) : player && mainTeam(player.recs)
   const grid = size && size.w >= 860
-  const who = !size ? 0 : grid ? NAME + FACES : size.w * 0.54
-  const face = !size ? 0 : Math.min(size.h - (grid ? 8 : 28), who * 0.46)
-  const inset = grid ? (FACES - face) / 2 : 0
+  // A phone's are the same three side by side, its title set smaller (index.css): the faces stand on
+  // the chart's average line, filling the gap before it.
+  const face = !size ? 0 : grid ? size.h - 8 : Math.min(size.h - 20, size.w * 0.21)
+  const name = !size || size.w > 748 ? NAME : size.w < 340 ? 94 : 110
+  const gap = !size ? 0 : grid ? FACES : face * 1.64
+  const who = name + gap
+  const inset = (gap - face) / 2
+  let lift = 8
 
   let career = null
   if (size) {
     const [least, hi] = kind.range[i]
     // Down to −2.5: the few seasons under it sit on the floor, and the line gets the height.
     const lo = PLUS.has(i) && i !== RTS ? Math.max(least, -2.5) : least
-    const left = who + (grid ? 40 : 12)
+    const left = who + (grid ? 40 : 2)
     const room = size.w - left
     const step = (room - 10) / Math.max(1, kind.longest - 1)
     const x = j => 5 + j * step
     // Under the average there's room for the teams; a stat with none to speak of keeps some.
-    // The narrowest starts lower, clear of the title.
-    const head = room < 400 ? 46 : 30
+    const head = 30
+    const edge = Math.min(EDGE, room * .3)
     const y = v => head + ((hi - clamp(v, lo, hi)) / (hi - lo)) * (size.h - head - (PLUS.has(i) ? 4 : 20))
+    if (!grid) lift = Math.min(24, size.h - y(0)) - face * .03
     const played = p => p.seasons.filter(r => r[i] !== null)
     const line = had => had.map((r, j) => [x(j), y(r[i])])
     const had = player ? played(player) : []
@@ -174,6 +180,9 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     const j = focus && focus.year ? had.indexOf(season) : -1
     // Above the lit stretch: the row's own number.
     const label = own.length && (j >= 0 ? [pts[j][0], pts[j][1], `${read(season, i)} ${yy(season[YEAR])}`] : [(lit[0][0] + lit[lit.length - 1][0]) / 2, Math.min(...lit.map(p => p[1])), `${read(player.peak, i)} ${own.length === 1 ? yy(own[0][YEAR]) : span(own)}`])
+    // In a narrow one it's kept whole inside it.
+    const half = label ? label[2].length * 3 : 0
+    const shift = label && room < 300 ? clamp(label[0], half, room - half) - label[0] : 0
     const point = e => player && onYear(had[clamp(Math.round((e.nativeEvent.offsetX - x(0)) / step), 0, had.length - 1)][YEAR])
     // His teams along the average, each over its seasons.
     const stints = []
@@ -186,16 +195,17 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
     const [, statName] = COLS.find(c => c[0] === i)
     career = (
       <svg className="pk-arc" width={room} height={size.h} style={{ left }} aria-hidden="true" onPointerMove={point} onPointerLeave={() => onYear(null)}>
-        <text x={room} y="12" textAnchor="end">{player && <tspan className="pk-named">{player.name}{'  '}</tspan>}{statName}{room < 300 ? '' : ` by season${player ? '' : ', top 25'}`}</text>
+        {/* A phone's goes without his name: he's the row under it. */}
+        {(!player || room >= 300) && <text x={room} y="12" textAnchor="end">{player && <tspan className="pk-named">{player.name}{'  '}</tspan>}{statName}{room < 300 ? '' : ` by season${player ? '' : ', top 25'}`}</text>}
         <line x1="0" x2={room} y1={y(0)} y2={y(0)} className="pk-zero" />
         {PLUS.has(i) && (!player || pts[pts.length - 1][0] < room - 60) && <text x={room} y={y(0) + 14} textAnchor="end">Average</text>}
         <mask id="pk-edge" maskUnits="userSpaceOnUse" x="0" y="0" width={room} height={size.h}>
           <linearGradient id="pk-in"><stop offset="0" stopColor="#000" /><stop offset="1" stopColor="#fff" /></linearGradient>
-          <rect width={EDGE} height={size.h} fill="url(#pk-in)" /><rect x={EDGE} width={room} height={size.h} fill="#fff" />
+          <rect width={edge} height={size.h} fill="url(#pk-in)" /><rect x={edge} width={room} height={size.h} fill="#fff" />
         </mask>
         <g mask="url(#pk-edge)" className="pk-field">{best.map(p => <path key={p.who} d={path(line(played(p)))} />)}</g>
-        {!player && grid && <g mask="url(#pk-edge)" className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
-        {!player && <g mask="url(#pk-edge)" className="pk-glint">{faces.filter(f => (grid ? Math.abs(f.spot) < 2 : f.spot === 0)).map(({ p, spot }) => {
+        {!player && <g mask="url(#pk-edge)" className="pk-field pk-pictured">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p }) => <path key={p.who} d={path(line(played(p)))} />)}</g>}
+        {!player && <g mask="url(#pk-edge)" className="pk-glint">{faces.filter(f => Math.abs(f.spot) < 2).map(({ p, spot }) => {
           const d = path(line(played(p)))
           return <g key={p.who} data-spot={spot} style={{ '--team': tint(mainTeam(p.recs)) }}><path d={d} /><path d={d} /></g>
         })}</g>}
@@ -213,7 +223,7 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             ))}
             {label && <g className="pk-mark" style={{ transform: `translate(${label[0]}px,${label[1]}px)` }}>
               {j >= 0 && <circle r="4.5" />}
-              <text y="-14" textAnchor={label[0] < 50 ? 'start' : label[0] > room - 60 ? 'end' : 'middle'} className="pk-value">{label[2]}</text>
+              <text x={shift} y="-14" textAnchor={room < 300 ? 'middle' : label[0] < 50 ? 'start' : label[0] > room - 60 ? 'end' : 'middle'} className="pk-value">{label[2]}</text>
             </g>}
           </g>
         )}
@@ -223,13 +233,13 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
   const worn = (site, r) => jerseyFor(kind.jerseys, site.layers, r[TEAM].split('/')[0], r[YEAR])
   const pictured = (
     <div className="pk-face">
-      {faces.filter(f => grid || f.spot === 0).map(({ p, site, photo, spot }) => (
+      {faces.map(({ p, site, photo, spot }) => (
         <div key={p.who} className="pk-turn" data-spot={spot}>{!site && !photo ? <div className="pk-portrait"><NoFace team={mainTeam(p.recs)} /></div> : <Portrait site={site} photo={photo} jersey={photo ? null : worn(site, spot === 0 && season ? season : p.top)} />}</div>
       ))}
     </div>
   )
   return (
-    <section ref={box} className={`pk-hero${player ? ' on' : ''}${first ? ' pk-first' : ''}${opening ? ' pk-opening' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': grid || !size ? '8px' : '28px' }} aria-live="off">
+    <section ref={box} className={`pk-hero${player ? ' on' : ''}${first ? ' pk-first' : ''}${opening ? ' pk-opening' : ''}`} style={{ '--team': tint(team), '--face': `${who - inset - face / 2}px`, '--inset': `${inset}px`, '--size': `${face}px`, '--lift': `${lift}px` }} aria-live="off">
       <div className="pk-stage">
         {size && <>
           <div className="pk-logo">{team && <img key={player.who} src={asset(`logos/${team}.${team === 'ABA' ? 'svg' : 'png'}`)} alt="" decoding="sync" style={{ left: who - inset - face / 2, width: size.h * 1.05, height: size.h * 1.05 }} />}</div>
@@ -237,8 +247,8 @@ function Hero({ kind, best, faces, stat: i, focus, years, box, onYear }) {
             {pictured}
             {!player && <div className="pk-shine"><div>{pictured}</div></div>}
             <div className="pk-name">
-              <h1 aria-label={`Historical ${TITLE[i][0]}`}>
-                <small>Historical</small>
+              <h1 aria-label={`${i === LIFT ? 'Modern' : 'Historical'} ${TITLE[i][0]}`}>
+                <small className={i === LIFT ? 'pk-modern' : undefined}>{i === LIFT ? 'Modern' : 'Historical'}</small>
                 <span><b key={i} className={`${turned ? 'pk-turned' : ''}${/^[OC]/.test(TITLE[i][0]) ? ' pk-round' : ''}`} style={{ fontSize: `${2.29 / TITLE[i][1]}em` }}>{TITLE[i][0]}</b></span>
               </h1>
               <span className={`pk-meta${i === LIFT ? ' pk-since' : ''}`}>{i === LIFT ? 1997 : years[0]}<i />{years[1]}</span>
@@ -334,6 +344,16 @@ function Seasons({ p, at, site, kind, height }) {
     </tr>
   )
 }
+
+// Where a touch screen's scroll comes to rest (index.css .pk-stops): a whole row under the header,
+// or one of an opened player's seasons. Every row's, as only those near the screen are in the
+// page and a flick goes past them: the browser slows into one, with no second move after it.
+const Stops = memo(function Stops({ rows, openAt, tall }) {
+  // An opened player's: his header line, then each season, the last with the space under it.
+  const open = tall ? [40, ...Array((tall - 58) / SEASON - 1).fill(SEASON), SEASON + 18] : []
+  const stops = Array(rows).fill(ROW).toSpliced(openAt + 1, 0, ...open)
+  return <div className="pk-stops" aria-hidden="true">{stops.map((height, k) => <i key={k} style={{ height }} />)}</div>
+})
 
 export default function Peaks() {
   const { playoffs, setPlayoffs } = useSeasonType()
@@ -457,8 +477,8 @@ export default function Peaks() {
   }, [shown])
 
   // In focus: the row pointed at (or tabbed to), else no one, the header plain. Scrolling
-  // changes nothing, so the list reads as a list; only a touch screen, with no pointer, takes
-  // the row scrolled up to the header.
+  // changes nothing, so the list reads as a list; only on a touch screen, with no pointer, do the
+  // faces turn with the scroll, to the row that's up at the header.
   useEffect(() => {
     const touch = window.matchMedia('(hover: none)').matches
     let pointer = null
@@ -472,8 +492,11 @@ export default function Peaks() {
       if (!row && touch && table.current && window.scrollY > 4) {
         const box = table.current.getBoundingClientRect()
         const line = table.current.tHead.rows[0].cells[1].getBoundingClientRect().bottom + 18
-        if (table.current.tBodies[0].getBoundingClientRect().top < line - 20) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row, .pk-open')).find(Boolean)
+        if (table.current.tBodies[0].getBoundingClientRect().top < line - 17) row = [...document.elementsFromPoint(box.left + 60, line)].map(e => e.closest('.pk-row, .pk-open')).find(Boolean)
       }
+      show(row)
+    }
+    const show = row => {
       const who = row ? Number(row.dataset.who) : null
       if (last === who) return
       last = who
@@ -491,9 +514,14 @@ export default function Peaks() {
       pointer = [e.clientX, e.clientY]
       look()
     }
-    const scroll = () => { clearTimeout(rest); rest = setTimeout(look, SCROLL_MS) }
+    // A tap opens a row, and turns the faces to him.
+    const tap = e => { const row = e.target.closest('.pk-row'); if (row) show(row) }
+    const scroll = () => { rest ||= setTimeout(() => { rest = 0; look() }, SCROLL_MS) }
     window.addEventListener('pointermove', move, { passive: true })
-    if (touch) window.addEventListener('scroll', scroll, { passive: true })
+    if (touch) {
+      window.addEventListener('scroll', scroll, { passive: true })
+      window.addEventListener('click', tap)
+    }
     const gone = () => { pointer = null; look() }
     document.addEventListener('focusin', gone)
     document.documentElement.addEventListener('pointerleave', gone)
@@ -501,6 +529,7 @@ export default function Peaks() {
       clearTimeout(rest)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('scroll', scroll)
+      window.removeEventListener('click', tap)
       document.removeEventListener('focusin', gone)
       document.documentElement.removeEventListener('pointerleave', gone)
     }
@@ -524,8 +553,11 @@ export default function Peaks() {
       {kind && <>
         <Hero kind={kind} best={list.slice(0, 25)} faces={faces} stat={i} focus={player ? { player, year } : null} years={years} onYear={setYear} box={hero} />
         <div ref={controls} className="pk-controls lbn-scope" role="group" aria-label="What’s on the list">
+          {shown.length > 0 && <Stops rows={shown.length} openAt={openAt} tall={tall} />}
           <span className="lbn-pick" style={{ width: 119 }}><Games options={GAMES} games={playoffs ? 'playoffs' : 'regular'} set={to => { if (playoffs !== (to === 'playoffs')) setPlayoffs(!playoffs) }} /></span>
           <span className={`lbn-pick${decade === 'all' ? ' lbn-all' : ''}`}><Games label="Seasons in" options={decades} games={decade} set={d => pick({ decade: d !== 'all' && `${d}s` })} /></span>
+          {/* Where there's room for one stat in the table (index.css), which. */}
+          <span className={`lbn-pick pk-stat${i === HLIFT ? ' lbn-all' : ''}`}><Games label="Stat" options={kind.cols.map(([c, name]) => [c, /^[hr]/.test(name) ? name : name.toUpperCase()])} games={i} set={c => pick({ sort: c !== HLIFT && slugOf(COLS.find(o => o[0] === c)[1]), reverse: false })} /></span>
           <span className="lbn-pick pk-over" role="group" aria-label="Over">
             {LENGTHS.map(([n, name]) => <button key={n} type="button" aria-pressed={len === n} onClick={() => pick({ over: n !== 1 && name.toLowerCase() })}>{name}</button>)}
           </span>

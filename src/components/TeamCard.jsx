@@ -93,7 +93,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
   const when = t.span || season.replace('-', '–')
   const mark = against ? ' Δ' : ''
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', columnGap: 14, padding: '12px 14px' }}>
+    <div className="tc-head" style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', columnGap: 14, padding: '12px 14px' }}>
       <div style={{ position: 'relative', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {/* The banner's bokeh as a glow that fades out around the logo, edgeless. */}
         <img src={asset('banner-bokeh.png')} alt="" style={{ position: 'absolute', inset: -14, width: 'calc(100% + 28px)', height: 'calc(100% + 28px)', objectFit: 'cover', objectPosition: '30% 0%', opacity: 0.75, WebkitMaskImage: RADIAL, maskImage: RADIAL }} />
@@ -112,7 +112,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
             return (
               <div key={l} title={titleOf(x, l)} style={{ padding: k ? '0 0 0 12px' : '0 12px 0 0', borderLeft: k ? `1px solid ${RULE}` : 'none', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <span style={small}>{l}{mark}</span>
-                <span style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
+                <span className="tc-hero" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', gap: 8, alignItems: 'center' }}>
                   <span style={{ fontSize: 18, fontWeight: 600, lineHeight: 1, color: INK, fontVariantNumeric: 'tabular-nums' }}><CountUp stat={x.stat(l)} value={x.v(l)} delay={delay} instant={!intro} /></span>
                   <Meter pc={x.p(l)} delay={delay} />
                   <span style={{ fontSize: 9, color: x.ink(l) }}>{x.place(l)}</span>
@@ -359,7 +359,7 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
     <div className={`pc-card${!settling ? ' tc-still' : quick ? ' tc-quick' : ' pc-intro'}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto', fontFamily: MONO }}>
       <Head t={t} x={x} season={season} against={against} trophies={trophies} intro={intro} closeButton={<button type="button" aria-label="Close the card" onClick={onClose} style={{ marginLeft: 'auto', flex: 'none', width: 22, height: 22, border: `1px solid ${EDGE}`, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 12, cursor: 'pointer', lineHeight: 1 }}>×</button>} />
       <div style={{ padding: '10px 14px', borderTop: `1px solid ${RULE}` }}><Percentiles x={x} change={!!against} /></div>
-      {!(doc.postseason && against) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      {!(doc.postseason && against) && <div className="tc-pair" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         {doc.postseason
           ? <Section title="Playoffs" right={`SRS ${x.text('Playoff SRS')} · MOV ${x.text('PS MOV')}`}><Rows x={x} heads={['Off', 'Def', 'Net']} rows={RUN} delay={AT.rows} /></Section>
           : <Section title="Splits" right="per 100"><Rows x={x} heads={['ORTG', 'DRTG', 'Net']} rows={SPLITS} delay={AT.rows} /></Section>}
@@ -367,7 +367,7 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
           {!against && TYPES.some(([k]) => x.v(`${k} Share`) !== null) && <Section title="Play types" right={`half court ${x.text('Half-Court Share')}`}><Playtypes x={x} /></Section>}
         </div>
       </div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <div className="tc-pair" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Section title="Offense by start" right="share · rating"><Rows x={x} heads={['Share', 'ORTG']} rows={startsOf('Off')} delay={AT.rows + 4 * AT.step} /></Section>
         <div style={{ borderLeft: `1px solid ${RULE}`, display: 'flex', flexDirection: 'column' }}>
           <Section title="Defense by start" right="share · rating"><Rows x={x} heads={['Share', 'DRTG']} rows={startsOf('Def')} delay={AT.rows + 4 * AT.step} /></Section>
@@ -377,7 +377,7 @@ export default function TeamCard({ doc, team: t, season, against, trophies = [],
       <Section title="Depth" style={{ flex: '1 0 auto', paddingBottom: 6 }} right={today && today.season === season ? 'Today' : <span title="First row: the team's most-used five. Then everyone with an hour on the floor, by minutes">{doc.postseason ? 'Reg season · by min' : 'Rotation · by min'}</span>}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
           <Depth team={t.team} season={season} doc={units} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 5, borderTop: `1px solid ${RULE}` }}>
+          <div className="tc-units" style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 5, borderTop: `1px solid ${RULE}` }}>
             {/* A season without units (the Units page's start from 2013-14) has nothing to pick or open. */}
             {units !== false && <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><button type="button" className="tc-units-all" onClick={onUnits} title="All of the team's units" style={{ ...label, padding: 0, border: 0, background: 'transparent', color: '#b8b2ab', cursor: 'pointer' }}>All units →</button><Pick label="Unit size" options={SIZES} value={n} set={setN} /></span>

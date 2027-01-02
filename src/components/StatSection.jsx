@@ -23,10 +23,14 @@ const PAGE_BG = '#262422'
 // last one marks where the stats scroll).
 const G_W = 40
 const MIN_W = 58
+// A phone pins the season alone: all four would leave room for one stat.
+const NARROW = window.matchMedia('(max-width: 600px)').matches
+const PIN = NARROW ? 'static' : 'sticky'
+const PINNED = NARROW ? SEASON_W : SEASON_W + TM_W + G_W + MIN_W
 const pinSeason = bg => ({ position: 'sticky', left: 0, zIndex: 1, background: bg })
-const pinTeam = bg => ({ position: 'sticky', left: SEASON_W, zIndex: 1, background: bg, whiteSpace: 'nowrap' })
-const pinGames = bg => ({ position: 'sticky', left: SEASON_W + TM_W, zIndex: 1, background: bg, textAlign: 'right', padding: '5px 6px', fontSize: 11 })
-const pinMinutes = bg => ({ position: 'sticky', left: SEASON_W + TM_W + G_W, zIndex: 1, background: bg, boxShadow: 'inset -1px 0 0 #3d3a37', whiteSpace: 'nowrap', textAlign: 'right', padding: '5px 8px 5px 6px', fontSize: 11 })
+const pinTeam = bg => ({ position: PIN, left: SEASON_W, zIndex: 1, background: bg, whiteSpace: 'nowrap' })
+const pinGames = bg => ({ position: PIN, left: SEASON_W + TM_W, zIndex: 1, background: bg, textAlign: 'right', padding: '5px 6px', fontSize: 11 })
+const pinMinutes = bg => ({ position: PIN, left: SEASON_W + TM_W + G_W, zIndex: 1, background: bg, boxShadow: 'inset -1px 0 0 #3d3a37', whiteSpace: 'nowrap', textAlign: 'right', padding: '5px 8px 5px 6px', fontSize: 11 })
 const pctlText = n => (n === null ? '—' : ord(n))
 const count = n => (n === null || n === undefined ? '—' : Math.round(n).toLocaleString())
 const total = (seasons, key, from, to) => seasons.slice(from, to + 1).reduce((a, s) => a + (s[key] || 0), 0)
@@ -44,7 +48,7 @@ const vsCareer = (stat, value, career) => {
 // stats scroll.
 const Untracked = ({ cols, bg, label, last, lift }) => (
   <span style={{ gridColumn: `span ${cols}`, marginBottom: last ? 0 : -1, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    {label && <Gloss term="Pre-tracking era" note={PRE_TRACKING} style={{ position: 'sticky', left: SEASON_W + TM_W + G_W + MIN_W + 12, right: 44, transform: lift ? 'translateY(-14px)' : 'none', fontSize: 9.5, lineHeight: 1, letterSpacing: cols > 1 ? '.14em' : '.02em', color: '#a09a93', whiteSpace: 'nowrap' }}>{cols > 1 ? 'PRE-TRACKING ERA' : 'PRE-TRACKING'}</Gloss>}
+    {label && <Gloss term="Pre-tracking era" note={PRE_TRACKING} style={{ position: 'sticky', left: PINNED + 12, right: 44, transform: lift ? 'translateY(-14px)' : 'none', fontSize: 9.5, lineHeight: 1, letterSpacing: cols > 1 ? '.14em' : '.02em', color: '#a09a93', whiteSpace: 'nowrap' }}>{cols > 1 ? 'PRE-TRACKING ERA' : 'PRE-TRACKING'}</Gloss>}
   </span>
 )
 const PRE_TRACKING = 'Tracking data starts in 2013–14.'
@@ -99,7 +103,7 @@ function SeasonChart({ stat, label, lineLabel = 'PLAYER', seasons, span, type })
   const band = span && { x0: Math.max(0, m.pts[span.from].x - slot / 2), x1: Math.min(330, m.pts[span.to].x + slot / 2) }
   const bandY = span && span.mean !== null ? m.Y(span.mean) : null
   return (
-    <div style={{ flex: '0 1 330px', minWidth: 260, display: 'flex', flexDirection: 'column', gap: 10, background: '#2c2a28', border: '1px solid #544f4b', padding: 16, alignSelf: 'stretch' }}>
+    <div style={{ flex: NARROW ? '1 1 100%' : '0 1 330px', minWidth: 260, display: 'flex', flexDirection: 'column', gap: 10, background: '#2c2a28', border: '1px solid #544f4b', padding: 16, alignSelf: 'stretch' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: '.03em' }}><Gloss term={label}>{label}</Gloss><WindowTag stat={stat} /></span>
         <span style={{ display: 'flex', gap: 10, fontFamily: MONO, fontSize: 9, color: '#a09a93' }}>

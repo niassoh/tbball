@@ -63,9 +63,21 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .bm-lit, .bm-halo, .bm-rays { opacity: 0; transition: opacity .15s ease-out; }
 .bm-halo { transform-box: view-box; transform-origin: 74.05px 52.6px; transform: scale(1.35); }
 .brand:hover :is(.bm-lit, .bm-halo, .bm-rays), .brand:focus-visible :is(.bm-lit, .bm-halo, .bm-rays) { opacity: 1; }
-/* A phone's bars have no width to spare (the profile's would wrap to two lines), so
-   there it's left out, on every page alike. */
-@media (max-width: 560px) { .brand { display: none; } }
+/* On a phone it's on every page, without its hairline; the bars that hold switches give it
+   the room: no marks in them, tighter sides. */
+@media (max-width: 560px) {
+  .brand { width: 30px; margin-left: -4px; }
+  .brand::after { content: none; }
+  .head-row, .topbar > div:first-child { gap: 8px !important; }
+  .site-nav-menu button { padding: 0 9px !important; }
+  :is(.head-row, .topbar) button[aria-pressed] { padding-left: 7px !important; padding-right: 7px !important; }
+  :is(.head-row, .topbar) button[aria-pressed] > span[aria-hidden] { display: none; }
+}
+@media (max-width: 350px) {
+  .head-row, .topbar > div:first-child { gap: 5px !important; }
+  .head-row button { letter-spacing: 0 !important; }
+  .head-row > span { gap: 5px !important; }
+}
 /* Every page's header row is one height, the profile's top bar's (52px and its rule; 50
    on a phone), so the logo and the pages sit at the same spot on each. */
 :root { --head-h: 53px; }
@@ -129,6 +141,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .profile-cards-wrap { container-type: inline-size; }
 .profile-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; align-items: stretch; }
 .season-rail-cell { grid-column: 1 / -1; min-width: 0; }
+/* A phone's strip of seasons runs past its left edge: it fades there, not cut mid-year. */
+@media (max-width: 560px) { .rail-strip { mask-image: linear-gradient(90deg, transparent, #000 22px); } }
 @container (min-width: 834px) {
   /* The rail's row only as tall as the rail: when the side card runs taller than the two
      beside it (Playoffs vs Season over the shot map), the extra goes to their row. */
@@ -253,6 +267,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @media (max-width: 700px) {
   .fp-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 10px; }
   .fp-row-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fp-row-tiles > div:nth-of-type(odd) .fp-details { left: 0 !important; right: auto !important; }
+  .fp-row-tiles > div:nth-of-type(even) .fp-details { left: auto !important; right: 0 !important; }
 }
 .idx-tile { transition: background .15s, opacity .15s; }
 /* An open collection (PlayerIndex SetRow): the rest of the grid steps back as its seasons
@@ -301,8 +317,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .idx-later-row { content-visibility: auto; contain-intrinsic-size: auto 33px; }
 /* The players page's search, and the Leaderboard's. A touch screen's is 16px: under that iOS zooms the page in. */
 .idx-input { width: clamp(110px, 16vw, 200px); min-width: 0; padding: 10px 0; background: transparent; border: 0; outline: none; color: #ece8e3; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .02em; caret-color: var(--accent); }
-@media (pointer: coarse) { .idx-input { font-size: 16px; } }
-.idx-input::placeholder { color: #7a746e; }
+@media (pointer: coarse) { .idx-input, .lb-axis-find { font-size: 16px !important; } .head-find .idx-input { width: 84px; } }
+.idx-input::placeholder { color: #7a746e; font-size: 13px; }
 .lineup-tile { transition: border-color .15s; }
 .lineup-tile > * { filter: saturate(.45) brightness(.88); transition: filter .2s; }
 a:hover > .lineup-tile { border-color: #ece8e3 !important; }
@@ -416,7 +432,7 @@ a:hover > .lineup-tile > * { filter: none; }
    the table hasn't the room the row folds into one box, and the tabs wait laid out but unseen
    (fixed, so they never widen the page), measured for when there's room again. */
 .lb-cats { display: flex; gap: 20px; flex: none; margin: 0 0 8px; }
-.lb-cats-folded { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.lb-cats-folded { position: fixed; left: 0; top: 0; max-width: 100%; overflow: hidden; visibility: hidden; pointer-events: none; }
 .lb-family { display: flex; flex: none; border-bottom: 1px solid #5a5551; }
 .lb-cat { flex: none; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: #b3ada6; cursor: pointer; }
 .lb-cat[aria-pressed='true'] { color: #ece8e3; font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
@@ -514,6 +530,9 @@ a:hover > .lineup-tile > * { filter: none; }
 /* On a phone the stats scroll freely under a finger (LeaderTable NARROW). */
 @media (max-width: 600px) {
   .lb-table-wrap { scroll-snap-type: none; }
+  /* The boards without ranks, the names given the room. */
+  .lb-num { display: none; }
+  .lb-num + * { left: 0 !important; }
   .lb { padding-left: 14px !important; padding-right: 14px !important; }
 }
 /* Its sideways scroll is the table's own rail (LeaderTable Rail): the browser's bar shows
@@ -581,8 +600,20 @@ a:hover > .lineup-tile > * { filter: none; }
   .gl-sub { display: none !important; }
   .gl-carry { grid-template-columns: minmax(0, 1fr) !important; }
 }
-/* A strip's names narrower on a phone. */
+/* On a phone a strip's names are narrower, and the best runs a list: face, name over years, value. */
 @media (max-width: 560px) {
+  .gl-record { gap: 4px 6px !important; letter-spacing: 0 !important; }
+  .gl-record > :nth-child(2) { font-size: 12px !important; }
+  .gl-dot { display: none; }
+  .gl-runs { display: block !important; }
+  .gl-run { padding: 8px 0 !important; border-left: 0 !important; }
+  .gl-run + .gl-run { border-top: 1px solid #3d3a37; }
+  .gl-run a { display: grid !important; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  .gl-run a > * { grid-column: 2; margin-top: 0 !important; }
+  .gl-run .gl-run-face { grid-area: 1 / 1 / 3; }
+  .gl-run-face > :first-child { width: 36px !important; height: 36px !important; }
+  .gl-run-face > :last-child { display: none; }
+  .gl-run .gl-run-v { grid-area: 1 / 3 / 3; }
   .gl-strip { grid-template-columns: 96px minmax(0, 1fr) 30px !important; gap: 6px 10px !important; }
 }
 .gl-named:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -673,6 +704,37 @@ a:hover > .lineup-tile > * { filter: none; }
 .tc-tag { opacity: 0; transform: translate(-50%, 3px); transition: opacity .15s, transform .15s; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .hero:hover .tc-tag, .hero:focus-within .tc-tag, .hero.playing .tc-tag { opacity: 1; transform: translate(-50%, 0); transition-delay: var(--d, 0ms); }
 @media (hover: none) { .tc-item { opacity: 1; } }
+/* A phone's team card: its paired sections one over the other, the head's places under their
+   numbers, the unit a line of its own. The charts' footers tighten, without the season. */
+@media (max-width: 560px) {
+  .tc-head { grid-template-columns: 56px minmax(0, 1fr) !important; }
+  .tc-hero { display: flex !important; flex-wrap: wrap; gap: 3px 5px !important; }
+  .tc-hero > :nth-child(2) { display: none !important; }
+  .tc-pair { grid-template-columns: minmax(0, 1fr) !important; }
+  .tc-pair > :last-child { border-left: 0 !important; }
+  .tc-units { flex-wrap: wrap; }
+  .tc-units > :last-child { flex-basis: 100% !important; }
+  /* Its axes' picks as plain text; what the notes say, the corners and axes do too. */
+  .sc-axes { padding: 6px 12px 0 !important; gap: 16px !important; border-bottom: 0 !important; flex-wrap: nowrap !important; }
+  .sc-axes > span > button { padding: 0 !important; gap: 6px !important; border: 0 !important; background: none !important; }
+  .sc-axes > span > button > span { gap: 6px !important; }
+  .sc-axes > [role='group'] { border: 0 !important; }
+  .sc-note { display: none; }
+  .lb-axis-pane[role='listbox'] { display: block !important; }
+  /* The chart as tall as it's wide, and its panel no taller than it. */
+  .lb-side:has(> .sc-axes) { min-height: 0; }
+  .sc-axes + div { min-height: 100vw !important; }
+  .sc-season { display: none !important; }
+  .sc-season + div { border-left: 0 !important; }
+  .sc-foot > div { padding: 8px !important; }
+  .sc-foot > div > :first-child { white-space: nowrap; letter-spacing: .04em !important; }
+  .sc-foot > div > :last-child { font-size: 15px !important; }
+}
+@media (max-width: 350px) {
+  .sc-foot > div { padding: 8px 5px !important; }
+  .sc-foot > div > :first-child { letter-spacing: 0 !important; }
+  .sc-foot > div > :last-child { font-size: 13px !important; gap: 3px !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hero:hover .tc-item, .hero:focus-within .tc-item, .hero.playing .tc-item { animation: none; opacity: 1; }
   .tc-tag { transition: none; }
@@ -761,12 +823,10 @@ a:hover > .lineup-tile > * { filter: none; }
 /* The Team board (TeamBoard.jsx): the chart on the left, the table on the right; stacked
    where the Leaderboard stacks. Logos glide when the chart resizes. */
 /* The Team board's table keeps the browser's bar for its sideways scroll, and holds each
-   team's rank (30px) and name while the stats slide under them; not on a phone, where they
-   would fill the table. */
+   team's rank (30px) and name while the stats slide under them. */
 .tb-body .lb-table-wrap::-webkit-scrollbar { height: 8px; }
 .tb-hold { position: sticky; left: 0; }
 .tb-hold + .tb-hold { left: 30px; }
-@media (max-width: 600px) { .tb-hold { left: auto !important; } }
 .tb-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 @media (max-width: 1000px), (max-height: 600px) { .tb-body { grid-template-columns: minmax(0, 1fr); } }
 .tb-logo { transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
@@ -874,6 +934,21 @@ a:hover > .lineup-tile > * { filter: none; }
   .lb-controls:not(.lb-open) .lb-fold { display: none !important; }
 }
 @media (max-width: 560px) { .st-long { display: none; } }
+/* Team stats' and Units' on a phone or tablet: one line too, the stat groups a box in its middle. */
+.tb-cat { display: none; }
+@media (max-width: 1000px) {
+  .tb-controls { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px !important; }
+  .tb-units { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .tb-controls .pick-word, .tb-tabs { display: none !important; }
+  .tb-cat { display: block; min-width: 0; }
+  .tb-cat > span { display: block; }
+  .tb-cat > span > button { width: 100%; }
+  .tb-controls > span > button, .tb-cat > span > button { padding: 0 8px !important; gap: 6px !important; }
+  .tb-units > span:not(.tb-cat) > button { width: auto !important; }
+  .tb-controls .lb-skel { max-width: 100%; }
+  .tb-controls .lb-select { padding: 0 20px 0 8px !important; }
+}
+@media (max-width: 350px) { .tb-units > span:nth-child(4) > button > span > span { display: none; } .tb-units button { letter-spacing: 0 !important; } }
 /* A tablet's width: Find narrows so the controls keep to two lines. */
 @media (max-width: 900px) { .lb-find { width: 96px !important; } }
 
@@ -951,8 +1026,10 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-name h1 b.pk-round { margin-left: -.035em; }
 /* Another sort's word rises into place, as the title does when the page opens. */
 .pk-name h1 b.pk-turned { animation: pk-title .5s cubic-bezier(.2, .75, .2, 1) backwards; }
+/* As wide as HISTORICAL. */
+.pk-name .pk-modern { letter-spacing: .892em; }
 .pk-name small { display: block; margin: 0 0 .5em; font-size: .235em; font-weight: 600; letter-spacing: .335em; line-height: 1; color: #b8b2ab; }
-.pk-hero svg text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
+.pk-arc text { fill: #8f8983; font: 10px 'IBM Plex Mono', monospace; paint-order: stroke; stroke: #262422; stroke-width: 4px; stroke-linejoin: round; }
 .pk-arc { position: absolute; top: 0; overflow: visible; touch-action: pan-y; }
 .pk-arc * { pointer-events: none; }
 .pk-zero { stroke: #3d3a37; }
@@ -964,8 +1041,8 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-area { fill: #ece8e3; opacity: .045; }
 .pk-line { fill: none; stroke: #7a746e; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pk-mark circle { fill: #ece8e3; stroke: #262422; stroke-width: 2; }
-.pk-hero svg .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
-.pk-hero svg .pk-named { fill: #ece8e3; font-size: 12px; font-weight: 600; }
+.pk-arc .pk-value { fill: #ece8e3; font-size: 12px; font-weight: 600; }
+.pk-arc .pk-named { fill: #ece8e3; font-size: 12px; font-weight: 600; }
 .pk-lit { stroke: #fff; stroke-width: 1.75; }
 /* A career pointed at comes up out of a fade, its lit stretch in a glow of his team's colour that
    swells and sinks, very slowly. */
@@ -978,6 +1055,17 @@ a:hover > .lineup-tile > * { filter: none; }
 .pk-hum .pk-halo:last-child { opacity: .4; }
 @keyframes pk-hum { 0%, 100% { opacity: .3; } 45% { opacity: 1; } }
 .pk-stint line { stroke-width: 2; }
+.pk-controls .pk-stat { display: none; }
+/* On a touch screen the list stops on a whole row, and the page at its own top. The first stop is
+   where the controls have gone up under the header. */
+.pk-controls { position: relative; }
+.pk-stops { display: none; }
+@media (hover: none) {
+  html:has(.pk) { scroll-snap-type: y proximity; }
+  .pk-stops { display: block; position: absolute; top: calc(100% - var(--head-h) - var(--hero-h)); left: 0; width: 1px; pointer-events: none; visibility: hidden; }
+  .pk-stops i { display: block; scroll-snap-align: start; }
+  .pk-controls::after { content: ''; position: absolute; top: calc(-1 * (var(--head-h) + var(--hero-h))); width: 1px; height: 1px; scroll-snap-align: start; }
+}
 .pk-controls { min-height: 60px; gap: 10px 0; }
 /* The lengths, set as the picks beside them: the one on in their green, the rest dim, all one weight so nothing moves. */
 .pk-over button { height: 34px; padding: 0 8px; border: 0; background: none; color: #8f8983; font: 700 13px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
@@ -1082,21 +1170,64 @@ a:hover > .lineup-tile > * { filter: none; }
 @media (max-width: 1305px) { .pk-table { --box: 500%; } .pk-table > * > tr > .pk-rel { display: none; } .pk-seasons { min-width: 1210px; } }
 @media (max-width: 1140px) { .pk-table { --box: 200%; } .pk-table > * > tr > .pk-own { display: none; } }
 @media (max-width: 975px) { .pk-table:not(.pk-po) { --impact: 400%; } .pk-table > * > tr > :is(.pk-box, .pk-corp) { display: none; } }
+/* A phone: the title, the faces and the careers still side by side, smaller, and the one stat the
+   list is sorted by, picked beside the years. */
 @media (max-width: 812px) {
-  .pk-name { bottom: 26px; }
+  .pk { --hero-h: 112px; }
+  .pk-name { bottom: 16px; z-index: 4; text-shadow: 0 0 10px #262422; }
+  .pk-arc { z-index: 4; }
+  /* Close to the title and the chart, the outer two thin away to nothing on that side, slowly at
+     both ends, so no edge shows. */
+  .pk-portrait { --out: transparent 4%, rgb(0 0 0 / .08) 12%, rgb(0 0 0 / .3) 21%, rgb(0 0 0 / .7) 31%, #000 42%; mask-image: linear-gradient(#000 60%, rgb(0 0 0 / .75) 74%, rgb(0 0 0 / .25) 88%, transparent 98%), linear-gradient(90deg, transparent 2%, #000 24%, #000 76%, transparent 98%); }
+  .pk-turn:is([data-spot='-1'], [data-spot='-2']) .pk-portrait { mask-image: linear-gradient(#000 60%, rgb(0 0 0 / .75) 74%, rgb(0 0 0 / .25) 88%, transparent 98%), linear-gradient(90deg, var(--out)); }
+  .pk-turn:is([data-spot='1'], [data-spot='2']) .pk-portrait { mask-image: linear-gradient(#000 60%, rgb(0 0 0 / .75) 74%, rgb(0 0 0 / .25) 88%, transparent 98%), linear-gradient(-90deg, var(--out)); }
   .pk-name h1 { font-size: 44px; }
-  .pk-meta { display: none; }
-  .pk-controls { flex-wrap: wrap; padding: 8px 0; }
+  .pk-hero .pk-arc .pk-value { font-size: 10px; }
+  .pk-meta { margin-top: 10px; font-size: 10px; }
+  .pk-controls { flex-wrap: wrap; padding: 8px 0 6px; }
+  .pk-stage::before { mask: linear-gradient(90deg, transparent, #000 18% 82%, transparent), linear-gradient(#000 70%, transparent); mask-composite: intersect; }
+  .pk-controls .pk-stat { display: inline-flex; }
+  .pk-stat * { text-transform: none !important; }
   .pk-over { margin-left: 0 !important; }
   .pk-over::before { content: none !important; }
-  .pk-player { --big: 14px; gap: 8px; }
+  .pk-player { --big: 15px; gap: 8px; }
   .pk-player strong { font-size: min(var(--big), 140px / var(--n)); }
-  .pk-table.pk-table { --impact: 100%; }
-  .pk-table > * > tr > .pk-wide ~ .pk-wide { display: none; }
-  .pk-table > * > tr > :nth-child(1) { width: 28px; padding-left: 0; }
+  .pk-group { display: none; }
+  /* A quiet line, not a box. An iPhone zooms the page in on a field set under 16px, so it's
+     drawn at three quarters of that. */
+  .pk-find, .pk-find:is(:hover, :focus-within) { height: 20px; padding: 0; gap: 7px; background: none; }
+  .pk-find svg { width: 11px; height: 11px; }
+  .pk-table > thead th:nth-child(2) { padding-bottom: 8px; }
+  .pk-find .idx-input { flex: none; width: calc((100% - 18px) / .75); margin-right: calc((100% - 18px) * (1 - 1 / .75)); padding: 0 28px 0 0; font-size: 16px; line-height: 20px; transform: scale(.75); transform-origin: 0 50%; }
+  .pk-table > thead .lbn-x { position: relative; flex: none; margin-left: -26px; height: 20px; padding: 0 6px; line-height: 20px; }
+  .pk-table > thead th { height: 34px; }
+  .pk-table > * > tr > :nth-child(n + 4):not(.pk-sorted, [aria-sort]) { display: none; }
+  .pk-table > * > tr > :is(.pk-sorted, [aria-sort]) { display: table-cell; width: 84px; border: 0; background: none; }
+  .pk-table > thead > tr > [aria-sort] { background: #262422; }
+  .pk-table > * > tr > :nth-child(1) { width: 26px; padding: 0; font-size: 10px; }
   .pk-table > * > tr > :nth-child(2) { width: auto; }
   .pk-table > * > tr > :nth-child(3) { width: 68px; padding-left: 6px; }
-  .pk-table > * > tr > .pk-wide { width: 84px; }
   .pk-spark { width: 60px; }
+  .pk-table td.pk-sorted { font-size: 15px; }
+  /* His seasons: what LIFT made of each first, the season staying put as the rest is swiped
+     across, and his age, games and minutes last. */
+  .pk-seasons, .pk-seasons > * { display: block; min-width: 0; width: max-content; }
+  .pk-seasons tr { display: flex; }
+  .pk-seasons tr > * { box-sizing: border-box; flex: none; width: 58px; line-height: 26px; }
+  .pk-seasons tr > :nth-child(1) { position: sticky; left: 0; z-index: 1; width: 66px; padding-left: 8px; background: #1f1d1c; }
+  .pk-seasons .pk-in > :nth-child(1) { background: #34302d; }
+  .pk-seasons tr > :nth-child(2) { width: 72px; }
+  .pk-seasons tr > :nth-child(n + 3):nth-child(-n + 5) { order: 1; width: 52px; padding-right: 6px; }
+  .pk-seasons tr > .pk-wide { width: 76px; padding-right: 0; }
+  .pk-seasons thead tr > .pk-wide { padding-right: 34px; }
+}
+/* The smallest phones. */
+@media (max-width: 374px) {
+  .pk-name h1 { font-size: 38px; }
+  .pk-table > * > tr > :nth-child(3) { display: none; }
+  .pk-controls .lbn-pick { width: auto !important; }
+  .pk-controls .lbn-pick + .lbn-pick { margin-left: 14px; }
+  .pk-controls .lbn-pick + .lbn-pick::before { left: -11px; }
+  .pk-controls [aria-haspopup='dialog'] { padding: 0 4px 0 8px !important; font-size: 11px !important; letter-spacing: .04em !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }

@@ -63,7 +63,8 @@ const RELATIVE = /^Net|^r|^Adj r| Net$|^c[ODN]|^PS |SRS$/
 
 function Groups({ groups, active, pick }) {
   return (
-    <div role="group" aria-label="Stat group" style={{ display: 'flex', border: `1px solid ${EDGE}`, overflowX: 'auto', minWidth: 0, scrollbarWidth: 'none' }}>
+    <>
+    <div className="tb-tabs" role="group" aria-label="Stat group" style={{ display: 'flex', border: `1px solid ${EDGE}`, overflowX: 'auto', minWidth: 0, scrollbarWidth: 'none' }}>
       {groups.map((g, i) => {
         const on = g.id === active
         return (
@@ -74,6 +75,19 @@ function Groups({ groups, active, pick }) {
         )
       })}
     </div>
+    <span className="tb-cat">
+      <Popover name={`Category: ${groups.find(g => g.id === active).name}`} minWidth={280} trigger={groups.find(g => g.id === active).name}>
+        {close => (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, background: EDGE, border: `1px solid ${EDGE}` }}>
+            {groups.map((g, i) => (
+              <button key={g.id} type="button" className="lb-group" aria-pressed={g.id === active} onClick={() => { pick(g.id); close() }}
+                style={{ gridColumn: i === groups.length - 1 && groups.length % 2 ? 'span 2' : 'auto', height: 34, border: 0, background: g.id === active ? '#3a3734' : '#1f1d1c', color: g.id === active ? INK : DIM, fontFamily: MONO, fontSize: 10, fontWeight: g.id === active ? 700 : 400, textAlign: 'left', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'pointer' }}>{g.name}</button>
+            ))}
+          </div>
+        )}
+      </Popover>
+    </span>
+    </>
   )
 }
 
@@ -128,12 +142,14 @@ function UnitMinutes({ top, set, cut, bare }) {
 }
 
 // The unit size, a dropdown in RAW | RANK's place.
+// A phone's controls are one line, so the page's own name says they're units.
+const PHONE = window.matchMedia('(max-width: 600px)').matches
 function SizeSelect({ k, set }) {
   return (
     <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', height: 30, border: `1px solid ${EDGE}` }}>
       <select aria-label="Unit size" value={k} onChange={e => set(Number(e.target.value))} className="lb-select"
         style={{ appearance: 'none', height: '100%', padding: '0 28px 0 12px', border: 0, background: 'transparent', color: INK, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: 'pointer' }}>
-        {UNIT_SIZES.map(n => <option key={n} value={n} style={{ background: '#262422' }}>{n}-man units</option>)}
+        {UNIT_SIZES.map(n => <option key={n} value={n} style={{ background: '#262422' }}>{n}-man{PHONE ? '' : ' units'}</option>)}
       </select>
       <span aria-hidden="true" style={{ position: 'absolute', right: 10, color: DIM, fontSize: 9, pointerEvents: 'none' }}>▾</span>
     </label>
@@ -161,7 +177,7 @@ const Row = memo(function Row({ t, doc, gid, shown, sortLabel, rankView, on, ran
   const stat = l => ({ ...doc.stats[l], relative: !!doc.stats[l].relative || RELATIVE.test(l) })
   return (
     <tr key={t.id} data-id={t.id} className="lb-row" aria-selected={on} onMouseEnter={() => setHot(t.id)} onMouseLeave={() => setHot(null)} onClick={() => onPick(t.id)} style={{ cursor: 'pointer' }}>
-      <td className="tb-hold" style={{ ...td, ...RANK, zIndex: 1, color: DIM, fontSize: 11 }}>{rank}</td>
+      <td className="tb-hold lb-num" style={{ ...td, ...RANK, zIndex: 1, color: DIM, fontSize: 11 }}>{rank}</td>
       <td className="tb-hold" style={{ ...td, zIndex: 1, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <img src={asset(`logos/color/sm/${t.team}.webp`)} alt="" width={20} height={20} style={{ flex: 'none' }} />
@@ -215,7 +231,7 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
     <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr>
-          <th {...over} className="tb-hold" style={{ ...head, ...RANK, zIndex: 3, padding: '15px 0 6px' }}><span style={label}>#</span></th>
+          <th {...over} className="tb-hold lb-num" style={{ ...head, ...RANK, zIndex: 3, padding: '15px 0 6px' }}><span style={label}>#</span></th>
           <th {...over} className="tb-hold" style={{ ...head, ...TEAM, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
           <th {...over} style={{ ...head, ...WL }}><span style={label}>W–L</span></th>
           {plays ? plays.map(([name, stats]) => (
@@ -234,7 +250,7 @@ function Table({ doc, group, sort, onSort, rankView, hot, setHot, picked, onPick
       </tbody>
       <tfoot>
         <tr>
-          <td className="tb-hold" style={{ ...foot, zIndex: 3 }} />
+          <td className="tb-hold lb-num" style={{ ...foot, zIndex: 3 }} />
           <td className="tb-hold" style={{ ...foot, zIndex: 3, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={{ ...label, color: INK }}>League average</span></td>
           <td style={foot} />
           {shown.map(l => (
@@ -422,7 +438,7 @@ export default function TeamBoard() {
           </span>
         )}
       </header>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
+      <div className={`tb-controls${unitsMode ? ' tb-units' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0', flexWrap: 'wrap' }}>
         {seasonsBox}
         {doc && unitsMode
           ? <><Groups groups={UNIT_GROUPS} active={unitGroup} pick={setUnitGroup} /><UnitMinutes top={unitTop} set={setUnitTop} cut={unitCut} /></>

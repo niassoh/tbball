@@ -160,15 +160,15 @@ function Runs({ runs, stat, peaks }) {
         </span>
         -year runs
       </div>
-      <ol key={n} style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      <ol key={n} className="gl-runs" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
         {rows.map((r, i) => (
           <li key={r.slug} className="gl-run" style={{ '--i': i, padding: i ? '0 14px' : '0 14px 0 0', borderLeft: i ? `1px solid ${RULE}` : 0 }}>
             <Link to={`/player/${r.slug}`} state={{ season: r.from }} title={r.name} style={{ display: 'block', color: INK }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <div className="gl-run-face" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <Face p={r} size={68} ring={i ? EDGE : BLUE} />
                 <span style={{ ...label, fontSize: 10, color: FAINT }}>{String(i + 1).padStart(2, '0')}</span>
               </div>
-              <div style={{ marginTop: 10, fontFamily: MONO, fontSize: 15, fontWeight: 700, color: i ? INK : BLUE }}>{fmt(stat, r.v)}</div>
+              <div className="gl-run-v" style={{ marginTop: 10, fontFamily: MONO, fontSize: 15, fontWeight: 700, color: i ? INK : BLUE }}>{fmt(stat, r.v)}</div>
               <div style={{ marginTop: 3, fontFamily: SANS, fontSize: 12, fontWeight: 700, lineHeight: 1.3 }}>{r.name}</div>
               <div style={{ marginTop: 3, ...label, fontSize: 10, color: FAINT }}>{runText(r)}</div>
             </Link>
@@ -198,10 +198,10 @@ function Best({ labels, data }) {
         {!scaled && s.avg !== null && <span>League avg <span style={value}>{fmt(s, s.avg)}</span></span>}
         {!scaled && s.top10 !== null && <span>Top 10% <span style={{ ...value, color: BLUE }}>{fmt(s, s.top10)}</span></span>}
         {s.record && (
-          <Link to={`/player/${s.record.slug}`} state={{ season: s.record.season }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: DIM }}>
+          <Link to={`/player/${s.record.slug}`} state={{ season: s.record.season }} className="gl-record" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', color: DIM }}>
             Record <Face p={s.record} size={20} />
             <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, letterSpacing: 0, textTransform: 'none', color: INK }}>{s.record.name}</span>
-            <span style={value}>{fmt(s, s.record.v)}</span> · {seasonText(s.record.season)}
+            <span style={value}>{fmt(s, s.record.v)}</span><span><span className="gl-dot">· </span>{seasonText(s.record.season)}</span>
           </Link>
         )}
       </div>
@@ -288,7 +288,7 @@ export function Lift() {
   const strip = s ? s.blocks.findIndex(b => b[0] === 'strip') : -1
   const cut = strip < 0 ? s?.blocks.length : strip
   return (
-    <main style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
+    <main className="page-main" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad)' }}>
       <Head at="lift" />
       <article style={{ maxWidth: 720, margin: '0 auto', padding: '44px 0 120px' }}>
         {failed && <p style={label}>LIFT didn’t load. Try again in a moment.</p>}
@@ -344,7 +344,7 @@ export default function Glossary() {
   const lit = visible.some(s => s.id === active) ? active : visible[0]?.id
   const statsOf = ids => (ids || []).filter(l => doc.data.stats[l])
   return (
-    <main style={{ maxWidth: 1600, margin: '0 auto', padding: '0 32px' }}>
+    <main className="page-main" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad)' }}>
       <Head at="glossary" />
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '44px 0 120px' }}>
         <h1 style={h1}>Glossary</h1>

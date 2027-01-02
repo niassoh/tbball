@@ -211,7 +211,7 @@ const sideAt = (doc, group, i) => (i >= 0 && i < group.stats.length ? doc.stats[
 const turnsDef = (doc, group, i) => sideAt(doc, group, i) === 'def' && sideAt(doc, group, i - 1) === 'off'
 const sideStarts = (doc, group, i) => sideAt(doc, group, i) && sideAt(doc, group, i) !== sideAt(doc, group, i - 1)
 const stick = left => ({ position: 'sticky', left, zIndex: 1 })
-// A held column at its measured offset (`lefts`); on a phone only the rank and player are held.
+// A held column at its measured offset (`lefts`); on a phone only the player is held.
 const lockOf = (lefts, narrow) => k => (lefts.length && !narrow ? stick(lefts[k]) : {})
 // The held block's right edge, a rule the stats slide under.
 const edge = i => (i === BIO.length - 1 ? { borderRight: `1px solid ${RULE}` } : {})
@@ -239,16 +239,16 @@ const Row = memo(function Row({ p, name, rank, selected, onPick, marked, onMark,
   const lit = new Set(p.lit || [])
   return (
     <tr data-id={team ? `${team}|${p.id}` : p.id} className={`lb-row${part || team ? ' lb-part' : ''}`} aria-selected={selected} onClick={() => onPick(p.id)}>
-      <td style={{ ...CELL, ...stick(0), padding: 0, textAlign: 'center', color: DIM, fontSize: 10.5 }}><span style={{ display: 'inline-block', width: RANK_W }}>{part || team ? '' : rank ?? '—'}</span></td>
+      <td className="lb-num" style={{ ...CELL, ...stick(0), padding: 0, textAlign: 'center', color: DIM, fontSize: 10.5 }}><span style={{ display: 'inline-block', width: RANK_W }}>{part || team ? '' : rank ?? '—'}</span></td>
       <td style={{ ...CELL, ...stick(RANK_W), padding: '0 8px 0 4px', borderRight: `1px solid ${RULE}` }}>
         {club ? <button type="button" className="lb-club" aria-expanded={split} aria-label={`${split ? 'Hide' : 'Show'} the ${name}’s players`} onClick={e => { e.stopPropagation(); onPick(p.id) }}>
           <img src={asset(`logos/color/${p.team}.png`)} alt="" width={20} height={20} />
-          <span style={{ width: narrow ? 84 : 158 }}>{narrow ? name.split(' ').pop() : name}</span>
+          <span style={{ width: narrow ? 116 : 158 }}>{narrow ? name.split(' ').pop() : name}</span>
           <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><path d={split ? 'M0 4.5h9' : 'M0 4.5h9M4.5 0v9'} stroke="currentColor" strokeWidth="1.2" /></svg>
         </button> : part ? <span style={{ display: 'flex', alignItems: 'center', gap: 7, paddingLeft: 27, color: '#b8b2ab', fontSize: 11 }}><span aria-hidden="true" style={{ color: FAINT }}>└</span>with {p.team}</span> : <span className={team ? 'lb-of' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           {group.mins && p.stars && p.stars[group.id] ? <Without p={p} parts={p.stars[group.id]} mins={group.mins} doc={doc} /> : <Face p={p} marked={marked} onMark={onMark} />}
           <span style={{ flex: 'none', display: 'flex', flexDirection: 'column' }}>
-            <span style={{ width: narrow ? 84 : 144, lineHeight: '14px', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+            <span style={{ width: narrow ? 116 : 144, lineHeight: '14px', fontFamily: 'Montserrat, sans-serif', fontSize: 12, fontWeight: 700, color: INK, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
             <Under p={p} split={split} onSplit={onSplit} bare={!!team} />
           </span>
           {p.era && <span style={{ flex: 'none', fontFamily: MONO, fontSize: 10.5, color: DIM, letterSpacing: '.04em' }}>’{p.era[0].slice(5)}{p.era[1] !== p.era[0] && `–’${p.era[1].slice(5)}`}</span>}
@@ -443,7 +443,7 @@ function LeaderTable({ doc, byTeam, find, setFind, partOf, group, rows, pager, r
     <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <thead>
         <tr ref={headRow}>
-          <th style={{ ...head, ...stick(0), zIndex: 3, width: '1%', paddingLeft: 0, paddingRight: 0, textAlign: 'center' }}><span style={{ ...label, display: 'inline-block', width: RANK_W }}>#</span></th>
+          <th className="lb-num" style={{ ...head, ...stick(0), zIndex: 3, width: '1%', paddingLeft: 0, paddingRight: 0, textAlign: 'center' }}><span style={{ ...label, display: 'inline-block', width: RANK_W }}>#</span></th>
           <th style={{ ...head, ...stick(RANK_W), zIndex: 3, width: '1%', textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
               <label className="lb-find-head">

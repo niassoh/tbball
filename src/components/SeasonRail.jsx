@@ -34,7 +34,7 @@ export default function SeasonRail({ seasons, type, index, onPick, playing, onTo
       <button type="button" aria-label="Previous season" disabled={index <= 0} onClick={() => step(-1)} className="rail-step" style={{ ...cell, width: 28, fontSize: 11, borderRight: `1px solid ${RULE}`, opacity: index <= 0 ? 0.35 : 1 }}>◂</button>
       <span aria-live="polite" style={{ ...cell, cursor: 'default', padding: '0 12px', minWidth: 74, fontSize: 13, fontWeight: 700, color: INK, letterSpacing: '.02em' }}>{seasons[index].label}</span>
       <button type="button" aria-label="Next season" disabled={index >= last} onClick={() => step(1)} className="rail-step" style={{ ...cell, width: 28, fontSize: 11, borderLeft: `1px solid ${RULE}`, borderRight: `1px solid ${RULE}`, opacity: index >= last ? 0.35 : 1 }}>▸</button>
-      <div ref={strip} style={{ position: 'relative', display: 'flex', flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
+      <div ref={strip} className="rail-strip" style={{ position: 'relative', display: 'flex', flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
         {seasons.map((s, i) => {
           const on = i === index
           return (

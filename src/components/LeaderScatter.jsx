@@ -180,6 +180,8 @@ const teamsOf = (pts, clubs, x, y) => {
 // on the axis's own; a group opens on a click, not under a passing pointer, so the way across
 // to its stats never opens another), and the stat under the pointer's definition along the foot.
 const PICK_W = 520
+// A touch screen's picker opens without the search taken up, or its keyboard would cover the stats.
+const TOUCH = window.matchMedia('(pointer: coarse)').matches
 const PICK_H = 324
 // A stat's line; a list longer than ROWS runs on in a second column, so no group scrolls
 // (only a broad search, past two columns' worth).
@@ -206,9 +208,9 @@ function AxisPanel({ groups, value, set, dim, close }) {
   const shown = define(over)
   return (
     <div style={{ width: PICK_W, maxWidth: '100%', display: 'flex', flexDirection: 'column' }} onKeyDown={key}>
-      <input autoFocus value={query} onChange={e => { setQuery(e.target.value); setAt(0) }} placeholder="FIND A STAT" aria-label="Find a stat" spellCheck={false}
+      <input className="lb-axis-find" autoFocus={!TOUCH} value={query} onChange={e => { setQuery(e.target.value); setAt(0) }} placeholder="FIND A STAT" aria-label="Find a stat" spellCheck={false}
         style={{ height: 30, padding: '0 10px', border: `1px solid ${EDGE}`, background: '#262422', color: INK, fontFamily: MONO, fontSize: 11, letterSpacing: '.06em', outline: 'none' }} />
-      <div style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr)', height: PICK_H, marginTop: 8, borderTop: `1px solid ${RULE}`, borderBottom: `1px solid ${RULE}` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'min(170px, 38%) minmax(0, 1fr)', height: PICK_H, marginTop: 8, borderTop: `1px solid ${RULE}`, borderBottom: `1px solid ${RULE}` }}>
         <div role="tablist" aria-label="Stat groups" className="lb-axis-pane" style={{ overflowY: 'auto', borderRight: `1px solid ${RULE}`, padding: '6px 0' }}>
           {groups.map(g => {
             const sel = !q && g.id === open
@@ -342,6 +344,8 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const [trend, setTrend] = useState(false)
   const motes = useRef(null)
   useLayoutEffect(() => {
+    // Its real size before it's first painted: the guess is wider than a phone.
+    setSize({ w: box.current.clientWidth, h: box.current.clientHeight })
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }))
     ro.observe(box.current)
     return () => ro.disconnect()
@@ -460,7 +464,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   const modeKey = on => ({ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 7, border: 0, background: on ? '#3a3734' : 'transparent', color: on ? INK : DIM, fontFamily: MONO, fontSize: 9, fontWeight: on ? 700 : 500, letterSpacing: '.1em', cursor: 'pointer' })
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
+      <div className="sc-axes" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={x} set={v => setAxis('x', v)} />
         <AxisPicker doc={doc} axis="Y" value={y} set={v => setAxis('y', v)} />
         <div role="group" aria-label="Chart overlays" style={{ marginLeft: 'auto', display: 'flex', border: `1px solid ${EDGE}`, flex: 'none' }}>
@@ -594,7 +598,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           return <Mini p={hv.p} flip={flip} left={flip ? px(hv.vx) - radius(hv.p) - 6 : px(hv.vx) + radius(hv.p) + 6} top={Math.max(2, py(hv.vy) - 12)} />
         })()}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', borderTop: `1px solid ${RULE}` }}>
+      <div className="sc-foot" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', borderTop: `1px solid ${RULE}` }}>
         {litTeam ? <>
           <div style={{ ...cell, borderLeft: 0 }}><span style={cap}>Team</span><span style={{ ...big, display: 'flex', alignItems: 'center', gap: 6 }}><img src={asset(`logos/color/${litTeam.team}.png`)} alt="" width={18} height={18} />{litTeam.team}</span></div>
           <div style={cell}><span style={cap} title="Minutes-weighted">{x} avg</span><span style={big}>{fmt(sx, litTeam.vx)}</span></div>
@@ -602,7 +606,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <div style={cell}><span style={cap}>Players</span><span style={big}>{litTeam.ds.length}</span></div>
           <div style={cell}><span style={cap}>Top right</span><span style={{ ...big, color: TONE.both }}>{litTeam.ds.filter(d => quadrantOf(d.vx, d.vy, mx, my, sx.lowerBetter, sy.lowerBetter) === 'both').length}</span></div>
         </> : <>
-          <div style={{ ...cell, borderLeft: 0 }}><span style={cap}>League</span><span style={big}>{seasonLabel}</span></div>
+          <div className="sc-season" style={{ ...cell, borderLeft: 0 }}><span style={cap}>League</span><span style={big}>{seasonLabel}</span></div>
           <div style={cell}><span style={cap}>{x} med</span><span style={big}>{fmt(sx, mx)}</span></div>
           <div style={cell}><span style={cap}>{y} med</span><span style={big}>{fmt(sy, my)}</span></div>
           <div style={cell}><span style={cap}>Players</span><span style={big}>{pts.length}</span></div>

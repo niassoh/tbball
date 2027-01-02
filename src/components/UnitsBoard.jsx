@@ -64,7 +64,7 @@ const td = { height: 30, padding: '0 8px', borderBottom: `1px solid ${RULE}`, te
 const Row = memo(function Row({ r, unit, cols, value, sortId, rank, pct, on, open, toggle, setHot, onPick }) {
   return (
     <tr className="lb-row" aria-selected={on} onMouseEnter={() => setHot(r.code)} onMouseLeave={() => setHot(null)} onClick={() => onPick(r.code)}>
-      <td style={{ ...td, textAlign: 'center', padding: 0, color: DIM, fontSize: 11 }}>{rank}</td>
+      <td className="lb-num" style={{ ...td, textAlign: 'center', padding: 0, color: DIM, fontSize: 11 }}>{rank}</td>
       <td style={{ ...td, textAlign: 'left', borderRight: `1px solid ${RULE}` }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <img src={asset(`logos/color/sm/${r.code}.webp`)} alt="" width={20} height={20} style={{ flex: 'none' }} />
@@ -107,7 +107,7 @@ function UnitRows({ r, chosen, cols, col, dir, sortId, lit, setLit }) {
     const on = lit === key
     return (
       <tr key={key} id={`uf-${key}`} className="lb-row uf-sub" aria-selected={on} onMouseEnter={() => setLit(key)} onMouseLeave={() => setLit(null)}>
-        <td style={{ ...td, height: 26, padding: 0 }} />
+        <td className="lb-num" style={{ ...td, height: 26, padding: 0 }} />
         <td style={{ ...td, height: 26, textAlign: 'left', borderRight: `1px solid ${RULE}`, paddingLeft: 24, maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 10.5, color: on || u.key === chosen ? INK : '#c9c3bc', fontWeight: u.key === chosen ? 700 : 400 }}>
           <span aria-hidden="true" style={{ display: 'inline-block', width: 14, color: INK }}>{u.key === chosen ? '▸' : ''}</span>
           {u.ids.map(id => surname((r.view.players.find(p => p.id === id) || {}).name)).join(' · ')}
@@ -322,7 +322,7 @@ export default function UnitsBoard({ teams, seasons, views, loading, k, min, gro
         <table className="lb-table" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontFamily: MONO, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
           <thead>
             <tr>
-              <th style={{ ...head, width: 30, textAlign: 'center', padding: '15px 0 6px' }}><span style={label}>#</span></th>
+              <th className="lb-num" style={{ ...head, width: 30, textAlign: 'center', padding: '15px 0 6px' }}><span style={label}>#</span></th>
               <th style={{ ...head, textAlign: 'left', borderRight: `1px solid ${RULE}` }}><span style={label}>Team</span></th>
               <th style={{ ...head, textAlign: 'left', whiteSpace: 'nowrap', padding: '6px 8px 6px' }}>
                 <label title="Each team’s row is one unit: its best by this stat, of those listed under it (by Min, its most-used)" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

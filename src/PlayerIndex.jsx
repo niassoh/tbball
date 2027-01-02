@@ -78,7 +78,7 @@ function FitName({ text }) {
     const fit = w => {
       width = w ?? width
       if (!width) return
-      el.style.fontSize = `${Math.max(10, Math.min(NAME_PX, Math.floor((2 * NAME_PX * width) / textWidth(text)) / 2))}px`
+      el.style.fontSize = `${Math.max(8, Math.min(NAME_PX, Math.floor((2 * NAME_PX * width) / textWidth(text)) / 2))}px`
     }
     fitters.set(el, fit)
     sizer.observe(el)

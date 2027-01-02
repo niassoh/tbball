@@ -161,7 +161,7 @@ function Details({ e, anchors, color, right, scale }) {
   const has = e.on !== null && e.on !== undefined
   const swingPctl = e.swingPctl ?? e.pctl
   return (
-    <div ref={ref} role="tooltip" style={{ position: 'absolute', ...(up ? { bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)' }), ...(right ? { right: 0 } : { left: 0 }), zIndex: 30, width: 340, maxWidth: 'calc(100vw - 32px)', background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 10px 28px rgba(0,0,0,.55)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.4, letterSpacing: '.04em', color: '#d8d2cb', fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
+    <div ref={ref} className="fp-details" role="tooltip" style={{ position: 'absolute', ...(up ? { bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)' }), ...(right ? { right: 0 } : { left: 0 }), zIndex: 30, width: 340, maxWidth: 'calc(100vw - 32px)', background: '#1f1d1c', border: '1px solid #837d76', boxShadow: '0 10px 28px rgba(0,0,0,.55)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontFamily: MONO, fontSize: 10.5, lineHeight: 1.4, letterSpacing: '.04em', color: '#d8d2cb', fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
       <span style={{ color: INK, textTransform: 'uppercase', letterSpacing: '.08em' }}>{e.label}{e.isLone && <span style={{ color: e.side === 'def' ? DEF_LONE : 'var(--accent)' }}> · REMOVE BEST</span>}</span>
       {has ? (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.45fr', columnGap: 12, rowGap: 2, paddingTop: 9, borderTop: rule }}>
@@ -691,7 +691,7 @@ function Views({ p, doc, faces, touring, endTour }) {
         <span style={legendKey}>DIM · WITHIN NOISE OR COMMON</span>
         <span style={legendKey}><span style={{ width: 14, height: 3, background: `repeating-linear-gradient(135deg, ${TONES.good} 0 4px, transparent 4px 7px)` }} />TEAMMATE EFFECT</span>
         <span style={legendKey}>BAR · SIZE AMONG PLAYERS&apos; CHANGES</span>
-        <span style={legendKey}>HOVER A TILE FOR ITS DETAILS</span>
+        <span style={legendKey}>{HOVER ? 'HOVER' : 'TAP'} A TILE FOR ITS DETAILS</span>
       </div>
       <Method fp={fp} from={span.from} to={span.to} />
       {touring && <Tour steps={tourSteps()} onClose={endTour} />}

@@ -43,6 +43,8 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
   const [hover, setHover] = useState(null)
   const [axes, setAxes] = useState({})
   useLayoutEffect(() => {
+    // Its real size before it's first painted: the guess is wider than a phone.
+    setSize({ w: box.current.clientWidth, h: box.current.clientHeight })
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }))
     ro.observe(box.current)
     return () => ro.disconnect()
@@ -142,11 +144,11 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
   const cap = { ...label, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
+      <div className="sc-axes" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={X} set={v => setAxes(a => ({ ...a, x: v }))} />
         <AxisPicker doc={doc} axis="Y" value={Y} set={v => setAxes(a => ({ ...a, y: v }))} />
-        <span style={{ ...label, fontSize: 8 }}>{rel ? "Per 100 vs each season's league · better ↗" : ratings ? 'Per 100 possessions · better ↗' : better ? 'Better ↗' : ''}</span>
-        <span style={{ ...label, fontSize: 8, marginLeft: 'auto' }}>{ratings ? '╱ Net rating every 5 · ┼ league' : '┼ league'}</span>
+        <span className="sc-note" style={{ ...label, fontSize: 8 }}>{rel ? "Per 100 vs each season's league · better ↗" : ratings ? 'Per 100 possessions · better ↗' : better ? 'Better ↗' : ''}</span>
+        <span className="sc-note" style={{ ...label, fontSize: 8, marginLeft: 'auto' }}>{ratings ? '╱ Net rating every 5 · ┼ league' : '┼ league'}</span>
       </div>
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 320 }} onMouseLeave={() => { setHover(null); setHot(null) }}>
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} role="img" aria-label={`Every team's ${X} against its ${Y}`}>
@@ -188,7 +190,7 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
           <text x={(M.l + cx) / 2} y={h - M.b + 30} textAnchor="middle" style={{ ...label, fontSize: 8, fill: DIM }}>{title(X, sx, 'points scored')}</text>
           <text x={M.l - 6} y={M.t + 4} textAnchor="end" style={{ ...label, fill: FAINT }} transform={`rotate(-90 ${M.l - 6} ${M.t + 4})`}>{tick(sy, y0)}</text>
           <text x={M.l - 6} y={cy} textAnchor="middle" style={{ ...label, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${cy})`}>{lgText(sy, lgD)}</text>
-          <text x={M.l - 6} y={(M.t + cy) / 2} textAnchor="middle" style={{ ...label, fontSize: 8, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${(M.t + cy) / 2})`}>{title(Y, sy, 'fewer allowed')}</text>
+          <text x={M.l - 6} y={(M.t + cy) / 2} textAnchor="middle" style={{ ...label, fontSize: 8, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${(M.t + cy) / 2})`}>{cy - M.t < 230 ? `${Y} →` : title(Y, sy, 'fewer allowed')}</text>
         </svg>
         {/* The marks, drawn once a board and size, on a layer of their own that a hover only
             dims (index.css .tb-logos); the lit one again, larger, with its franchise's arc, on
@@ -257,7 +259,7 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
           )
         })()}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', borderTop: `1px solid ${RULE}` }}>
+      <div className="sc-foot" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', borderTop: `1px solid ${RULE}` }}>
         {ratings
           ? <>
             <div style={{ ...cell, borderLeft: 0 }}><span style={label}>League ORTG</span><span style={big}>{lgO.toFixed(1)}</span></div>

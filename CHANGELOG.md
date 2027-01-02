@@ -8,6 +8,15 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Player page: a player's accolades read 4 TITLES, 1 F-MVP, not TITLE 04
 - Players: a player's count of seasons with a team reads 5, not 05
 - Player page: pointing at a season on a stat's chart shows a small card with his number, percentile and the league average; the bar chart in it is gone
+- Historical LIFT: sorted by LIFT, the published number, the header reads MODERN LIFT
+- Historical LIFT on a phone: the title, all three faces and the careers stay at the top side by side, turning to each player as you scroll the list, the list always stopping on a whole row, and a pick for which stat the list is ranked by; an opened player starts with his LIFT, the rest a swipe across
+- Every page on a phone: the logo at the top left
+- Glossary and LIFT on a phone: a stat's best runs are a list, no longer faces piled on each other
+- Leaderboard, Team stats and Units on a phone: no rank column, so names have the room; a team's name stays put as its stats scroll
+- Team stats and Units on a phone: the controls are one line, the stat categories a dropdown
+- Team stats and Leaderboard on a phone: the chart's X and Y picks are plain text, without the notes beside them, and a pick's list fits the screen
+- Team card on a phone: splits and play types one over the other, no longer printed over each other
+- Player page on a phone: in the stat tables only the season stays put, so about four stats show at once; a Footprint tile's details open on screen
 - Historical LIFT: Ben's final numbers (January 1), back to 1954-55 and with the ABA (1967-68 to 1975-76, marked ABA after the team, its clubs that folded under its ball). Runs are now averaged by minutes; over several playoffs and over a career hLIFT is Ben's own value for those years, where he has one. No more small notes under the column names
 - Historical LIFT: the header's title is the stat the list is sorted by (HISTORICAL rORB%), rising into place as it changes; sorted by LIFT, the years under it light up and read 1997 on
 - Player stats: Ben's 12/31 files for every season and postseason since 1996-97. A Scoring category and % of 2s assisted are new; ORB Val, DRB Val and Good:Bad Pass are gone; Mates Spacing is on a scale where 1 is about average. 1996-97 to 1999-00 have the games they were missing, and the playoffs that had no BPM or Load have them. LIFT moved by 0.5 at most in finished seasons

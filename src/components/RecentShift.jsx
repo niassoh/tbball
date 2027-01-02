@@ -366,7 +366,7 @@ function PlayoffShift({ profile: p, season: k }) {
       <div style={{ padding: '12px 0 8px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '2px 8px', borderBottom: '1px solid #544f4b', margin: '0 14px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Playoffs vs Season</span>
-          <span style={{ ...subhead, letterSpacing: '.06em', whiteSpace: 'nowrap' }}>
+          <span style={{ ...subhead, letterSpacing: '.06em' }}>
             DIFFERENCE BETWEEN <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{games === null ? `THE ${label} PLAYOFFS` : `${games} PLAYOFF GAME${games === 1 ? '' : 'S'}`}</span> AND {label} REG SEASON
           </span>
         </div>

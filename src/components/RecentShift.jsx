@@ -166,7 +166,7 @@ function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'p
             <clipPath id="courtClip"><rect x="1" y="1" width="498" height={COURT_H - 2} /></clipPath>
             <clipPath id="insideThree"><path d={INSIDE_THREE} /></clipPath>
           </defs>
-          <g clipPath="url(#courtClip)">
+          <g className="shot-warm" clipPath="url(#courtClip)">
             {zones.map(z => (
               <path key={z.id} d={z.d} fill={hover === z.id ? '#121110' : z.fill} fillRule="evenodd" clipPath={z.clip ? 'url(#insideThree)' : undefined}
                 onMouseEnter={() => enter(z.id)} onClick={() => (league ? enter(z.id) : toggle(z.id))}
@@ -183,7 +183,7 @@ function ShotMap({ shotShift, divided, po = false, labels: own = WINDOWS[po ? 'p
             <circle cx={BASKET.x} cy={BASKET.y} r="7.5" />
           </g>
           {hover === null && zones.map(z => (
-            <g key={`label-${z.id}`} pointerEvents="none">
+            <g key={`label-${z.id}`} className="shot-warm" pointerEvents="none">
               <rect x={z.lx - 27} y={z.ly - 13} width="54" height="26" fill="rgba(31,29,28,.72)" />
               <text x={z.lx} y={z.ly} textAnchor="middle" dominantBaseline="central" fontFamily={MONO} fontSize="17" fontWeight="700" fill="#ece8e3" opacity={z.small ? 0.7 : 1}>{z.label}</text>
             </g>
@@ -268,13 +268,13 @@ function CoreStats({ profile: p, shift, po = false, labels = WINDOWS[po ? 'playo
                 <div style={{ position: 'absolute', left: 0, right: 0, top: 8, height: 2, background: '#3d3a37' }} />
                 <div style={{ position: 'absolute', left: '50%', top: 4, width: 1, height: 10, background: '#837d76' }} />
                 {neutral
-                  ? <div style={{ position: 'absolute', left: p1 + '%', top: 6, width: 6, height: 6, marginLeft: -3, borderRadius: '50%', background: end, transition: SLIDE }} />
+                  ? <div className="shift-mark" style={{ position: 'absolute', left: p1 + '%', top: 6, width: 6, height: 6, marginLeft: -3, borderRadius: '50%', background: end, transition: SLIDE }} />
                   : <>
-                    <div style={{ position: 'absolute', left: lo + '%', width: hi - lo + '%', top: 8, height: 2, background: bar, transition: SLIDE }} />
-                    <div style={{ position: 'absolute', left: p1 + '%', top: 4, width: 8, height: 10, marginLeft: good ? -8 : 0, background: end, clipPath: HEAD[good ? 'right' : 'left'], transition: SLIDE }} />
+                    <div className="shift-mark" style={{ position: 'absolute', left: lo + '%', width: hi - lo + '%', top: 8, height: 2, background: bar, transition: SLIDE }} />
+                    <div className="shift-mark" style={{ position: 'absolute', left: p1 + '%', top: 4, width: 8, height: 10, marginLeft: good ? -8 : 0, background: end, clipPath: HEAD[good ? 'right' : 'left'], transition: SLIDE }} />
                   </>}
               </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, textAlign: 'right', color, whiteSpace: 'nowrap' }}>{(change >= 0 ? '+' : '−') + Math.abs(change).toFixed(stat.dec || 1)}</span>
+              <span className="shift-mark" style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, textAlign: 'right', color, whiteSpace: 'nowrap' }}>{(change >= 0 ? '+' : '−') + Math.abs(change).toFixed(stat.dec || 1)}</span>
             </div>
           )
         })}
@@ -311,7 +311,7 @@ function EmptyStats({ reason }) {
       <Legend hidden />
       <div style={{ ...statRows, position: 'relative' }}>
         {EMPTY_STATS.map(s => <EmptyRow key={s} stat={s} />)}
-        <span style={{ ...stamp, position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>{reason}</span>
+        {reason && <span style={{ ...stamp, position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>{reason}</span>}
       </div>
     </>
   )
@@ -340,9 +340,21 @@ function EmptyShotMap({ reason, divided }) {
             <circle cx={BASKET.x} cy={BASKET.y} r="7.5" />
           </g>
         </svg>
-        <span style={{ ...stamp, position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>{reason}</span>
+        {reason && <span style={{ ...stamp, position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>{reason}</span>}
       </div>
     </>
+  )
+}
+
+// The card while his page loads (ProfileLoading): its rows and court, no heading yet (which
+// comparison it is depends on him).
+export function ShiftLoading() {
+  return (
+    <div style={{ border: '1px solid #544f4b', background: '#2c2a28', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ height: 29, padding: '12px 0 8px', borderBottom: '1px solid #544f4b', margin: '0 14px' }} />
+      <EmptyStats />
+      <EmptyShotMap divided />
+    </div>
   )
 }
 

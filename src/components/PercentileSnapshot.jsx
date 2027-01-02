@@ -14,6 +14,8 @@ const slide = props => (window.matchMedia?.('(prefers-reduced-motion: reduce)').
 // The season (an index into p.seasons) is picked on the season rail over the cards.
 export default function PercentileSnapshot({ profile: p, season: kp, onPickGroup }) {
   const title = p.seasonType === 'playoffs' ? 'Playoff Percentiles' : 'Percentiles'
+  // Each row's place down the card, for the page's arrival (index.css .arrive).
+  let at = 0
 
   return (
     <div style={{ border: '1px solid #544f4b', background: '#2c2a28', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -40,16 +42,16 @@ export default function PercentileSnapshot({ profile: p, season: kp, onPickGroup
                 const w = has ? Math.max(v.p, 1) + '%' : '0%'
                 const c = has ? col(v.p) : '#34312e'
                 return (
-                  <div key={label} style={{ ...rowGrid, alignItems: 'center', height: 23, borderBottom: '1px dashed #3d3a37' }}>
+                  <div key={label} style={{ '--i': at++, '--p': has ? Math.max(v.p, 1) : 0, ...rowGrid, alignItems: 'center', height: 23, borderBottom: '1px dashed #3d3a37' }}>
                     <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', minWidth: 0 }}>
                       <Gloss term={label} style={{ fontSize: 11, fontWeight: 500, color: has ? '#d6d1cb' : '#837d76', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{SHORT[label] || label}</Gloss>
                       <WindowTag stat={s} />
                     </span>
                     <div style={{ position: 'relative', height: 18, display: 'flex', alignItems: 'center' }}>
                       <div style={{ position: 'absolute', left: 0, right: 0, height: 14, background: '#34312e' }} />
-                      <div style={{ position: 'absolute', left: 0, height: 14, width: w, background: c, transition: slide(['width', 'background-color']) }} />
+                      <div className="pct-bar" style={{ position: 'absolute', left: 0, height: 14, width: w, background: c, transition: slide(['width', 'background-color']) }} />
                       <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: '#837d76' }} />
-                      <div style={{ position: 'absolute', left: w, transform: 'translateX(-50%)', width: 19, height: 19, borderRadius: '50%', background: c, transition: slide(['left', 'background-color', 'opacity']), border: '1.5px solid #ece8e3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 8.5, fontWeight: 600, color: '#1f1d1c', opacity: has ? 1 : 0 }}>{has ? v.p : ''}</div>
+                      <div className="pct-dot" style={{ position: 'absolute', inset: 0 }}><div style={{ position: 'absolute', left: w, top: '50%', transform: 'translate(-50%,-50%)', width: 19, height: 19, borderRadius: '50%', background: c, transition: slide(['left', 'background-color', 'opacity']), border: '1.5px solid #ece8e3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 8.5, fontWeight: 600, color: '#1f1d1c', opacity: has ? 1 : 0 }}>{has ? v.p : ''}</div></div>
                     </div>
                     <span style={{ fontFamily: MONO, fontSize: 11, textAlign: 'right', color: has ? '#ece8e3' : '#837d76' }}>{has ? fmt(s, v.n) : '—'}</span>
                   </div>

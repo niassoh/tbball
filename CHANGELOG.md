@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Player page: opens in the order it's read. The player's teammates come in down the card as the percentile bars fill beside them, and the Last 30 Days arrows, numbers and shot chart warm up together. Under two seconds, once. The page loads straight into its own layout, with no white flash or fade to nothing first.
 - Leaderboard: the column headers sit right over their numbers
 - Leaderboard: Adv Shooting's chart opens on eSQ against Shooting+
 - Historical LIFT: the filter line stays pinned under the header as the list scrolls, on a phone too

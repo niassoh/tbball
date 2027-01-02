@@ -74,6 +74,29 @@ const nameSize = lines => Math.min(30, Math.floor(240 / (0.62 * Math.max(...line
 // "2017 DRAFT · R1 #30 · UTA", or UNDRAFTED.
 const draftLine = d => (!d ? null : d.undrafted ? 'UNDRAFTED' : `${d.year} DRAFT · R${d.round} #${d.overall} · ${d.team}`)
 
+// A soft overhead light along the top-right hides the seam where the headshot box begins.
+// Named for the view transition too, which lifts the portrait: the light stays over it.
+const HeroLight = () => <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', viewTransitionName: 'hero-light', background: 'radial-gradient(ellipse 42% 60% at 84% -8%, rgba(236,232,227,.16), rgba(236,232,227,.06) 45%, transparent 75%)' }} />
+
+// His header while his page loads (ProfileLoading): his name, and his portrait when the
+// index handed it over, where they'll stay, the rule under them sweeping.
+export function BioCardLoading({ slug, name, preview }) {
+  const lines = nameLines(name)
+  return (
+    <div style={card}>
+      <div className="hero loading" role="progressbar" aria-label="Loading" style={{ position: 'relative', height: HERO_H, background: '#1f1d1c', borderBottom: '2px solid var(--trim)', overflow: 'hidden' }}>
+        <img src={asset('banner-bokeh.webp')} decoding="sync" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55, display: 'block' }} />
+        {preview && preview.headshot && <Headshot slug={slug} version={preview.headshotVersion} source={preview.headshot} name={name} />}
+        <HeroLight />
+        <div className="hero-bar" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: '#837d76' }} />
+        <h1 style={{ position: 'absolute', left: 14, bottom: 12, margin: 0, fontSize: nameSize(lines), lineHeight: 1.02, fontWeight: 600, letterSpacing: '-.005em', textShadow: '0 1px 8px rgba(0,0,0,.5)' }}>
+          {lines.map(l => <span key={l} style={{ display: 'block', whiteSpace: 'nowrap' }}>{l}</span>)}
+        </h1>
+      </div>
+    </div>
+  )
+}
+
 // The card for the season picked on the season rail (an index into p.seasons): the
 // team he played most for that season, his age in it (the sheet's Age stat, else by his birth
 // date: lib/age.js), its lineups and its rotation (p.seasons[i].card). The depth chart's own
@@ -184,10 +207,9 @@ export default function BioCard({ profile: p, season, loading = false, playing =
   return (
     <div ref={cardRef} style={card}>
       <div ref={heroRef} className={`hero${loading ? ' loading' : ''}${playing ? ' playing' : ''}`} style={{ position: 'relative', height: HERO_H, background: '#1f1d1c', borderBottom: '2px solid var(--trim)', overflow: 'hidden' }}>
-        <img className="hero-bokeh" src={asset('banner-bokeh.png')} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55, display: 'block' }} />
+        <img className="hero-bokeh" src={asset('banner-bokeh.webp')} decoding="sync" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55, display: 'block' }} />
         <Headshot key={p.slug} slug={p.slug} version={p.headshotVersion} source={p.headshot} name={p.name} team={v.team} layers={layers} jersey={p.seasons[season] ? p.seasons[season].jersey : null} split={splitIds(layers, p.seasons[season] && p.seasons[season].jerseys)} winkDelay={trophiesRisen(p.awards, shown, trophyRoom)} />
-        {/* A soft overhead light along the top-right hides the seam where the headshot box begins. */}
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse 42% 60% at 84% -8%, rgba(236,232,227,.16), rgba(236,232,227,.06) 45%, transparent 75%)' }} />
+        <HeroLight />
         <div key={`specs-${p.slug}-${v.team}`} className="swap-in" style={{ position: 'absolute', left: 14, top: 12, display: 'flex', alignItems: 'stretch', fontFamily: MONO }}>
           {color && (
             // The real logo, muted at rest (index.css); full colour on hover.
@@ -268,7 +290,7 @@ export default function BioCard({ profile: p, season, loading = false, playing =
                   const me = pl.slug === p.slug
                   const Name = pl.hasProfile && !me ? Link : 'span'
                   return (
-                    <Name key={pl.espnId || `${pl.name}-${i}`} {...(Name === Link && { to: playerPath(pl.slug), state: v.rotation ? { season: p.seasons[season].season } : undefined, className: 'depth-link' })} title={v.rotation ? `${pl.name} · ${pl.minutes} MIN` : pl.name} style={{ fontSize: 10.5, lineHeight: 1.3, fontWeight: me ? 700 : 500, color: me ? '#ece8e3' : pl.status ? '#a09a93' : i > 2 ? '#a09a93' : '#d6d1cb', textAlign: 'center', padding: '3px 1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', borderBottom: me ? '2px solid var(--accent)' : '2px solid transparent', background: me ? 'var(--accent-soft)' : 'transparent' }}>
+                    <Name key={pl.espnId || `${pl.name}-${i}`} {...(Name === Link && { to: playerPath(pl.slug), state: v.rotation ? { season: p.seasons[season].season } : undefined, className: 'depth-link' })} {...(me && { className: 'depth-me' })} title={v.rotation ? `${pl.name} · ${pl.minutes} MIN` : pl.name} style={{ fontSize: 10.5, lineHeight: 1.3, fontWeight: me ? 700 : 500, color: me ? '#ece8e3' : pl.status ? '#a09a93' : i > 2 ? '#a09a93' : '#d6d1cb', textAlign: 'center', padding: '3px 1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', borderBottom: me ? '2px solid var(--accent)' : '2px solid transparent', background: me ? 'var(--accent-soft)' : 'transparent' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         {lastName(pl.name)}
                         {pl.status && <span title={pl.status} style={{ width: 5, height: 5, background: INJURY[pl.status], flex: 'none' }} />}

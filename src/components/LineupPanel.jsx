@@ -41,7 +41,7 @@ function Mate({ mate, season }) {
 // A round headshot with the last name under it, or in 4- and 5-man units' small tiles the
 // initials (the full name is on hover). A ring in the team colour frames each; his own
 // is stronger. Teammates' tiles link to their pages.
-function Tile({ player, team, accent, self, small, state, jerseys }) {
+function Tile({ at, player, team, accent, self, small, state, jerseys }) {
   const { playerPath } = useSeasonType()
   const [failed, setFailed] = useState(false)
   const size = small ? SMALL : TILE
@@ -50,7 +50,7 @@ function Tile({ player, team, accent, self, small, state, jerseys }) {
     ? <img src={headshotUrl(player.slug, 100, player.headshotVersion, player.headshot)} alt="" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%', display: 'block' }} />
     : <NoFace team={team} />
   const box = (
-    <span className="lineup-tile" style={{ position: 'relative', display: 'block', width: size, height: size, borderRadius: '50%', border: self ? `2px solid color-mix(in srgb, ${accent || INK} 70%, ${INK})` : `1.5px solid color-mix(in srgb, ${accent || INK} 40%, #544f4b)`, background: '#34312e', overflow: 'hidden' }}>
+    <span className="lineup-tile" style={{ '--i': at, position: 'relative', display: 'block', width: size, height: size, borderRadius: '50%', border: self ? `2px solid color-mix(in srgb, ${accent || INK} 70%, ${INK})` : `1.5px solid color-mix(in srgb, ${accent || INK} 40%, #544f4b)`, background: '#34312e', overflow: 'hidden' }}>
       {face}
       {/* In the jersey he wore on this team that season. */}
       {player.headshot === 'jersey' && !failed && jerseys && <JerseyOverlay slug={player.slug} size={100} layers={jerseys[player.slug]} id={player.jersey} />}
@@ -284,7 +284,7 @@ function Unit({ title, unit, size, self, team, season, jerseys, accent, empty, c
       <div className="unit-row" style={{ height: TILE + 13, display: 'flex', alignItems: 'center', gap: 6 }}>
         <div style={{ display: 'flex', gap: 2, flex: 1, minWidth: 0 }}>
           {unit
-            ? players.map((pl, i) => <Tile key={i} player={pl} team={team} accent={accent} self={pl === self} small={small} state={state} jerseys={jerseys} />)
+            ? players.map((pl, i) => <Tile key={i} at={i} player={pl} team={team} accent={accent} self={pl === self} small={small} state={state} jerseys={jerseys} />)
             : Array.from({ length: size }, (_, i) => <span key={i} style={{ width: small ? SMALL : TILE, height: small ? SMALL : TILE, margin: small ? 0 : `0 ${(COL - TILE) / 2}px`, flex: 'none', borderRadius: '50%', border: '1px dashed #4a4643' }} />)}
         </div>
         <div className="unit-nums" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flex: 'none' }}>
@@ -370,7 +370,7 @@ export default function LineupPanel({ profile: p, accent }) {
             {L.mates.map((m, i) => {
               const d = m.together.net !== null && m.apart.net !== null ? m.apart.net - m.together.net : null
               return (
-                <div key={i} style={{ ...mateGrid, fontFamily: MONO, fontSize: 11, padding: '5px 0', borderBottom: RULE }}>
+                <div key={i} className="mate-row" style={{ '--i': i, ...mateGrid, fontFamily: MONO, fontSize: 11, padding: '5px 0', borderBottom: RULE }}>
                   <span style={{ fontFamily: 'Montserrat,sans-serif', fontSize: 11.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><Mate mate={m} season={L.season} /></span>
                   <span style={{ textAlign: 'right', color: DIM, fontSize: 9.5 }}>{mins(m.together.minutes)}</span>
                   <span style={{ textAlign: 'right', color: neutral(m.together.net) }}>{net(m.together.net)}</span>

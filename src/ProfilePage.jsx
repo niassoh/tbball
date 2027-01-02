@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useParams, useLocation, Link } from 'react-router-dom'
-import { fetchProfile, peekProfile } from './api.js'
+import { fetchProfile, headshotUrl, peekProfile } from './api.js'
 import { MONO } from './lib/format.js'
 import BioCard from './components/BioCard.jsx'
 import PercentileSnapshot from './components/PercentileSnapshot.jsx'
@@ -32,6 +33,16 @@ const MIN_SWAP_MS = 350
 // Play steps through the career one season at a time; each step holds well past the
 // percentile bars' slide, long enough to read the season's stats before the next.
 const STEP_MS = 1440
+// Past the last of the entrance's steps (index.css .arrive).
+const ARRIVE_MS = 1900
+// How long a loaded page holds for his portrait, so he's there with it.
+const FACE_WAIT_MS = 300
+const faceReady = p => {
+  if (!p || !p.headshot) return Promise.resolve()
+  const img = new Image()
+  img.src = headshotUrl(p.slug, 400, p.headshotVersion, p.headshot)
+  return Promise.race([img.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, FACE_WAIT_MS))])
+}
 
 // The bio and percentile cards follow one season, picked on the rail over them.
 // A different player (the page isn't remounted) starts at his latest season with games of
@@ -50,6 +61,13 @@ function Cards({ profile: p, loading, onPickGroup }) {
   }
   const [pick, setPick] = useState(() => ({ who: p.slug, i: start() }))
   const [playing, setPlaying] = useState(false)
+  // The marks' entrance (index.css .arrive) plays once, as the page opens: from then on
+  // seasons and players slide from one to the next.
+  const [arriving, setArriving] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setArriving(false), ARRIVE_MS)
+    return () => clearTimeout(t)
+  }, [])
   if (pick.who !== p.slug) {
     setPick({ who: p.slug, i: start() })
     setPlaying(false)
@@ -76,7 +94,7 @@ function Cards({ profile: p, loading, onPickGroup }) {
   }
 
   return (
-    <div className="profile-cards-wrap">
+    <div className={arriving ? 'profile-cards-wrap arrive' : 'profile-cards-wrap'}>
       <div className={L > 0 ? 'profile-cards with-rail' : 'profile-cards'}>
         {L > 0 && <div className="season-rail-cell"><SeasonRail seasons={p.seasons} type={p.seasonType} index={k} onPick={choose} playing={playing} onTogglePlay={togglePlay} /></div>}
         <BioCard profile={p} season={k} loading={loading} playing={playing} />
@@ -92,12 +110,11 @@ function ProfilePage({ slug, playoffs }) {
   // The player and season type the state was loaded for; it lags the URL while loading.
   const key = `${slug}|${playoffs ? 'playoffs' : 'regular'}`
   // A profile already fetched (the index fetches the one being opened) shows on the first
-  // frame; one that isn't shows the loader, then eases in (pf-in).
+  // frame; one that isn't fades in over its loader.
   const [state, setState] = useState(() => {
     const ready = peekProfile(slug, playoffs)
     return ready ? { status: 'ready', profile: ready, key } : { status: 'loading', profile: null, key: null }
   })
-  const [loaded] = useState(() => !peekProfile(slug, playoffs))
   // Footprint first, wherever it's there (else the first tab).
   const [tab, setTab] = useState('footprint')
   // Where the tab bar sits before it sticks: a tab picked from further down opens at its
@@ -129,9 +146,18 @@ function ProfilePage({ slug, playoffs }) {
     const settle = next => {
       if (!live) return
       const wait = state.profile ? Math.max(0, MIN_SWAP_MS - (performance.now() - started)) : 0
-      timer = setTimeout(() => live && setState(next), wait)
+      timer = setTimeout(() => {
+        if (!live) return
+        // The first page comes in over its loader, what they share staying put.
+        if (state.profile || !document.startViewTransition) setState(next)
+        else document.startViewTransition(() => flushSync(() => setState(next)))
+      }, wait)
     }
     fetchProfile(slug, playoffs)
+      .then(async profile => {
+        if (!state.profile) await faceReady(profile)
+        return profile
+      })
       .then(profile => settle({ status: profile ? 'ready' : 'missing', profile, key }))
       .catch(err => settle({ status: 'error', error: err.message, key }))
     return () => { live = false; clearTimeout(timer) }
@@ -169,7 +195,7 @@ function ProfilePage({ slug, playoffs }) {
 
   return (
     <div style={{ minHeight: '100vh', background: '#262422' }}>
-      <main className={loaded ? 'page-main pf-in' : 'page-main'} style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad) 64px' }}>
+      <main className="page-main" style={{ maxWidth: 1600, margin: '0 auto', padding: '0 var(--page-pad) 64px' }}>
         <TopBar profile={p} />
         <section style={{ padding: '4px 0 26px' }}>
           <Cards profile={p} loading={loading} onPickGroup={setTab} />

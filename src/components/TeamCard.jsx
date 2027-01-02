@@ -96,7 +96,7 @@ function Head({ t, x, season, against, trophies, intro, closeButton }) {
     <div className="tc-head" style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', columnGap: 14, padding: '12px 14px' }}>
       <div style={{ position: 'relative', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {/* The banner's bokeh as a glow that fades out around the logo, edgeless. */}
-        <img src={asset('banner-bokeh.png')} alt="" style={{ position: 'absolute', inset: -14, width: 'calc(100% + 28px)', height: 'calc(100% + 28px)', objectFit: 'cover', objectPosition: '30% 0%', opacity: 0.75, WebkitMaskImage: RADIAL, maskImage: RADIAL }} />
+        <img src={asset('banner-bokeh.webp')} alt="" style={{ position: 'absolute', inset: -14, width: 'calc(100% + 28px)', height: 'calc(100% + 28px)', objectFit: 'cover', objectPosition: '30% 0%', opacity: 0.75, WebkitMaskImage: RADIAL, maskImage: RADIAL }} />
         <img className="tc-logo" src={asset(`logos/color/${t.team}.png`)} alt="" width={60} height={60} style={{ position: 'relative' }} />
       </div>
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', minWidth: 0 }}>

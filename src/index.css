@@ -124,20 +124,41 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .fp-face-img { animation: none; } }
 /* Opening a player from the index (PlayerIndex useOpen): the tile runs a line of progress
    while his profile arrives; then the page cross-fades quickly and his portrait flies from
-   the tile into the header. A profile that had to load eases in after the loader. */
+   the tile into the header. A profile that had to load fades in over its loader the same way. */
 .idx-opening { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform-origin: left; animation: idx-open 1.5s cubic-bezier(.1, .7, .2, 1) both; }
 @keyframes idx-open { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; }
 ::view-transition-group(player-portrait) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-.pf-in { animation: pf-in .32s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes pf-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .idx-opening, .pf-in { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
-/* The player page's loader: its cells light in turn (ProfileLoading). */
+@media (prefers-reduced-motion: reduce) { .idx-opening { animation: none; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+/* A player's page opening, in the order it's read: what he is (the percentiles fill from the left, down the card, in their own colour throughout),
+   and down his own card with them, who he plays with (teammates, unit faces, his spot on the
+   depth chart), how he's moving and where (the arrows, the court and their numbers warm up together).
+   His percentile values are there from the first frame. Once, as the page opens (ProfilePage Cards). */
+.arrive { --arrive: cubic-bezier(.2, .8, .2, 1); }
+.arrive .pct-bar { transform-origin: left; animation: arr-draw .6s var(--arrive) calc(.15s + var(--i) * 16ms) backwards; }
+.arrive .pct-dot { animation: arr-dot .6s var(--arrive) calc(.15s + var(--i) * 16ms) backwards; }
+.arrive .mate-row { animation: arr-row .45s var(--arrive) calc(.15s + var(--i) * 45ms) backwards; }
+.arrive .lineup-tile { animation: arr-pop .45s var(--arrive) calc(.4s + var(--i) * 60ms) backwards; }
+.arrive .depth-me { animation: arr-spot .5s ease-out .65s backwards; }
+.arrive .shift-mark { animation: fadeIn 1.3s ease-out .5s backwards; }
+/* By fill, not opacity or a filter: those draw the court on a layer of its own, which snaps as it ends. */
+.arrive .shot-warm { animation: arr-warm 1.3s ease-out .5s backwards; }
+/* What's already on screen stays there: the page fills in over its loader, or carries on
+   from the tile that opened it. Cut to nothing, not `animation: none`, which would start them
+   over as .arrive goes. */
+.arrive .swap-in, .arrive .fade-in { animation-duration: 0s; }
+@keyframes arr-draw { from { transform: scaleX(0); } }
+@keyframes arr-dot { from { transform: translateX(calc(var(--p) * -1%)); opacity: 0; } 25% { opacity: 1; } }
+@keyframes arr-row { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes arr-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes arr-spot { from { background-color: transparent; border-color: transparent; } }
+@keyframes arr-warm { from { fill-opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arrive .mate-row, .arrive .lineup-tile, .arrive .depth-me, .arrive .pct-bar, .arrive .pct-dot, .arrive .shift-mark, .arrive .shot-warm { animation: none; } }
+/* A loader's cells light in turn (Careers). */
 .ld-cells > span { background: #3d3a37; animation: ld-cell 1.2s steps(1, end) infinite; animation-delay: calc(var(--i) * .1s); }
 @keyframes ld-cell { 0% { background: var(--accent, #8fb0e6); } 25%, 100% { background: #3d3a37; } }
-.ld-face img { animation: ld-face .35s ease both; }
-@keyframes ld-face { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ld-cells > span, .ld-face img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ld-cells > span { animation: none; } }
 .profile-cards-wrap { container-type: inline-size; }
 .profile-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; align-items: stretch; }
 .season-rail-cell { grid-column: 1 / -1; min-width: 0; }
@@ -1215,16 +1236,6 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-seasons tr > .pk-wide { width: 76px; padding-right: 0; }
   .pk-seasons thead tr > .pk-wide { padding-right: 34px; }
 }
-/* The smallest phones. */
-@media (max-width: 374px) {
-  .pk-name h1 { font-size: 38px; }
-  .pk-table > * > tr > :nth-child(3) { display: none; }
-  .pk-controls .lbn-pick { width: auto !important; }
-  .pk-controls .lbn-pick + .lbn-pick { margin-left: 14px; }
-  .pk-controls .lbn-pick + .lbn-pick::before { left: -11px; }
-  .pk-controls [aria-haspopup='dialog'] { padding: 0 4px 0 8px !important; font-size: 11px !important; letter-spacing: .04em !important; }
-}
-@media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }
 /* A phone upright: the controls on two lines. */
 @media (max-width: 620px) {
   .pk { --bar-h: 62px; }
@@ -1236,3 +1247,13 @@ a:hover > .lineup-tile > * { filter: none; }
   .pk-controls { position: relative; top: auto; z-index: auto; }
   .pk-table > thead th { top: calc(var(--head-h) + var(--hero-h)); }
 }
+/* The smallest phones. */
+@media (max-width: 374px) {
+  .pk-name h1 { font-size: 38px; }
+  .pk-table > * > tr > :nth-child(3) { display: none; }
+  .pk-controls .lbn-pick { width: auto !important; }
+  .pk-controls .lbn-pick + .lbn-pick { margin-left: 14px; }
+  .pk-controls .lbn-pick + .lbn-pick::before { left: -11px; }
+  .pk-controls [aria-haspopup='dialog'] { padding: 0 4px 0 8px !important; font-size: 11px !important; letter-spacing: .04em !important; }
+}
+@media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk *::before { animation: none !important; transition: none !important; } }

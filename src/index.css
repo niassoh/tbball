@@ -714,12 +714,11 @@ a:hover > .lineup-tile > * { filter: none; }
   .tc-pair > :last-child { border-left: 0 !important; }
   .tc-units { flex-wrap: wrap; }
   .tc-units > :last-child { flex-basis: 100% !important; }
-  /* Its axes' picks as plain text; what the notes say, the corners and axes do too. */
+  /* Its axes' picks as plain text, without their boxes. */
   .sc-axes { padding: 6px 12px 0 !important; gap: 16px !important; border-bottom: 0 !important; flex-wrap: nowrap !important; }
   .sc-axes > span > button { padding: 0 !important; gap: 6px !important; border: 0 !important; background: none !important; }
   .sc-axes > span > button > span { gap: 6px !important; }
   .sc-axes > [role='group'] { border: 0 !important; }
-  .sc-note { display: none; }
   .lb-axis-pane[role='listbox'] { display: block !important; }
   /* The chart as tall as it's wide, and its panel no taller than it. */
   .lb-side:has(> .sc-axes) { min-height: 0; }

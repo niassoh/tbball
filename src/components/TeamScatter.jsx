@@ -94,6 +94,8 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
   const py = v => M.t + ((v - y0) / (y1 - y0)) * (h - M.t - M.b)
   const cx = px(league)
   const cy = py(lgD)
+  // The leftmost net line named along the top says what they all are.
+  const named = Math.min(...lines.filter(([k, a]) => k >= 0 && a[1] <= y0 + 1e-9).map(([k]) => k))
   const net = tm => tm.v[kx] - tm.v[ky]
   // How far up and right, in the plot: on the ratings' one scale, net rating.
   const toward = tm => px(tm.v[kx]) - cx + (cy - py(tm.v[ky]))
@@ -147,8 +149,6 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
       <div className="sc-axes" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: `1px solid ${RULE}`, flexWrap: 'wrap' }}>
         <AxisPicker doc={doc} axis="X" value={X} set={v => setAxes(a => ({ ...a, x: v }))} />
         <AxisPicker doc={doc} axis="Y" value={Y} set={v => setAxes(a => ({ ...a, y: v }))} />
-        <span className="sc-note" style={{ ...label, fontSize: 8 }}>{rel ? "Per 100 vs each season's league · better ↗" : ratings ? 'Per 100 possessions · better ↗' : better ? 'Better ↗' : ''}</span>
-        <span className="sc-note" style={{ ...label, fontSize: 8, marginLeft: 'auto' }}>{ratings ? '╱ Net rating every 5 · ┼ league' : '┼ league'}</span>
       </div>
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 320 }} onMouseLeave={() => { setHover(null); setHot(null) }}>
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} role="img" aria-label={`Every team's ${X} against its ${Y}`}>
@@ -173,7 +173,7 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
             if (!top && !bottom) return null
             const X = px(top ? a[0] : b[0])
             if (bottom && [M.l, cx, w - M.r].some(t => Math.abs(t - X) < (rel && t === cx ? 38 : 28))) return null
-            return <text key={k} x={X} y={top ? M.t - 6 : h - M.b + 14} textAnchor="middle" style={{ ...label, fontSize: 8, fill: k === 0 ? DIM : FAINT }}>{k > 0 ? `+${k}` : k === 0 ? 'NET 0' : `−${-k}`}</text>
+            return <text key={k} x={X} y={top ? M.t - 6 : h - M.b + 14} textAnchor="middle" style={{ ...label, fontSize: 8, fill: k === 0 ? DIM : FAINT }}>{k === named ? 'NET ' : ''}{k > 0 ? `+${k}` : k === 0 ? '0' : `−${-k}`}</text>
           })}
           {ratings && (
             <>

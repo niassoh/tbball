@@ -15,7 +15,8 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 - Glossary and LIFT on a phone: a stat's best runs are a list, no longer faces piled on each other
 - Leaderboard, Team stats and Units on a phone: no rank column, so names have the room; a team's name stays put as its stats scroll
 - Team stats and Units on a phone: the controls are one line, the stat categories a dropdown
-- Team stats and Leaderboard on a phone: the chart's X and Y picks are plain text, without the notes beside them, and a pick's list fits the screen
+- Team stats and Leaderboard on a phone: the chart's X and Y picks are plain text, and a pick's list fits the screen
+- Team stats: the notes over the chart are gone; the first net rating line along its top says NET
 - Team card on a phone: splits and play types one over the other, no longer printed over each other
 - Player page on a phone: in the stat tables only the season stays put, so about four stats show at once; a Footprint tile's details open on screen
 - Historical LIFT: Ben's final numbers (January 1), back to 1954-55 and with the ABA (1967-68 to 1975-76, marked ABA after the team, its clubs that folded under its ball). Runs are now averaged by minutes; over several playoffs and over a career hLIFT is Ben's own value for those years, where he has one. No more small notes under the column names

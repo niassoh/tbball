@@ -214,6 +214,8 @@ const stick = left => ({ position: 'sticky', left, zIndex: 1 })
 // A held column at its measured offset (`lefts`); on a phone only the player is held.
 const lockOf = (lefts, narrow) => k => (lefts.length && !narrow ? stick(lefts[k]) : {})
 // The held block's right edge, a rule the stats slide under.
+// The sort arrow hangs in the head's right padding, so a label ends where its numbers do.
+const SORT_ARROW = { width: 7, marginRight: -7, flex: 'none', textAlign: 'left' }
 const edge = i => (i === BIO.length - 1 ? { borderRight: `1px solid ${RULE}` } : {})
 
 // An opened column (its change, then its sides) is framed: solid rules down the change's left
@@ -456,8 +458,8 @@ function LeaderTable({ doc, byTeam, find, setFind, partOf, group, rows, pager, r
           {doc.many && <th data-lock style={{ ...head, ...lock(0), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'left' }}><span style={label}>Yr</span></th>}
           {BIO.map(([name], i) => <th key={name} data-lock style={{ ...head, ...lock(yr + i), zIndex: narrow ? 2 : 3, width: '1%', textAlign: 'right', ...edge(i), ...(sortLabel === name && { boxShadow: `inset 0 -2px 0 ${INK}` }) }} aria-sort={sortLabel === name ? (reverse ? 'ascending' : 'descending') : 'none'}>
             <button type="button" className="lb-head-cell" onClick={() => onSort(name)} title={byTeam ? CLUB_HEAD[name][1] : sortLabel === name ? `Sorted ${MOST[name][reverse ? 1 : 0]} first; click for ${MOST[name][reverse ? 0 : 1]} first` : `Sort ${MOST[name][0]} first`}
-              style={{ ...label, display: 'flex', width: '100%', justifyContent: 'flex-end', gap: 3, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', color: sortLabel === name ? INK : DIM }}>
-              {byTeam ? CLUB_HEAD[name][0] : name}<span aria-hidden="true" style={{ width: 7, flex: 'none', textAlign: 'left', color: sortLabel === name ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
+              style={{ ...label, display: 'flex', width: '100%', justifyContent: 'flex-end', padding: '0 0 0 10px', border: 0, background: 'transparent', cursor: 'pointer', color: sortLabel === name ? INK : DIM }}>
+              {byTeam ? CLUB_HEAD[name][0] : name}<span aria-hidden="true" style={{ ...SORT_ARROW, color: sortLabel === name ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
             </button>
           </th>)}
           {shown.stats.map((l, i) => {
@@ -475,9 +477,9 @@ function LeaderTable({ doc, byTeam, find, setFind, partOf, group, rows, pager, r
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
                   {setFilter && <ColumnFilter stat={l} share={filters[l]} set={setFilter} />}
                   <button type="button" className="lb-head-cell" onClick={() => onSort(l)} title={on ? 'Sorted best first; click for worst first' : 'Sort by this stat, best first'}
-                    style={{ ...label, display: 'flex', width: '100%', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 3, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'right', lineHeight: 1.25, color: on ? INK : DIM }}>
+                    style={{ ...label, display: 'flex', width: '100%', alignItems: 'flex-end', justifyContent: 'flex-end', padding: '0 0 0 10px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'right', lineHeight: 1.25, color: on ? INK : DIM }}>
                     <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={define(l) || doc.stats[l].desc ? `${l}: ${define(l) || doc.stats[l].desc}` : l}>{name}</span>
-                    <span aria-hidden="true" style={{ width: 7, flex: 'none', textAlign: 'left', color: on ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
+                    <span aria-hidden="true" style={{ ...SORT_ARROW, color: on ? INK : 'transparent' }}>{reverse ? '↑' : '↓'}</span>
                   </button>
                 </div>
               </th>

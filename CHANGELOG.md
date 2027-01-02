@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard: the column headers sit right over their numbers
 - Leaderboard: Adv Shooting's chart opens on eSQ against Shooting+
 - Historical LIFT: the filter line stays pinned under the header as the list scrolls, on a phone too
 - Leaderboard chart: the dots' colors are slightly stronger, and a player's hover card has his picture again

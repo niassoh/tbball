@@ -65,7 +65,7 @@ const AXES = {
   team: ['Team Off', 'Team Def'],
   transition: ['Trans pts/75', 'rTrans TS%'],
   'half-court': ['HC pts/75', 'rHC TS%'],
-  'adv-shooting': ['eSQ', 'Shot making'],
+  'adv-shooting': ['eSQ', 'Shooting+'],
   'man-defense': ['Opp Load', 'Adj Matchup Scoring'],
   'adj-factors': ['TS% Impact', 'Opp TS% Impact'],
   footprint: ['Rim scoring', 'Rim protection'],

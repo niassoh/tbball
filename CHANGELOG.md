@@ -4,6 +4,7 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 
 ## On test
 
+- Leaderboard: Adv Shooting's chart opens on eSQ against Shooting+
 - Leaderboard chart: faint diagonal swaths of value, bluer to the top right, in place of the two tinted corners; a player's hover card is much smaller: his name, team and the two stats
 - Leaderboard and player page: a player's age is Ben's sheet's, rounded to a decimal everywhere (two age columns could differ by 0.1, and some from the early 2000s were years off)
 - Player page: a player's seasons before 2013-14 show one quiet PRE-TRACKING ERA block under the stats made from tracking, in place of a dash a cell

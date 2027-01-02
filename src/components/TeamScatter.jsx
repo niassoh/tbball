@@ -1,13 +1,14 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MONO, fmt } from '../lib/format.js'
 import { asset } from '../lib/static.js'
+import { swaths } from '../lib/swaths.js'
 import { frameOf, netLines, placeOf, tiedOf } from '../lib/teamboard.js'
 import { AxisPicker } from './LeaderScatter.jsx'
 
 // The Team board's chart: every team as its logo, ORTG across and DRTG up (a lower DRTG
 // higher: better up and right), both axes on one scale so net rating's lines run at 45°,
-// every five points, the league's average crossing at the centre. The good-offense,
-// good-defense corner is washed blue, the bad-bad one orange (the site's better and worse).
+// every five points, the league's average crossing at the centre. Faint swaths run from the
+// bad-bad corner to the good-good one, a new one every 2.5 points of net.
 // Each logo is in its colours with a dark halo; the team under the pointer, here or in
 // the table (`hot`), lifts as the rest step back, and a hover brings its card: record, the
 // two ratings and net, each with its place among the 30; a click opens its card. Over many
@@ -28,7 +29,8 @@ const M = { l: 36, r: 16, t: 22, b: 38 }
 // apart without boxes.
 const LOGO = 30
 const HALO = 'drop-shadow(0 0 1.5px rgba(20,19,18,.95)) drop-shadow(0 1px 3px rgba(0,0,0,.6))'
-const CARD_W = 210
+const CARD_W = 148
+const CARD_H = 74
 // Over many seasons: each row a square MARK wide; the best ELITE franchises (each by its
 // best row) keep their logos.
 const MARK = 7
@@ -137,6 +139,8 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
   const best = teams.reduce((a, b) => (net(b) > net(a) ? b : a), teams[0])
   // Better and worse corners, where both stats have a better (not a style, pace or a share).
   const better = !sx.neutral && !sy.neutral
+  // A net rating's place along the 45° diagonal, in px from the plot's middle.
+  const along = k => `calc(50% + ${((k - league + lgD) * (px(league + 1) - cx)) / Math.SQRT2}px)`
   const tick = (st, v) => (ratings ? end(v) : fmt(st, v))
   const lgText = (st, v) => (rel ? 'League' : ratings ? v.toFixed(1) : fmt(st, v))
   const title = (l, st, way) => (ratings ? `${l} · ${way} →` : `${l} · ${st.neutral ? 'more' : 'better'} →`)
@@ -151,13 +155,12 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
         <AxisPicker doc={doc} axis="Y" value={Y} set={v => setAxes(a => ({ ...a, y: v }))} />
       </div>
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 320 }} onMouseLeave={() => { setHover(null); setHot(null) }}>
+        {better && <div aria-hidden="true" style={{ position: 'absolute', left: M.l, right: M.r, top: M.t, bottom: M.b, background: ratings ? swaths('45deg', [-10, -7.5, -5, -2.5, 2.5, 5, 7.5, 10].map(along)) : swaths() }} />}
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} role="img" aria-label={`Every team's ${X} against its ${Y}`}>
           <defs>
             <clipPath id="tb-plot"><rect x={M.l} y={M.t} width={w - M.l - M.r} height={h - M.t - M.b} /></clipPath>
           </defs>
           <g clipPath="url(#tb-plot)">
-            {better && <rect x={cx} y={M.t} width={w - M.r - cx} height={cy - M.t} fill={BLUE} fillOpacity={0.055} />}
-            {better && <rect x={M.l} y={cy} width={cx - M.l} height={h - M.b - cy} fill={ORANGE} fillOpacity={0.055} />}
             {lines.map(([k, a, b]) => (
               <line key={k} x1={px(a[0])} y1={py(a[1])} x2={px(b[0])} y2={py(b[1])} stroke={k === 0 ? '#837d76' : '#6b655f'} strokeOpacity={k === 0 ? 0.9 : 0.8} strokeDasharray={k === 0 ? undefined : '1 3'} />
             ))}
@@ -223,7 +226,6 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
           const tx = px(t.v[kx])
           const ty = py(t.v[ky])
           // Beside its mark; with an arc, in the plot's corner farthest from it, off the path.
-          const CARD_H = 140
           const far = arc && (() => {
             const ax = arc.reduce((n, x) => n + px(x.v[kx]), 0) / arc.length
             const ay = arc.reduce((n, x) => n + py(x.v[ky]), 0) / arc.length
@@ -234,27 +236,25 @@ export default function TeamScatter({ doc, hot, setHot, onPick }) {
           const row = (name, v, l) => {
             const place = placeOf(doc, t, l)
             return (
-              <span key={l} style={{ display: 'grid', gridTemplateColumns: '1fr auto 34px', gap: 8, alignItems: 'baseline' }}>
-                <span style={{ ...label, fontSize: 8.5 }}>{name}</span>
-                <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 600, color: INK }}>{v}</span>
-                <span style={{ ...label, fontSize: 8, textAlign: 'right', color: place && place <= 5 ? BLUE : place && place > doc.teams.length - 5 ? ORANGE : DIM }}>{place ? `${tiedOf(doc, t, l) ? 'T-' : ''}#${place}` : ''}</span>
-              </span>
+              <Fragment key={l}>
+                <span style={{ ...cap, fontSize: 8 }}>{name}</span>
+                <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 600, textAlign: 'right', color: INK }}>{v}</span>
+                <span style={{ fontFamily: MONO, fontSize: 8.5, textAlign: 'right', color: place && place <= 5 ? BLUE : place && place > doc.teams.length - 5 ? ORANGE : DIM }}>{place ? `${tiedOf(doc, t, l) ? 'T-' : ''}#${place}` : ''}</span>
+              </Fragment>
             )
           }
           const wins = t.v[doc.labels.indexOf('Wins')]
           const losses = t.v[doc.labels.indexOf('Losses')]
           return (
-            <div style={{ position: 'absolute', left, top: far ? far[1] : Math.max(6, Math.min(h - 150, ty - 70)), width: CARD_W, pointerEvents: 'none', zIndex: 5, background: '#1f1d1c', border: '1px solid #837d76', borderTop: `2px solid ${ORANGE}`, boxShadow: '5px 5px 0 rgba(0,0,0,.55)', padding: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <img src={asset(`logos/color/${t.team}.png`)} alt="" width={26} height={26} />
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 13, fontWeight: 800, textTransform: 'uppercase', color: INK }}>{t.name}</span>
-                  <span style={{ ...label, fontSize: 8 }}>{t.team}{doc.dated ? ` · ${t.span}` : ''}{wins !== null && losses !== null ? ` · ${wins}–${losses}` : ''}</span>
-                </span>
+            <div style={{ position: 'absolute', left, top: far ? far[1] : Math.max(6, Math.min(h - CARD_H - 6, ty - CARD_H / 2)), width: CARD_W, boxSizing: 'border-box', pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', border: '1px solid #837d76', padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{doc.dated ? t.team : t.name}</span>
+                <span style={{ ...label, fontSize: 8, letterSpacing: '.04em', marginLeft: 'auto', flex: 'none' }}>{[doc.dated && t.span, wins !== null && losses !== null && `${wins}–${losses}`].filter(Boolean).join(' · ')}</span>
               </span>
-              <span style={{ height: 1, background: RULE }} />
-              {(ratings ? ['ORTG', 'DRTG'] : [X, Y]).map(l => row(l, fmt(doc.stats[l], t.v[doc.labels.indexOf(l)]), l))}
-              {doc.labels.includes('Net') && ![X, Y].includes('Net') && row('NET', fmt({ ...doc.stats.Net, relative: true }, t.v[doc.labels.indexOf('Net')]), 'Net')}
+              <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 32px', columnGap: 6, rowGap: 2, alignItems: 'baseline' }}>
+                {(ratings ? ['ORTG', 'DRTG'] : [X, Y]).map(l => row(l, fmt(doc.stats[l], t.v[doc.labels.indexOf(l)]), l))}
+                {doc.labels.includes('Net') && ![X, Y].includes('Net') && row('NET', fmt({ ...doc.stats.Net, relative: true }, t.v[doc.labels.indexOf('Net')]), 'Net')}
+              </span>
             </div>
           )
         })()}

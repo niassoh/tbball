@@ -8,6 +8,7 @@ import { initials } from '../lib/teams.js'
 import NoFace from './NoFace.jsx'
 import { asset } from '../lib/static.js'
 import Popover from './Popover.jsx'
+import { swaths } from '../lib/swaths.js'
 
 // The Leaderboard's scatter: any two stats of the season against each other, each axis
 // running better toward the top and right (a lower-is-better stat reversed), split at the
@@ -36,11 +37,6 @@ const RULE = '#3d3a37'
 const EDGE = '#544f4b'
 const TONE = { both: '#597ec1', neither: '#fa962a' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
-// Value runs corner to corner, as the dots' colors do: a shade darker and warmer toward the
-// bottom left, lighter and cooler toward the top right, so the worse end recedes. Colors,
-// not a tint of TONE: at this strength a tint rounds off to other hues. Hard edges:
-// blurred ones looked curved behind the dots.
-const SWATHS = 'linear-gradient(to top right, #231d17 25%, #25211c 25% 42.5%, transparent 42.5% 57.5%, #28292a 57.5% 75%, #2a2c31 75%)'
 const TIP_W = 148
 const TIP_H = 56
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
@@ -465,7 +461,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       </div>
       {/* As tall as the panel allows, but never much taller than it's wide. */}
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 240, maxHeight: Math.round(w * 1.1) }}>
-        <div aria-hidden="true" style={{ position: 'absolute', left: M.l, right: M.r, top: M.t, bottom: M.b, background: SWATHS }} />
+        <div aria-hidden="true" style={{ position: 'absolute', left: M.l, right: M.r, top: M.t, bottom: M.b, background: swaths() }} />
         <canvas ref={faint} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: w, height: h, pointerEvents: 'none' }} />
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} onMouseLeave={() => { setHover(null); setTeamHover(null) }}>
           <rect x={M.l} y={M.t} width={w - M.l - M.r} height={h - M.t - M.b} fill="none" stroke={RULE} />

@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { headCrop, headshotUrl } from '../api.js'
-import { rowAge } from '../lib/age.js'
 import { stintsOf as minutesBy } from '../lib/board.js'
 import { MONO, col, fmt, ord } from '../lib/format.js'
 import { define } from '../lib/glossary.js'
@@ -37,8 +36,13 @@ const RULE = '#3d3a37'
 const EDGE = '#544f4b'
 const TONE = { both: '#597ec1', neither: '#fa962a' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
-const TIP_W = 228
-const TIP_H = 138
+// Value runs corner to corner, as the dots' colors do: a shade darker and warmer toward the
+// bottom left, lighter and cooler toward the top right, so the worse end recedes. Colors,
+// not a tint of TONE: at this strength a tint rounds off to other hues. Hard edges:
+// blurred ones looked curved behind the dots.
+const SWATHS = 'linear-gradient(to top right, #231d17 25%, #25211c 25% 42.5%, transparent 42.5% 57.5%, #28292a 57.5% 75%, #2a2c31 75%)'
+const TIP_W = 148
+const TIP_H = 56
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
 const M = { l: 30, r: 14, t: 16, b: 30 }
 const ASH = '#6f6a64'
@@ -264,43 +268,29 @@ export function AxisPicker({ doc, axis, value, set, dim }) {
   )
 }
 
-// A dot's player in brief: headshot, name, team, position, age and minutes, then each
-// axis's stat with its value and a bar to its percentile.
-function Tip({ doc, d, x, y, left, top, note }) {
+// A dot's player in brief: name, then each axis's stat with its value and percentile.
+function Tip({ doc, d, x, y, left, top }) {
+  const p = d.p
   const row = (l, v) => {
-    const pc = pctlOf(doc, d.p, l)
+    const pc = pctlOf(doc, p, l)
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ ...label, fontSize: 8.5 }}>{l}</span>
-          <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: INK }}>{fmt(doc.stats[l], v)}</span>
-        </span>
-        <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 34px', gap: 8, alignItems: 'center' }}>
-          <span style={{ position: 'relative', height: 5, background: '#34312e' }}>
-            {pc !== null && <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.max(pc, 2)}%`, background: col(pc) }} />}
-            <span style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 1, background: '#837d76' }} />
-          </span>
-          <span style={{ fontFamily: MONO, fontSize: 9, textAlign: 'right', color: pc === null ? FAINT : col(pc) }}>{pc === null ? '—' : ord(pc)}</span>
-        </span>
-      </div>
+      <>
+        <span style={{ ...label, fontSize: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l}</span>
+        <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 600, textAlign: 'right', color: INK }}>{fmt(doc.stats[l], v)}</span>
+        <span style={{ fontFamily: MONO, fontSize: 8.5, textAlign: 'right', color: pc === null ? FAINT : col(pc) }}>{pc === null ? '—' : ord(pc)}</span>
+      </>
     )
   }
-  const p = d.p
   return (
-    <div style={{ position: 'absolute', left, top, width: TIP_W, pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', border: '1px solid #837d76', boxShadow: '0 10px 28px rgba(0,0,0,.55)', padding: 10, display: 'flex', flexDirection: 'column', gap: 9 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-        <span style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', overflow: 'hidden', background: PORTRAIT_BG, border: '1px solid #544f4b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 9, color: DIM }}>
-          {p.headshot ? <img src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" width={34} height={34} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 12%' }} /> : <NoFace team={p.team} />}
-        </span>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-          <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-.005em', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-          <span style={{ ...label, fontSize: 8 }}>{[(doc.many || doc.eras) && yearsOf(p), p.team, p.pos, rowAge(p) && `age ${rowAge(p)}`, p.mp !== null && `${p.mp.toLocaleString()} min`].filter(Boolean).join(' · ')}</span>
-        </span>
-      </div>
-      <span style={{ height: 1, background: RULE }} />
-      {row(x, d.vx)}
-      {row(y, d.vy)}
-      {note && <span style={{ ...label, fontSize: 8.5, color: note.color }}>{note.text}</span>}
+    <div style={{ position: 'absolute', left, top, width: TIP_W, boxSizing: 'border-box', pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', border: '1px solid #837d76', padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+        <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{surname(p)}</span>
+        <span style={{ ...label, fontSize: 8, marginLeft: 'auto', flex: 'none' }}>{[p.team, (doc.many || doc.eras) && yearsOf(p)].filter(Boolean).join(' ')}</span>
+      </span>
+      <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 26px', columnGap: 6, rowGap: 2, alignItems: 'baseline' }}>
+        {row(x, d.vx)}
+        {row(y, d.vy)}
+      </span>
     </div>
   )
 }
@@ -475,13 +465,11 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
       </div>
       {/* As tall as the panel allows, but never much taller than it's wide. */}
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 240, maxHeight: Math.round(w * 1.1) }}>
+        <div aria-hidden="true" style={{ position: 'absolute', left: M.l, right: M.r, top: M.t, bottom: M.b, background: SWATHS }} />
         <canvas ref={faint} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: w, height: h, pointerEvents: 'none' }} />
         <svg width={w} height={h} style={{ position: 'absolute', inset: 0, display: 'block' }} onMouseLeave={() => { setHover(null); setTeamHover(null) }}>
           <rect x={M.l} y={M.t} width={w - M.l - M.r} height={h - M.t - M.b} fill="none" stroke={RULE} />
-          {/* The medians cross at the centre: better-in-both up and right, worse-in-both down
-              and left, each tinted. */}
-          <rect x={cx} y={M.t} width={w - M.r - cx} height={cy - M.t} fill={TONE.both} fillOpacity={0.06} />
-          <rect x={M.l} y={cy} width={cx - M.l} height={h - M.b - cy} fill={TONE.neither} fillOpacity={0.06} />
+          {/* The medians cross at the centre. */}
           <line x1={cx} x2={cx} y1={M.t} y2={h - M.b} stroke={EDGE} strokeDasharray="2 3" />
           <line x1={M.l} x2={w - M.r} y1={cy} y2={cy} stroke={EDGE} strokeDasharray="2 3" />
           <text x={w - M.r - 6} y={M.t + 12} textAnchor="end" style={{ ...label, fontSize: 9, fill: TONE.both }}>+ +</text>
@@ -566,7 +554,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <text x={M.l - 6} y={M.t} textAnchor="end" style={{ ...label, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${M.t})`}>{fmt(sy, yt)}</text>
         </svg>
         {hv && hover && <Tip doc={doc} d={hv} x={x} y={y}
-          left={px(hv.vx) + 16 + TIP_W < w ? px(hv.vx) + 16 : px(hv.vx) - 16 - TIP_W}
+          left={px(hv.vx) + 14 + TIP_W < w ? px(hv.vx) + 14 : px(hv.vx) - 14 - TIP_W}
           top={Math.max(4, Math.min(h - TIP_H - 4, py(hv.vy) - TIP_H / 2))} />}
         {end && (
           <span title={`Pearson's r across the ${fit.n} players; r² ${(fit.r ** 2).toFixed(2)}`}

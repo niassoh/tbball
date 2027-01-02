@@ -5,7 +5,13 @@ What's on the test site (https://niassoh.github.io/tbball-test/) and not on prod
 ## On test
 
 - Leaderboard: Adv Shooting's chart opens on eSQ against Shooting+
-- Team stats chart: the same faint swaths, one every 2.5 points of net rating; a team's hover card is the same small one
+- Leaderboard chart: the dots' colors are slightly stronger, and a player's hover card has his picture again
+- Chart swaths: all the same width
+- Team stats chart: hovering a team, there or in the table, marks its logo and, barely, its swath; on the chart a small card gives the two charted stats, colored by rank
+- Team stats: each category opens its own chart (Home-Away: net at home against net away), as the Leaderboard's do
+- Team stats chart: no net rating lines or their numbers over the swaths
+- Team stats chart: hovering a team no longer dims the rest, and it lets go as the pointer leaves it
+- Team stats chart: the same faint swaths
 - Leaderboard chart: faint diagonal swaths of value, bluer to the top right, in place of the two tinted corners; a player's hover card is much smaller: his name, team and the two stats
 - Leaderboard and player page: a player's age is Ben's sheet's, rounded to a decimal everywhere (two age columns could differ by 0.1, and some from the early 2000s were years off)
 - Player page: a player's seasons before 2013-14 show one quiet PRE-TRACKING ERA block under the stats made from tracking, in place of a dash a cell

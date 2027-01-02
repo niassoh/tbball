@@ -455,7 +455,7 @@ export default function TeamBoard() {
           <div className={`lb-side${row ? ' lb-carded' : ''}`}>
             {row
               ? <TeamCard key={`${picked}|${!!doc.change}`} doc={doc} team={row} season={row.season || doc.season} against={against} trophies={trophies} onClose={close} onUnits={() => openUnits(row.team)} />
-              : <TeamScatter doc={doc} hot={hot} setHot={setHot} onPick={setPicked} />}
+              : <TeamScatter doc={doc} group={g.id} hot={hot} setHot={setHot} onPick={setPicked} />}
           </div>
           <div ref={wrap} className="lb-table-wrap" style={{ scrollSnapType: 'none' }}>
             <Table doc={doc} group={g} sort={by} onSort={l => setSort({ label: l, reverse: by.label === l && !by.reverse })} rankView={mode === 'rank'} hot={hot} setHot={setHot} picked={row ? row.id : picked} onPick={toggle} />

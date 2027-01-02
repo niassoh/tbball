@@ -13,20 +13,6 @@ export const frameOf = (xs, ys, league, pad = 1.5) => {
   return { x: [league - half, league + half], y: [league - half, league + half] }
 }
 
-// The net-rating lines crossing the frame, every `step` points: each [k, [o0, d0], [o1, d1]],
-// the ends where ORTG − DRTG = k meets the frame's edges.
-export const netLines = (frame, step = 5) => {
-  const [x0, x1] = frame.x
-  const [y0, y1] = frame.y
-  const out = []
-  for (let k = Math.ceil((x0 - y1) / step) * step; k <= Math.floor((x1 - y0) / step) * step; k += step) {
-    const a = Math.max(x0, y0 + k)
-    const b = Math.min(x1, y1 + k)
-    if (b > a) out.push([k, [a, a - k], [b, b - k]])
-  }
-  return out
-}
-
 // A team's place in a stat among the 30, best first (1), a lower-is-better stat by its
 // lowest; null without a value.
 export const placeOf = (doc, team, label) => {

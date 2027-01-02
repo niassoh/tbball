@@ -38,7 +38,10 @@ const EDGE = '#544f4b'
 const TONE = { both: '#597ec1', neither: '#fa962a' }
 const PORTRAIT_BG = 'radial-gradient(circle at 50% 38%, #1e1d1e 0%, #18181a 55%, #131314 100%)'
 const TIP_W = 148
-const TIP_H = 56
+const TIP_H = 58
+// His picture on the card's left, where he has one.
+const TIP_PIC = 54
+const tipW = p => TIP_W + (p.headshot ? TIP_PIC : 0)
 const label = { fontFamily: MONO, fontSize: 9, letterSpacing: '.1em', color: DIM, textTransform: 'uppercase' }
 const M = { l: 30, r: 14, t: 16, b: 30 }
 const ASH = '#6f6a64'
@@ -264,7 +267,7 @@ export function AxisPicker({ doc, axis, value, set, dim }) {
   )
 }
 
-// A dot's player in brief: name, then each axis's stat with its value and percentile.
+// A dot's player in brief: his picture and name, then each axis's stat with its value and percentile.
 function Tip({ doc, d, x, y, left, top }) {
   const p = d.p
   const row = (l, v) => {
@@ -278,7 +281,8 @@ function Tip({ doc, d, x, y, left, top }) {
     )
   }
   return (
-    <div style={{ position: 'absolute', left, top, width: TIP_W, boxSizing: 'border-box', pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', border: '1px solid #837d76', padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+    <div style={{ position: 'absolute', left, top, width: tipW(p), boxSizing: 'border-box', pointerEvents: 'none', zIndex: 5, background: 'rgba(31, 29, 28, .96)', border: '1px solid #837d76', padding: `6px 8px 6px ${p.headshot ? TIP_PIC + 8 : 8}px`, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      {p.headshot && <img key={p.slug} src={headshotUrl(p.slug, 100, p.headshotVersion, p.headshot)} alt="" style={{ position: 'absolute', left: 0, top: 0, width: TIP_PIC, height: '100%', objectFit: 'cover', objectPosition: '50% 12%', background: PORTRAIT_BG }} />}
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
         <span style={{ fontFamily: 'Montserrat, sans-serif', fontSize: 10, fontWeight: 800, textTransform: 'uppercase', color: INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{surname(p)}</span>
         <span style={{ ...label, fontSize: 8, marginLeft: 'auto', flex: 'none' }}>{[p.team, (doc.many || doc.eras) && yearsOf(p)].filter(Boolean).join(' ')}</span>
@@ -384,7 +388,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   // The trend line, across the plot where it's inside it; its r reads at its end.
   const line = fit ? [...Array(97)].map((_, i) => i / 96).filter(u => fit.f(u) >= 0 && fit.f(u) <= 1).map(u => [M.l + u * (w - M.l - M.r), M.t + (1 - fit.f(u)) * (h - M.t - M.b)]) : []
   const end = line[line.length - 1]
-  const tint = d => col(50 + 50 * Math.max(-1, Math.min(1, 2 * (ax(d.vx) + ay(d.vy) - 1))))
+  const tint = d => col(50 + 50 * Math.max(-1, Math.min(1, 2.5 * (ax(d.vx) + ay(d.vy) - 1))))
   // Under TEAMS only a team answers the pointer: a player's dot (or row) under it does nothing.
   // On a board of a player's peaks (`runOf`), his other rows come out around the lit one, a
   // table row under the pointer lit where it sits.
@@ -419,7 +423,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
   // The same elements while only the lit dot changes, so React passes over them.
   const dots = useMemo(() => order.filter(d => shown.has(d.p.id)).map(d => (
     <circle key={d.p.id} className="lb-dot lb-dot-in" cx={0} cy={0} r={radius(d.p)}
-      fill={!byTeam ? tint(d) : ASH} fillOpacity={!byTeam ? 0.82 : playsFor(d.p, lit) ? 0 : lit ? 0.2 : 0.3}
+      fill={!byTeam ? tint(d) : ASH} fillOpacity={!byTeam ? 0.88 : playsFor(d.p, lit) ? 0 : lit ? 0.2 : 0.3}
       style={{ transform: `translate(${px(d.vx)}px, ${py(d.vy)}px)`, cursor: 'pointer' }}
       onMouseEnter={() => setHover(d.p.id)} onMouseLeave={() => setHover(id => (id === d.p.id ? null : id))} onClick={() => onPick(d.p.id)} />
   )), [order, shown, xa, ya, most, least, w, h, onPick, byTeam, lit]) // eslint-disable-line react-hooks/exhaustive-deps -- px, py, radius and tint are these
@@ -550,7 +554,7 @@ export default function LeaderScatter({ doc, shown, hot, runOf, x, y, setAxis, o
           <text x={M.l - 6} y={M.t} textAnchor="end" style={{ ...label, fill: DIM }} transform={`rotate(-90 ${M.l - 6} ${M.t})`}>{fmt(sy, yt)}</text>
         </svg>
         {hv && hover && <Tip doc={doc} d={hv} x={x} y={y}
-          left={px(hv.vx) + 14 + TIP_W < w ? px(hv.vx) + 14 : px(hv.vx) - 14 - TIP_W}
+          left={px(hv.vx) + 14 + tipW(hv.p) < w ? px(hv.vx) + 14 : px(hv.vx) - 14 - tipW(hv.p)}
           top={Math.max(4, Math.min(h - TIP_H - 4, py(hv.vy) - TIP_H / 2))} />}
         {end && (
           <span title={`Pearson's r across the ${fit.n} players; r² ${(fit.r ** 2).toFixed(2)}`}
